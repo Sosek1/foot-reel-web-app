@@ -136,7 +136,7 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "with one footballer the account can be created by hand, without a screen". Resolution: kept; the user sees it as low cost and wants it in the interface. Who creates the account does not matter to them.
 - FR-002: Administrator can upload many clips at once to a footballer's pool. Priority: must-have
   > Socrates: Counter-argument considered: "dozens of similar clips will tire the footballer and they will choose nothing". Resolution: kept; answered by making browsing comfortable and engaging (FR-005).
-- FR-003: Administrator can see which clips a footballer marked, how many reels they want and their notes. Priority: must-have
+- FR-003: Administrator can see which clips a footballer marked and how many reels they want (and their notes, if FR-008 is included). Priority: must-have
   > Socrates: Counter-argument considered: "the footballer could simply write what they chose". Resolution: kept; the footballer should mark what interests them without talking to the team.
 - FR-010: Administrator can move an order to the next stage. Priority: nice-to-have
   > Socrates: Counter-argument considered: "with one footballer you write to each other anyway, and a stage nobody updates misleads". Resolution: kept by the user. Demoted to nice-to-have in phase 7 because of the deadline.
