@@ -4,8 +4,8 @@ context_type: greenfield
 created: 2026-12-24
 updated: 2026-12-24
 checkpoint:
-  current_phase: 4
-  phases_completed: [1, 2, 3]
+  current_phase: 5
+  phases_completed: [1, 2, 3, 4]
   gray_areas_resolved:
     - topic: "context type"
       decision: "greenfield; the repository holds only workflow files"
@@ -21,7 +21,15 @@ checkpoint:
       decision: "scoped down: match upload in the app and direct Instagram export move to later; the administrator panel and support for many footballers stay"
     - topic: "how clips reach the app"
       decision: "the administrator uploads many clips at once in the panel"
-  frs_drafted: 0
+    - topic: "end of the app's scope"
+      decision: "the first version ends at choosing clips; finished reels are sent to the footballer by link, outside the app"
+    - topic: "clip library"
+      decision: "one pool per footballer across matches, so one reel can mix matches; filtering by match later"
+    - topic: "browsing"
+      decision: "engaging, one clip at a time with swiping and marking (TikTok / Tinder style), not a flat list"
+    - topic: "what the footballer indicates"
+      decision: "moments and the number of reels; splitting into reels and montage stay with the team"
+  frs_drafted: 9
   quality_check_status: pending
 timeline_budget:
   mvp_weeks: 1   # the user said 4 days
@@ -58,29 +66,31 @@ Login to an account. Two roles:
 
 | Role | Who | What they do |
 |---|---|---|
-| Footballer | the client | uploads a match, picks clips, collects reels; sees only their own matches, clips and reels |
-| Administrator | a member of the team | puts recordings through the model, reframes them, makes clips available to choose from, assembles the picked clips into the indicated number of reels; sees all clients |
+| Footballer | the client | browses their clips, marks moments, states the number of reels, adds notes; sees only their own material |
+| Administrator | a member of the team | puts recordings through the model, reframes them, makes clips available to choose from, assembles the picked clips into the indicated number of reels; creates footballers' accounts; sees all clients |
 
-Assumption, not yet confirmed by the user: administrators create the footballers' accounts and there is no open sign-up in the first version.
+Administrators create the footballers' accounts; there is no open sign-up in the first version. The user does not mind who creates them, as long as it is done from the interface.
 
 ## Success Criteria
 
 ### MVP flow (locked)
 
-1. An administrator creates a footballer's match and uploads many clips to it at once.
-2. The footballer logs in, watches the clips, marks those for montage and states the number of reels.
-3. An administrator sees the selection, assembles the reels outside the app and uploads the finished ones.
-4. The footballer watches the reels and saves them to the device.
+1. An administrator uploads many clips at once to a footballer's pool.
+2. The footballer logs in and goes through the clips one at a time, marking the moments they want to show off.
+3. The footballer states the number of reels and may add notes.
+4. An administrator sees the selection.
 
-Running recordings through the model and the engine, and the montage itself, happen outside the app.
+Outside the app: running recordings through the model and the engine, the montage, and sending the finished reel to the footballer by link.
+
+Revised in phase 4: the flow originally also covered uploading, watching and saving finished reels in the app. The user cut these because the team writes to the footballer anyway.
 
 ### Primary
 
-- A real footballer completes the whole flow, from choosing clips to saving a finished reel.
+- A real footballer goes through their clips and sends a selection from which the team can assemble reels, without talking to the team.
 
 ### Secondary
 
-- The footballer actually publishes a reel they collected.
+- The footballer actually publishes a reel they received.
 - The footballer comes back with another match on their own.
 
 The team's working time per match was considered and left without a target: it will show in practice and be optimised then.
@@ -89,13 +99,52 @@ The team's working time per match was considered and left without a target: it w
 
 - A footballer never sees another footballer's material.
 - Everything works comfortably on a phone.
-- A saved reel has the same quality as the uploaded one.
 - A footballer's selection is never lost.
+
+"A saved reel has the same quality as the uploaded one" was also chosen, but reels no longer pass through the app in the first version. It returns together with reel delivery.
 
 ### Deferred from the first version
 
 - Uploading a match recording in the app (see Open Question 2). Until then the recording reaches the team outside the app.
-- Exporting straight to Instagram. The footballer saves the reel and publishes it themselves.
+- Uploading, watching and saving finished reels in the app.
+- Exporting straight to Instagram.
+- Filtering clips by match (FR-009).
+
+## Functional Requirements
+
+### Administrator
+
+- FR-001: Administrator can create a footballer's account from the interface. Priority: must-have
+  > Socrates: Counter-argument considered: "with one footballer the account can be created by hand, without a screen". Resolution: kept; the user sees it as low cost and wants it in the interface. Who creates the account does not matter to them.
+- FR-002: Administrator can upload many clips at once to a footballer's pool. Priority: must-have
+  > Socrates: Counter-argument considered: "dozens of similar clips will tire the footballer and they will choose nothing". Resolution: kept; answered by making browsing comfortable and engaging (FR-005).
+- FR-003: Administrator can see which clips a footballer marked, how many reels they want and their notes. Priority: must-have
+  > Socrates: Counter-argument considered: "the footballer could simply write what they chose". Resolution: kept; the footballer should mark what interests them without talking to the team.
+
+### Footballer
+
+- FR-004: Footballer can log in. Priority: must-have
+  > Socrates: Counter-argument considered: "passwords get forgotten, a private link works at once". Resolution: kept; any method is acceptable to the user and adding login is cheap.
+- FR-005: Footballer can browse and play their clips one at a time, by swiping. Priority: must-have
+  > Socrates: Counter-argument considered: "a clip without the player in it costs trust, and there is no way to report it". Resolution: out of the app's scope; it depends on how well the model labelled the match.
+- FR-006: Footballer can mark the clips with moments they want to show off. Priority: must-have
+  > Socrates: Counter-argument considered: "a footballer does not know montage and will arrange a weak reel". Resolution: revised; they point at moments and do not arrange reels.
+- FR-007: Footballer can state how many reels they want. Priority: must-have
+  > Socrates: Same challenge as FR-006. Resolution: the footballer gives the number, the team splits the moments between reels.
+- FR-008: Footballer can add notes to their selection. Priority: must-have
+  > Socrates: Counter-argument considered: "notes invite wishes that the ready effects cannot meet". The user first did not understand the objection; it was explained. Resolution: kept as requested, treated as a hint and not an order, unless the user cuts it.
+- FR-009: Footballer can filter clips by match. Priority: nice-to-have
+  > Socrates: Counter-argument considered: "one list without matches is enough at first". Resolution: accepted for the first version; a single reel may mix moments from several matches, so matches must not separate the clips. Filtering comes later.
+
+Withdrawn in the challenge round: administrator uploads finished reels; footballer watches finished reels; footballer saves a reel to the device.
+
+## User Stories
+
+### US-01: Footballer chooses moments for reels
+
+- **Given** a footballer with an account and clips uploaded by an administrator
+- **When** they log in, go through the clips, mark the moments they want to show off and state the number of reels
+- **Then** an administrator sees the marked clips, the number of reels and any notes, and can start the montage
 
 ## Open Questions
 
