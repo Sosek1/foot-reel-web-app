@@ -4,9 +4,8 @@ Web application for presenting cut football clips and assembled reels, together 
 exposes the montage engine. The engine is developed in a separate repository,
 `Sosek1/ai-reel-montage`; do not copy its code here.
 
-The product is not shaped yet: `/10x-shape` writes `context/foundation/shape-notes.md`. Once that
-file exists, read it before proposing anything. Until `/10x-bootstrapper` has run there is no
-stack, and stack conventions are added to this file by that step.
+The product shape lives in `context/foundation/shape-notes.md` and `prd.md`; the stack choice and
+its reasons in `context/foundation/tech-stack.md`. Read them before proposing anything.
 
 # Workflow protocol — READ BEFORE ACTING
 
@@ -63,3 +62,36 @@ unusually hard research, plan or review step: a new algorithm, an architecture t
 reverse, or a step Opus failed at. Propose it with a reason; the user approves each use.
 
 For the full chain, what each step leaves behind, and the TDD split, invoke the `10x-chain` skill.
+
+# Stack conventions (React + Vite + Hono on Cloudflare Workers)
+
+Written by `/10x-bootstrapper`. One Worker serves both the built React app and the API.
+
+## Commands
+
+npm only. Install with `npm ci`.
+
+- Dev server (app and API, http://localhost:5173): `npm run dev`
+- Types, build and deploy dry run: `npm run check`
+- Lint: `npm run lint`
+- Regenerate Worker binding types after editing `wrangler.json`: `npm run cf-typegen`
+- Deploy (needs a Cloudflare account, only when the user asks): `npm run build && npm run deploy`
+
+Before every commit `npm run check` and `npm run lint` must pass. There is no test runner yet.
+
+## Layout
+
+- `src/react-app/` — the React app. Import with the `@/` alias.
+- `src/worker/` — the Hono API. Every route lives under `/api/`.
+- `wrangler.json` — Worker config and bindings. `worker-configuration.d.ts` is generated; do not edit.
+- `context/` — chain artifacts. Never edit from code or tooling.
+
+## Rules from the stack choice
+
+- TypeScript everywhere, strict mode.
+- Business rules live in TypeScript in the Worker, not in SQL.
+- Supabase is Postgres and login only, and the browser reaches it through the API.
+- Clips and reels live in R2. Large files go straight to R2 and travel as links, never through the API.
+- Secrets go in `.dev.vars` locally (git-ignored) and Wrangler secrets in production.
+- UI components are shadcn/ui on Tailwind CSS.
+
