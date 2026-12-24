@@ -1,11 +1,11 @@
 ---
-project: null
+project: "Foot Reel"
 context_type: greenfield
 created: 2026-12-24
 updated: 2026-12-24
 checkpoint:
-  current_phase: 6
-  phases_completed: [1, 2, 3, 4, 5]
+  current_phase: 7
+  phases_completed: [1, 2, 3, 4, 5, 6]
   gray_areas_resolved:
     - topic: "context type"
       decision: "greenfield; the repository holds only workflow files"
@@ -33,15 +33,24 @@ checkpoint:
       decision: "a sent selection becomes an order that moves through fixed stages"
     - topic: "changing a sent selection"
       decision: "locked after sending; the footballer can place a new order, also from the same clips"
+    - topic: "removed clips"
+      decision: "never used in a reel, at any stage of an order; removal can be undone"
+    - topic: "scale and deadline"
+      decision: "a handful of users; hard deadline of 4 days from 2026-12-24"
   frs_drafted: 12
   quality_check_status: pending
+product_type: web-app
+target_scale:
+  users: small
+  qps: low
+  data_volume: medium   # ballpark: dozens of short video clips per match
 timeline_budget:
   mvp_weeks: 1   # the user said 4 days
+  hard_deadline: 2026-12-28
+  after_hours_only: true   # assumption, asked but not answered
 ---
 
-# Shape Notes — web app for football reels
-
-Project name is not set yet; ask before `/10x-prd`.
+# Shape Notes — Foot Reel
 
 ## Seed idea
 
@@ -57,6 +66,8 @@ Summarised from the user's description (2026-12-24):
 Footballers in the 3rd and 4th league have plays in their match recordings that they want to show off on social media. Their clubs have no marketing team to run their content or build recognition, and the players usually lack the skills to edit the footage well. Some cut and assemble reels themselves. The moment is after a match; the engine's notes add transfer windows as the peak, and put the cost of commissioning an editor at several dozen euros or dollars per reel.
 
 Insight: manual editing does not pay off in this segment. The lower leagues are too cheap for agencies, and automation changes the cost of a single reel.
+
+At 100x the scale, the user expects manual montage to be replaced by montage from a prompt.
 
 ## User & Persona
 
@@ -143,8 +154,8 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "one list without matches is enough at first". Resolution: accepted for the first version; a single reel may mix moments from several matches, so matches must not separate the clips. Filtering comes later.
 - FR-011: Footballer can see the stage of their order. Priority: must-have
   > Socrates: Same challenge as FR-010. Resolution: kept by the user.
-- FR-012: Footballer can remove a clip themselves; no reel is assembled from a removed clip. Priority: must-have
-  > Socrates: Added by the user in phase 5. Counter-argument raised, awaiting the user's view: "while swiping quickly it is easy to remove a clip by accident".
+- FR-012: Footballer can remove a clip themselves and undo the removal; no reel is assembled from a removed clip. Priority: must-have
+  > Socrates: Added by the user in phase 5. Counter-argument considered: "while swiping quickly it is easy to remove a clip by accident". Resolution: accepted; the removal can be undone.
 
 Withdrawn in the challenge round: administrator uploads finished reels; footballer watches finished reels; footballer saves a reel to the device.
 
@@ -176,16 +187,32 @@ The inputs are the marked clips, the number of reels and optional notes. The sta
 - An interrupted browsing session can be finished later without losing marks.
 - A clip removed by the footballer disappears from their library and is not used in any reel.
 
+## Non-Goals
+
+All confirmed by the user on 2026-12-24 for the first version. With four days, each would take time away from browsing and choosing clips.
+
+- **No receiving of full match recordings.** The method is left for research (Open Question 2).
+- **No delivery of finished reels and no publishing to Instagram.** The team sends the reel by link; the service ends at the reel.
+- **No running of the model or the engine from the app.** Clips arrive ready; exposing the engine, possibly as an API, comes later.
+- **No automatic montage.** The team assembles reels outside the app.
+- **No payments.** Settled outside the app.
+- **No open sign-up and no accounts for clubs or agents.** Administrators create footballers' accounts.
+- **No notifications.** The team writes to the footballer.
+- **No app-store application.** A website that works well on a phone.
+
 ## Open Questions
 
 1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Block: no; in the first version the app receives ready clips, so this belongs to the model and the engine.
 2. **How does a match recording get from the footballer to the team in the first version?** Left open for research by the user (2026-12-24): compare what uploading files this large really involves, and whether to build it or start with an existing service. The user considers it an architectural, strongly technical decision. Owner: research, then user. Block: no; uploading was moved out of the first version on 2026-12-24.
    Known so far: a Veo share link does not let its recipient download the recording (https://support.veo.com/hc/en-us/articles/4451490513169); a full match downloads as MP4, by team members only (https://support.veo.com/hc/en-us/articles/4451733961361). The recording used to test the engine is about 2.5 GB (estimate from the engine's notes).
 3. **Is a removed clip moved to a "removed" folder or deleted completely?** The user calls it a technical decision. Owner: research / plan. Block: no.
-4. **What happens when a footballer removes a clip that is already in a sent order?** The order is locked, yet no reel may use a removed clip. Owner: user. Block: no.
+4. ~~**What happens when a footballer removes a clip that is already in a sent order?**~~ Resolved 2026-12-24: the clip will not be in the reel, at any stage.
+5. **Is this after-hours work or part of the day job?** Asked, not answered; `after_hours_only: true` is an assumption. Owner: user. Block: no.
 
 ## Forward: tech-stack
 
+- Whether a removed clip is hidden or deleted completely. See Open Question 3.
+- Any login method is acceptable to the user, private links included.
 - Large-file upload: build or use a ready service. See Open Question 2.
 
 - The user plans to assemble reels in Claude Motion, with skills that apply specific effects at a named second. A tool of the manual montage stage, not of the web app.
