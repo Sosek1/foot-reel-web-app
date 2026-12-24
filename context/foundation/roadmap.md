@@ -41,7 +41,7 @@ milestone_status: open
 
 | ID   | Change ID            | Outcome (user can …)                                             | Prerequisites | PRD refs                      | Status   |
 | ---- | -------------------- | ---------------------------------------------------------------- | ------------- | ----------------------------- | -------- |
-| F-01 | first-deploy         | (foundation) the current skeleton is live and redeploys on merge | —             | NFR (iPhone and Android)      | ready    |
+| F-01 | first-deploy         | (foundation) the current skeleton is live and redeploys on merge | —             | NFR (iPhone and Android)      | planning |
 | S-01 | footballer-login     | log in as a footballer or an administrator                       | F-01          | FR-004, Access Control        | proposed |
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | proposed |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | proposed |
@@ -77,7 +77,7 @@ There is no test runner yet.
   - Should the vulnerable versions pinned by the template (2 critical, 9 high in `npm audit`, among them `hono` and `vite`) be updated before the first deploy? Recommended: yes, here. — Owner: user. Block: no.
   - Is the user's existing Cloudflare subscription the Workers Paid plan? — Owner: user. Block: no.
 - **Risk:** Placed first so that account and deployment problems show on day one and not on the deadline. Keep it to deploying what exists.
-- **Status:** ready
+- **Status:** planning
 
 ## Slices
 
