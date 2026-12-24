@@ -43,6 +43,7 @@ there.
 
 | Step | Model |
 |---|---|
+| `/10x-idea-check` | Opus |
 | `/10x-shape` | Opus |
 | `/10x-prd` | Sonnet |
 | `/10x-tech-stack-selector` | Sonnet |

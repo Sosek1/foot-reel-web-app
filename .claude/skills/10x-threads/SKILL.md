@@ -26,7 +26,8 @@ the step skill wins.
    is missing on `main`, stop and say so: the previous step was not closed.
 3. Compare the running model with the table in `CLAUDE.md`. If it differs, say so in the closing
    message; do not switch it yourself.
-4. Invoke the step's skill with the change-id.
+4. Invoke the step's skill with its argument straight away, and let its questions lead the
+   conversation. Do not open with a discussion of the topic in your own words.
 
 ## Replacing terminal assumptions
 
@@ -34,6 +35,8 @@ the step skill wins.
 |---|---|
 | `AskUserQuestion`, one choice | A decision card: one question, 2-4 options, one recommended |
 | `AskUserQuestion`, `multiSelect` or more than 4 options | A numbered list in a message; the user answers with numbers |
+| Approving a commit message or the files to stage | Take the skill's proposal; the user has agreed to commits in the project instructions |
+| Greenfield or brownfield, in `foot-reel-web-app` | Greenfield. Git history alone makes `/10x-shape` propose brownfield |
 | Several questions in one call | One card at a time; end the turn and wait for each answer |
 | Skill's recommended option on a question about *how* to run (e.g. subagent or this context) | Take it and say so; do not ask |
 | Print to the terminal | A reply in the thread. Plain output reaches nobody |
@@ -75,5 +78,9 @@ artifacts at the skill's own checkpoints so that a lost container loses nothing.
    Otwarte: <decyzje, ręczne sprawdzenia i testy nieuruchomione, albo "nic">.
    Następny krok: <krok>, model <model>.
    ```
+
+   `/10x-idea-check` leaves no file. Its closing message carries the recommendation and the idea
+   description that `/10x-shape` starts from, with the user's decisions kept apart from your
+   suggestions.
 
 4. Stop. Do not start the next step and do not ask for its thread to be opened.
