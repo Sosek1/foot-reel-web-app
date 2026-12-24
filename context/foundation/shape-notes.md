@@ -60,7 +60,11 @@ Assumption, not yet confirmed by the user: administrators create the footballers
 ## Open Questions
 
 1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Revisit in phase 3.
+2. **How does a match recording get from the footballer to the team in the first version?** Left open for research by the user (2026-12-24): compare what uploading files this large really involves, and whether to build it or start with an existing service. The user considers it an architectural, strongly technical decision. Owner: research, then user. Block: no for the PRD; the timeline is estimated with uploading included.
+   Known so far: a Veo share link does not let its recipient download the recording (https://support.veo.com/hc/en-us/articles/4451490513169); a full match downloads as MP4, by team members only (https://support.veo.com/hc/en-us/articles/4451733961361). The recording used to test the engine is about 2.5 GB (estimate from the engine's notes).
 
 ## Forward: tech-stack
+
+- Large-file upload: build or use a ready service. See Open Question 2.
 
 - The user plans to assemble reels in Claude Motion, with skills that apply specific effects at a named second. A tool of the manual montage stage, not of the web app.
