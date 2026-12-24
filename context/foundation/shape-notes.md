@@ -1,0 +1,51 @@
+---
+project: null
+context_type: greenfield
+created: 2026-12-24
+updated: 2026-12-24
+checkpoint:
+  current_phase: 2
+  phases_completed: [1]
+  gray_areas_resolved:
+    - topic: "context type"
+      decision: "greenfield; the repository holds only workflow files"
+    - topic: "primary persona"
+      decision: "the footballer; the operators' side gets only the necessary minimum in the first version"
+    - topic: "insight"
+      decision: "manual editing does not pay off in this segment; low cost per reel through automation changes that"
+  frs_drafted: 0
+  quality_check_status: pending
+---
+
+# Shape Notes — web app for football reels
+
+Project name is not set yet; ask before `/10x-prd`.
+
+## Seed idea
+
+Summarised from the user's description (2026-12-24):
+
+- The offer is a paid service: running footballers' social media, supported by in-house tools so that it takes the operators very little time. If product-market fit appears, the process should be handed over to the players fully automatically.
+- The process behind the app has three stages: (1) an AI model, built elsewhere, recognises the player in the match; (2) the montage engine (`Sosek1/ai-reel-montage`) cuts clips and reframes them from 16:9 to 9:16; (3) the operators assemble reels by hand using ready, repeatable effects.
+- The web app is the place where the client is connected with the operators. The client can: upload a match recording (from Veo); browse a per-match library of reframed clips and pick those to be made into one or more reels; collect the finished reels, exporting to Instagram or saving to the device.
+- Raised by the user as undecided: whether uploading recordings should live in the web app at all.
+
+## Vision & Problem Statement
+
+Footballers in the 3rd and 4th league have plays in their match recordings that they want to show off on social media. Their clubs have no marketing team to run their content or build recognition, and the players usually lack the skills to edit the footage well. Some cut and assemble reels themselves. The moment is after a match; the engine's notes add transfer windows as the peak, and put the cost of commissioning an editor at several dozen euros or dollars per reel.
+
+Insight: manual editing does not pay off in this segment. The lower leagues are too cheap for agencies, and automation changes the cost of a single reel.
+
+## User & Persona
+
+Primary persona: a 3rd or 4th league footballer whose matches are recorded with Veo. The service starts with one specific player.
+
+The operators of the service are present behind the scenes; the first version gives them only the necessary minimum.
+
+## Open Questions
+
+1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Revisit in phase 3.
+
+## Forward: tech-stack
+
+- The user plans to assemble reels in Claude Motion, with skills that apply specific effects at a named second. A tool of the manual montage stage, not of the web app.
