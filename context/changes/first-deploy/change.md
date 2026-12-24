@@ -1,7 +1,7 @@
 ---
 change_id: first-deploy
 title: Deploy the skeleton and redeploy on merge
-status: planned
+status: plan_reviewed
 created: 2026-12-24
 updated: 2026-12-24
 archived_at: null

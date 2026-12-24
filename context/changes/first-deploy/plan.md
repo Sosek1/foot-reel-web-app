@@ -137,8 +137,13 @@ Give the user these steps with direct links and wait for confirmation of each.
 
 1. Cloudflare, Workers & Pages: no Worker named `foot-reel` is on the list, and the account has a
    `workers.dev` subdomain. If the name is taken, stop and agree a new name before going on.
+   The user also confirms that the subdomain may be public: it is part of the live address and
+   appears in the public Actions logs. If not, stop and agree what to do; do not simply change it,
+   because the old project's address may use it.
 2. Cloudflare, Account API tokens: create a token from the "Edit Cloudflare Workers" template,
-   limited to this one account.
+   limited to this one account. This needs the Super Administrator role or token provisioning
+   rights. The template's "Workers Routes" permission is scoped to a domain; remove it, since this
+   Worker uses no routes and the account has no domain.
 3. GitHub, repository settings, Actions: Actions are enabled.
 4. GitHub, repository Actions secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
@@ -161,8 +166,8 @@ Give the user these steps with direct links and wait for confirmation of each.
 - The two secrets are environment variables of the deploy step only, not of the job.
 - Smoke test: read the address from the `deploy` entry's `targets` in Wrangler's output file (it can
   be a bare hostname, so add `https://` when the scheme is missing), then request `/api/health` with retries for about a minute (a new address can take a moment) and
-  require `status` to equal `ok`. A missing address is a failure, not a skip. Write the address to
-  the job summary.
+  require `status` to equal `ok`. Also request `/` and require 200 and HTML, so a broken page does
+  not end green. A missing address is a failure, not a skip. Write the address to the job summary.
 
 If the push of a file under `.github/workflows/` is refused, give the user the file to add
 through GitHub's web editor on `main`.
@@ -175,7 +180,8 @@ through GitHub's web editor on `main`.
 
 **Contract**: Read the failing step's log. A permission or authentication error means correcting the
 token or the secret and re-running the failed job; it is not a reason to change the code. A failed
-smoke test leaves the new version live, because the check runs after the deploy.
+smoke test leaves the new version live, because the check runs after the deploy. If the thread
+cannot download run logs, the user reads the failing step (and check 2.3) in GitHub.
 
 ### Success Criteria:
 
@@ -191,6 +197,7 @@ smoke test leaves the new version live, because the check runs after the deploy.
 - Both secrets are saved in GitHub and the token is limited to this one account
 - The live address opens in a browser and shows "API: ok"
 - The old project is still on the account's Worker list, with no new deployment
+- Opening `/api/health` on the live address in a browser shows the page, not JSON (the state before Phase 3)
 
 **Implementation Note**: After the automated checks pass, stop and wait for the user to confirm the
 manual ones before Phase 3. The push that records this phase's progress changes only `context/`, so
@@ -215,9 +222,21 @@ behaviour has to change without a manual deploy.
 Login links in S-01 may depend on this.
 
 **Contract**: `"run_worker_first": ["/api/*"]` under `assets`. All other paths keep serving the app.
-Record the live answers from before the push, so the change can be shown.
+The state before the push is manual check 2.8.
 
-#### 2. Documentation
+#### 2. Smoke test of the routing
+
+**File**: `.github/workflows/deploy.yml`
+
+**Intent**: Check the routing on the live address from GitHub, because the thread's container cannot
+reach `workers.dev`, and repeat it on every later deploy.
+
+**Contract**: The smoke test gains three requests with header `Sec-Fetch-Mode: navigate`:
+`/api/health` returns 200 and JSON, `/api/nope` returns 404, `/some/page` returns 200 and HTML. Same
+retries as the existing requests, since the previous version can answer for a moment. Pushed in the
+same commit as change 1.
+
+#### 3. Documentation
 
 **File**: `README.md`, `CLAUDE.md`
 
@@ -227,7 +246,9 @@ Record the live answers from before the push, so the change can be shown.
 where to see runs, how to run it by hand, the names of the two secrets, and how to undo: roll back
 to the previous version in the Cloudflare dashboard at once, then revert the commit on `main`
 (otherwise the next push brings the fault back). In `CLAUDE.md`, "Commands" replaces the manual
-deploy line with the automatic one. No values of secrets, no account details.
+deploy line with the automatic one. `CLAUDE.md` also gets one rule: a phase pushed to `main` must be
+safe to be live, with unfinished features unreachable; reconsider a preview or staging address when
+planning S-04, the first slice the real footballer uses. No values of secrets, no account details.
 
 ### Success Criteria:
 
@@ -235,9 +256,9 @@ deploy line with the automatic one. No values of secrets, no account details.
 
 - Types, build, dry run and lint pass: `npm run check && npm run lint`
 - The push of the fix starts a run that concludes with `success`
-- On the live address, `/api/health` with header `Sec-Fetch-Mode: navigate` returns JSON (HTML before the push)
-- On the live address, `/api/nope` with the same header returns 404
-- On the live address, `/some/page` with the same header returns 200 and HTML
+- The run's smoke test confirms `/api/health` with header `Sec-Fetch-Mode: navigate` returns JSON
+- The run's smoke test confirms `/api/nope` with the same header returns 404
+- The run's smoke test confirms `/some/page` with the same header returns 200 and HTML
 
 #### Manual Verification:
 
@@ -245,9 +266,9 @@ deploy line with the automatic one. No values of secrets, no account details.
 - On a real Android phone, the live address loads and shows "API: ok", and "Check again" works
 - The user has found the previous version and its rollback option in the Cloudflare dashboard, without using it
 
-**Implementation Note**: `*.workers.dev` may be outside the container's allowed hosts. If the live
-requests are refused, ask the user to allow the host, or have them open the three addresses in a
-browser and report what they see. Do not mark the rows done without one of the two.
+**Implementation Note**: The container's network refuses `*.workers.dev`, so the live checks count
+through the workflow run: a successful run whose smoke test contains the three requests proves
+3.3-3.5. Then stop and wait for the user to confirm the manual checks.
 
 ---
 
@@ -259,7 +280,7 @@ browser and report what they see. Do not mark the rows done without one of the t
 
 ### Integration Tests:
 
-- The workflow's own smoke test on the live `/api/health` after every deploy.
+- The workflow's own smoke test after every deploy: `/api/health` and `/`, plus the routing from Phase 3.
 
 ### Manual Testing Steps:
 
@@ -314,6 +335,7 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 - [ ] 2.5 Both secrets are saved in GitHub and the token is limited to this one account
 - [ ] 2.6 The live address opens in a browser and shows "API: ok"
 - [ ] 2.7 The old project is still on the account's Worker list, with no new deployment
+- [ ] 2.8 Opening `/api/health` on the live address in a browser shows the page, not JSON (the state before Phase 3)
 
 ### Phase 3: API Addresses, Redeploy and Phones
 
@@ -321,9 +343,9 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 - [ ] 3.1 Types, build, dry run and lint pass: `npm run check && npm run lint`
 - [ ] 3.2 The push of the fix starts a run that concludes with `success`
-- [ ] 3.3 On the live address, `/api/health` with header `Sec-Fetch-Mode: navigate` returns JSON (HTML before the push)
-- [ ] 3.4 On the live address, `/api/nope` with the same header returns 404
-- [ ] 3.5 On the live address, `/some/page` with the same header returns 200 and HTML
+- [ ] 3.3 The run's smoke test confirms `/api/health` with header `Sec-Fetch-Mode: navigate` returns JSON
+- [ ] 3.4 The run's smoke test confirms `/api/nope` with the same header returns 404
+- [ ] 3.5 The run's smoke test confirms `/some/page` with the same header returns 200 and HTML
 
 #### Manual
 

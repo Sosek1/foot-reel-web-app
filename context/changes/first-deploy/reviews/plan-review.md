@@ -57,7 +57,7 @@ cannot be read from the container).
   - Tradeoff: A few more lines in the workflow.
   - Confidence: HIGH — the three answers were reproduced locally.
   - Blind spot: Whether the thread can download run logs. If not, the user reads the failing step (and 2.3) in GitHub.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F2 — Every pushed phase becomes production
 
@@ -74,7 +74,7 @@ cannot be read from the container).
   - Tradeoff: Relies on threads following the rule; nothing enforces it.
   - Confidence: HIGH — follows from the project's per-phase push rule.
   - Blind spot: None significant.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F3 — Token steps miss two details of the form
 
@@ -86,7 +86,7 @@ cannot be read from the container).
   none. An account token can be created only by a Super Administrator or a member with token
   provisioning rights. The user could get stuck on either.
 - **Fix**: State the role, and say that the routes permission can be removed, since this Worker uses no routes.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F4 — The account's subdomain becomes public
 
@@ -98,7 +98,7 @@ cannot be read from the container).
   summary print it in public Actions logs. The subdomain may contain a name the user does not want there.
 - **Fix**: In step 1 the user also confirms the subdomain may be public. If not, stop and agree what to
   do. Do not simply change it: the old project's address may use it.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ## Sources
 

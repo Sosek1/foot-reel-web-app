@@ -49,7 +49,7 @@ Cloudflare account is unchanged.
 ## Architecture / Approach
 
 Push to `main` → GitHub Actions: install, lint, types and build, deploy, check the live
-`/api/health` → one Worker serving the app and the API on `workers.dev`.
+page, API and routing → one Worker serving the app and the API on `workers.dev`.
 
 ## Phases at a Glance
 
@@ -57,7 +57,7 @@ Push to `main` → GitHub Actions: install, lint, types and build, deploy, check
 | --- | --- | --- |
 | 1. Dependencies and Node Version | 0 known vulnerabilities, fixed Node version | A new advisory that needs a major upgrade |
 | 2. Automatic Deploy and First Deploy | The live address and the workflow | Wrong token or secret; a taken Worker name |
-| 3. API Addresses, Redeploy and Phones | Working API links, proven redeploy, phone check | Container may not reach `workers.dev` |
+| 3. API Addresses, Redeploy and Phones | Working API links, proven redeploy, phone check | Container cannot reach `workers.dev`, so the workflow does the live checks |
 
 All three phases go through `/10x-implement`, in one thread.
 
@@ -69,6 +69,9 @@ All three phases go through `/10x-implement`, in one thread.
 - The token stored in GitHub can change the old project's Worker and files if it leaks. Accepted by the user.
 - Whether Actions are enabled, and whether a project thread may push a workflow file, is not verified. The plan has a fallback for the second.
 - The smoke test runs after the deploy, so a failure is reported but the faulty version stays live until rolled back.
+
+- Phases pushed to `main` go live before their manual checks. A rule in `CLAUDE.md` covers it; staging is reconsidered at S-04.
+- The account's `workers.dev` subdomain becomes public. The user confirms this before the first deploy.
 
 ## Success Criteria (Summary)
 
