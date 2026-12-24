@@ -93,5 +93,6 @@ Before every commit `npm run check` and `npm run lint` must pass. There is no te
 - Supabase is Postgres and login only, and the browser reaches it through the API.
 - Clips and reels live in R2. Large files go straight to R2 and travel as links, never through the API.
 - Secrets go in `.dev.vars` locally (git-ignored) and Wrangler secrets in production.
-- UI components are shadcn/ui on Tailwind CSS.
+- UI components are shadcn/ui (Radix, Nova preset) on Tailwind CSS v4. Add one with
+  `npx shadcn@latest add <name>` (needs `ui.shadcn.com`); they land in `src/react-app/components/ui/`.
 

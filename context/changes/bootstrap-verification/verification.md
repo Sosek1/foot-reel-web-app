@@ -70,22 +70,22 @@ TypeScript throughout: a React + Vite front end with shadcn/ui (the user works i
 - Renamed to `foot-reel`; removed the template's marketplace metadata.
 - Added Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) and the `@/` path alias.
 - Replaced the demo page with a Foot Reel placeholder that calls `GET /api/health`; removed demo CSS and logos.
-- shadcn/ui is **not installed yet**: the session's network refused `ui.shadcn.com`.
+- Installed shadcn/ui (`shadcn init -t vite -b radix -p nova`, `button` added) after the user allowed `ui.shadcn.com` for the session's network.
 
 ### Checks
 
 - `npm run check` (tsc, vite build, wrangler deploy --dry-run): passed.
-- `npm run lint`: 0 errors, 2 warnings in the generated `worker-configuration.d.ts`.
+- `npm run lint`: 0 errors, 3 warnings (2 in the generated `worker-configuration.d.ts`, 1 in shadcn's `button.tsx`).
 - `npm run dev`: `/api/health` returned `{"status":"ok"}`; the page showed "API: ok" with no page errors.
 - Not deployed: no Cloudflare account is connected.
 
 ## Post-scaffold audit
 
 **Tool**: npm audit --json
-**Summary**: 2 CRITICAL, 10 HIGH, 8 MODERATE, 0 LOW
-**Direct vs transitive**: 1/3/1/0 direct of total 2/10/8/0
+**Summary**: 2 CRITICAL, 9 HIGH, 9 MODERATE, 0 LOW
+**Direct vs transitive**: 1/2/2/0 direct of total 2/9/9/0
 
-Nothing was auto-fixed. The findings come from the versions the template pins.
+Nothing was auto-fixed.
 
 #### CRITICAL findings
 
@@ -101,7 +101,6 @@ Nothing was auto-fixed. The findings come from the versions the template pins.
 - `sharp` <=0.35.5-rc.1 (transitive), fix: @cloudflare/vite-plugin@1.72.4. sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 (https://github.com/advisories/GHSA-rgj7-g3m4-5g8c); sharp : Vulnerability in librsvg dependency CVE-2026-96889 (https://github.com/advisories/GHSA-wq5f-xc86-pv6w)
 - `source-map-js` 1.0.0 - 1.2.1 (transitive), fix: yes. source-map-js allows event-loop denial of service through indexed source-map section offsets (https://github.com/advisories/GHSA-68fv-2mgg-jv7q)
 - `undici` 7.0.0 - 7.30.0 (transitive), fix: @cloudflare/vite-plugin@1.72.4. undici vulnerable to Denial of Service via unhandled error in WebSocket permessage-deflate decompression (https://github.com/advisories/GHSA-3wwx-pv8p-q78v); undici vulnerable to Denial of Service via orphaned RetryHandler response body (https://github.com/advisories/GHSA-pmjh-fq2x-6v4x); undici vulnerable to downstream response splitting via retry interceptor (https://github.com/advisories/GHSA-r53p-7pc4-xj5r); and 15 more
-- `wrangler` <=0.0.0-7ae5dd357 || 4.16.0 - 4.148.0 (direct), fix: @cloudflare/vite-plugin@1.72.4. miniflare; miniflare
 - `ws` 8.0.0 - 8.22.2 (transitive), fix: @cloudflare/vite-plugin@1.72.4. ws: Memory exhaustion DoS via unbounded automatic pong responses (https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
 - `zod` <4.6.6 (transitive), fix: yes. Zod can exhaust memory while validating oversized constrained collections (https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
 
@@ -115,6 +114,7 @@ Nothing was auto-fixed. The findings come from the versions the template pins.
 - `minimatch` 7.0.0 - 11.0.7 (transitive), fix: typescript-eslint@8.77.0. minimatch has potential denial of service via globparts amplification (https://github.com/advisories/GHSA-g3hv-75wg-m249); minimatch: minimatch.escape() output matches more or less than the literal input (https://github.com/advisories/GHSA-c859-jr93-m5j4)
 - `semver` 6.0.0 - 6.3.1 || 7.0.0 - 7.8.5 (transitive), fix: yes. node-semver has Regular Expression Denial of Service (ReDoS) in range parsing (https://github.com/advisories/GHSA-rfgr-cjwv-66j6); node-semver has Regular Expression Denial of Service (ReDoS) in range parsing (https://github.com/advisories/GHSA-rfgr-cjwv-66j6)
 - `typescript-eslint` <=8.72.2 (direct), fix: typescript-eslint@8.77.0. @typescript-eslint/eslint-plugin; @typescript-eslint/parser; @typescript-eslint/typescript-estree; and 1 more
+- `wrangler` <=0.0.0-31bfd374c || 4.102.0 - 4.143.0 (direct), fix: @cloudflare/vite-plugin@1.72.4. miniflare
 
 #### LOW / INFO findings
 
@@ -137,7 +137,6 @@ none
 
 ## Next steps
 
-- Install shadcn/ui once `ui.shadcn.com` is reachable.
 - Decide whether to update the vulnerable versions (`hono`, `vite`, `@cloudflare/vite-plugin`, `wrangler`).
 - No CI workflow and no test runner yet.
-- Next chain step after shadcn/ui: `/10x-roadmap`.
+- Next chain step: `/10x-roadmap`.
