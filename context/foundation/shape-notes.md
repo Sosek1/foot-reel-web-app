@@ -4,8 +4,8 @@ context_type: greenfield
 created: 2026-12-24
 updated: 2026-12-24
 checkpoint:
-  current_phase: 3
-  phases_completed: [1, 2]
+  current_phase: 4
+  phases_completed: [1, 2, 3]
   gray_areas_resolved:
     - topic: "context type"
       decision: "greenfield; the repository holds only workflow files"
@@ -17,8 +17,14 @@ checkpoint:
       decision: "account login; a footballer sees only their own matches, clips and reels"
     - topic: "roles"
       decision: "two roles: footballer and administrator (a member of the team)"
+    - topic: "first version scope"
+      decision: "scoped down: match upload in the app and direct Instagram export move to later; the administrator panel and support for many footballers stay"
+    - topic: "how clips reach the app"
+      decision: "the administrator uploads many clips at once in the panel"
   frs_drafted: 0
   quality_check_status: pending
+timeline_budget:
+  mvp_weeks: 1   # the user said 4 days
 ---
 
 # Shape Notes — web app for football reels
@@ -57,10 +63,44 @@ Login to an account. Two roles:
 
 Assumption, not yet confirmed by the user: administrators create the footballers' accounts and there is no open sign-up in the first version.
 
+## Success Criteria
+
+### MVP flow (locked)
+
+1. An administrator creates a footballer's match and uploads many clips to it at once.
+2. The footballer logs in, watches the clips, marks those for montage and states the number of reels.
+3. An administrator sees the selection, assembles the reels outside the app and uploads the finished ones.
+4. The footballer watches the reels and saves them to the device.
+
+Running recordings through the model and the engine, and the montage itself, happen outside the app.
+
+### Primary
+
+- A real footballer completes the whole flow, from choosing clips to saving a finished reel.
+
+### Secondary
+
+- The footballer actually publishes a reel they collected.
+- The footballer comes back with another match on their own.
+
+The team's working time per match was considered and left without a target: it will show in practice and be optimised then.
+
+### Guardrails
+
+- A footballer never sees another footballer's material.
+- Everything works comfortably on a phone.
+- A saved reel has the same quality as the uploaded one.
+- A footballer's selection is never lost.
+
+### Deferred from the first version
+
+- Uploading a match recording in the app (see Open Question 2). Until then the recording reaches the team outside the app.
+- Exporting straight to Instagram. The footballer saves the reel and publishes it themselves.
+
 ## Open Questions
 
-1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Revisit in phase 3.
-2. **How does a match recording get from the footballer to the team in the first version?** Left open for research by the user (2026-12-24): compare what uploading files this large really involves, and whether to build it or start with an existing service. The user considers it an architectural, strongly technical decision. Owner: research, then user. Block: no for the PRD; the timeline is estimated with uploading included.
+1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Block: no; in the first version the app receives ready clips, so this belongs to the model and the engine.
+2. **How does a match recording get from the footballer to the team in the first version?** Left open for research by the user (2026-12-24): compare what uploading files this large really involves, and whether to build it or start with an existing service. The user considers it an architectural, strongly technical decision. Owner: research, then user. Block: no; uploading was moved out of the first version on 2026-12-24.
    Known so far: a Veo share link does not let its recipient download the recording (https://support.veo.com/hc/en-us/articles/4451490513169); a full match downloads as MP4, by team members only (https://support.veo.com/hc/en-us/articles/4451733961361). The recording used to test the engine is about 2.5 GB (estimate from the engine's notes).
 
 ## Forward: tech-stack
