@@ -4,8 +4,8 @@ context_type: greenfield
 created: 2026-12-24
 updated: 2026-12-24
 checkpoint:
-  current_phase: 5
-  phases_completed: [1, 2, 3, 4]
+  current_phase: 6
+  phases_completed: [1, 2, 3, 4, 5]
   gray_areas_resolved:
     - topic: "context type"
       decision: "greenfield; the repository holds only workflow files"
@@ -29,7 +29,11 @@ checkpoint:
       decision: "engaging, one clip at a time with swiping and marking (TikTok / Tinder style), not a flat list"
     - topic: "what the footballer indicates"
       decision: "moments and the number of reels; splitting into reels and montage stay with the team"
-  frs_drafted: 9
+    - topic: "domain rule"
+      decision: "a sent selection becomes an order that moves through fixed stages"
+    - topic: "changing a sent selection"
+      decision: "locked after sending; the footballer can place a new order, also from the same clips"
+  frs_drafted: 12
   quality_check_status: pending
 timeline_budget:
   mvp_weeks: 1   # the user said 4 days
@@ -78,7 +82,7 @@ Administrators create the footballers' accounts; there is no open sign-up in the
 1. An administrator uploads many clips at once to a footballer's pool.
 2. The footballer logs in and goes through the clips one at a time, marking the moments they want to show off.
 3. The footballer states the number of reels and may add notes.
-4. An administrator sees the selection.
+4. The selection becomes an order. An administrator sees it and moves it through its stages; the footballer sees the stage.
 
 Outside the app: running recordings through the model and the engine, the montage, and sending the finished reel to the footballer by link.
 
@@ -120,6 +124,8 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "dozens of similar clips will tire the footballer and they will choose nothing". Resolution: kept; answered by making browsing comfortable and engaging (FR-005).
 - FR-003: Administrator can see which clips a footballer marked, how many reels they want and their notes. Priority: must-have
   > Socrates: Counter-argument considered: "the footballer could simply write what they chose". Resolution: kept; the footballer should mark what interests them without talking to the team.
+- FR-010: Administrator can move an order to the next stage. Priority: must-have
+  > Socrates: Counter-argument considered: "with one footballer you write to each other anyway, and a stage nobody updates misleads". Resolution: kept by the user.
 
 ### Footballer
 
@@ -135,6 +141,10 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "notes invite wishes that the ready effects cannot meet". The user first did not understand the objection; it was explained. Resolution: kept as requested, treated as a hint and not an order, unless the user cuts it.
 - FR-009: Footballer can filter clips by match. Priority: nice-to-have
   > Socrates: Counter-argument considered: "one list without matches is enough at first". Resolution: accepted for the first version; a single reel may mix moments from several matches, so matches must not separate the clips. Filtering comes later.
+- FR-011: Footballer can see the stage of their order. Priority: must-have
+  > Socrates: Same challenge as FR-010. Resolution: kept by the user.
+- FR-012: Footballer can remove a clip themselves; no reel is assembled from a removed clip. Priority: must-have
+  > Socrates: Added by the user in phase 5. Counter-argument raised, awaiting the user's view: "while swiping quickly it is easy to remove a clip by accident".
 
 Withdrawn in the challenge round: administrator uploads finished reels; footballer watches finished reels; footballer saves a reel to the device.
 
@@ -144,13 +154,35 @@ Withdrawn in the challenge round: administrator uploads finished reels; football
 
 - **Given** a footballer with an account and clips uploaded by an administrator
 - **When** they log in, go through the clips, mark the moments they want to show off and state the number of reels
-- **Then** an administrator sees the marked clips, the number of reels and any notes, and can start the montage
+- **Then** the selection is sent as an order, and an administrator sees the marked clips, the number of reels and any notes, and can start the montage
+
+#### Acceptance Criteria
+
+- After sending, the selection is locked; the footballer can place a new order, also from the same clips
+- The footballer sees the stage of the order
+- Marks survive an interrupted session
+- A clip the footballer removed is not used in a reel
+
+## Business Logic
+
+**A footballer's sent selection becomes an order for the stated number of reels, which moves through fixed stages until the finished reels reach the footballer.**
+
+The inputs are the marked clips, the number of reels and optional notes. The stages are: choosing, sent, in montage, ready. The footballer's sending moves the order to "sent"; an administrator marks the two later stages. A sent order is locked. The footballer meets the rule by seeing where their order stands; the administrator by seeing what waits for montage.
+
+## Non-Functional Requirements
+
+- After a swipe, the next clip starts in under one second on an ordinary LTE connection.
+- The app works on current versions of the browsers on iPhone and Android.
+- An interrupted browsing session can be finished later without losing marks.
+- A clip removed by the footballer disappears from their library and is not used in any reel.
 
 ## Open Questions
 
 1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Block: no; in the first version the app receives ready clips, so this belongs to the model and the engine.
 2. **How does a match recording get from the footballer to the team in the first version?** Left open for research by the user (2026-12-24): compare what uploading files this large really involves, and whether to build it or start with an existing service. The user considers it an architectural, strongly technical decision. Owner: research, then user. Block: no; uploading was moved out of the first version on 2026-12-24.
    Known so far: a Veo share link does not let its recipient download the recording (https://support.veo.com/hc/en-us/articles/4451490513169); a full match downloads as MP4, by team members only (https://support.veo.com/hc/en-us/articles/4451733961361). The recording used to test the engine is about 2.5 GB (estimate from the engine's notes).
+3. **Is a removed clip moved to a "removed" folder or deleted completely?** The user calls it a technical decision. Owner: research / plan. Block: no.
+4. **What happens when a footballer removes a clip that is already in a sent order?** The order is locked, yet no reel may use a removed clip. Owner: user. Block: no.
 
 ## Forward: tech-stack
 
