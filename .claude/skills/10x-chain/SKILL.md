@@ -30,11 +30,11 @@ missing refuses or asks to run the earlier one first.
 | 6 | `/10x-roadmap` | Sonnet | `prd.md`, `tech-stack.md`, the scaffold | `context/foundation/roadmap.md` |
 | | — then, per roadmap slice — | | | |
 | 7 | `/10x-new` | Sonnet | change-id from the roadmap | `context/changes/<change-id>/change.md` |
-| 8 | `/10x-research` | Fable | `change.md` | `research.md` in the change folder |
-| 9 | `/10x-plan` | Fable | `research.md` | `plan.md`, `plan-brief.md` |
-| 10 | `/10x-plan-review` | Fable | `plan.md` | `reviews/plan-review.md` |
+| 8 | `/10x-research` | Opus | `change.md` | `research.md` in the change folder |
+| 9 | `/10x-plan` | Opus | `research.md` | `plan.md`, `plan-brief.md` |
+| 10 | `/10x-plan-review` | Opus | `plan.md` | `reviews/plan-review.md` |
 | 11 | `/10x-tdd` or `/10x-implement` | Sonnet | the reviewed plan | code + flipped Progress rows |
-| 12 | `/10x-impl-review` | Fable | the finished implementation | `reviews/impl-review.md` |
+| 12 | `/10x-impl-review` | Opus | the finished implementation | `reviews/impl-review.md` |
 | 13 | `/10x-archive` | Sonnet | the reviewed change | folder in `context/archive/`, slice `done` |
 
 Steps 1–6 run once. Steps 7–13 repeat per slice, in full, one change at a time. When every slice
@@ -77,11 +77,11 @@ When a phase sits on the boundary, split it in the plan.
 
 | When | Skill | Model |
 |---|---|---|
-| A bug, or doubt that this is the right problem | `/10x-new`, then `/10x-frame`, then step 9 | Fable |
-| Choosing hosting, after step 4 | `/10x-infra-research` | Fable |
+| A bug, or doubt that this is the right problem | `/10x-new`, then `/10x-frame`, then step 9 | Opus |
+| Choosing hosting, after step 4 | `/10x-infra-research` | Opus |
 | First browser tests | `/10x-e2e-setup`, then `/10x-e2e` inside step 11 | Sonnet |
 | A view that already renders should look better | `/10x-ui`, then step 7 | Sonnet |
-| Test strategy, once the product works | `/10x-test-plan` | Fable |
+| Test strategy, once the product works | `/10x-test-plan` | Opus |
 | A recurring mistake or rule | `/10x-lesson` | Sonnet |
 
 Suggest them when they fit; the user decides.
