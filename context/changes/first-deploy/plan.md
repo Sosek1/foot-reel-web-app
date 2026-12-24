@@ -314,12 +314,12 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 #### Automated
 
-- [ ] 1.1 Clean install from the lockfile succeeds: `npm ci`
-- [ ] 1.2 No known vulnerabilities: `npm audit`
-- [ ] 1.3 Generated types are current: `npx wrangler types --check`
-- [ ] 1.4 Types, build and dry run pass: `npm run check`
-- [ ] 1.5 Lint passes: `npm run lint`
-- [ ] 1.6 Local API answers: with `npm run dev` running, `curl http://localhost:5173/api/health` returns `{"status":"ok"}`
+- [x] 1.1 Clean install from the lockfile succeeds: `npm ci`
+- [x] 1.2 No known vulnerabilities: `npm audit`
+- [x] 1.3 Generated types are current: `npx wrangler types --check`
+- [x] 1.4 Types, build and dry run pass: `npm run check`
+- [x] 1.5 Lint passes: `npm run lint`
+- [x] 1.6 Local API answers: with `npm run dev` running, `curl http://localhost:5173/api/health` returns `{"status":"ok"}`
 
 ### Phase 2: Automatic Deploy and First Deploy
 
