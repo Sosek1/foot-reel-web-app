@@ -4,8 +4,8 @@ context_type: greenfield
 created: 2026-12-24
 updated: 2026-12-24
 checkpoint:
-  current_phase: 2
-  phases_completed: [1]
+  current_phase: 3
+  phases_completed: [1, 2]
   gray_areas_resolved:
     - topic: "context type"
       decision: "greenfield; the repository holds only workflow files"
@@ -13,6 +13,10 @@ checkpoint:
       decision: "the footballer; the operators' side gets only the necessary minimum in the first version"
     - topic: "insight"
       decision: "manual editing does not pay off in this segment; low cost per reel through automation changes that"
+    - topic: "access model"
+      decision: "account login; a footballer sees only their own matches, clips and reels"
+    - topic: "roles"
+      decision: "two roles: footballer and administrator (a member of the team)"
   frs_drafted: 0
   quality_check_status: pending
 ---
@@ -41,6 +45,17 @@ Insight: manual editing does not pay off in this segment. The lower leagues are 
 Primary persona: a 3rd or 4th league footballer whose matches are recorded with Veo. The service starts with one specific player.
 
 The operators of the service are present behind the scenes; the first version gives them only the necessary minimum.
+
+## Access Control
+
+Login to an account. Two roles:
+
+| Role | Who | What they do |
+|---|---|---|
+| Footballer | the client | uploads a match, picks clips, collects reels; sees only their own matches, clips and reels |
+| Administrator | a member of the team | puts recordings through the model, reframes them, makes clips available to choose from, assembles the picked clips into the indicated number of reels; sees all clients |
+
+Assumption, not yet confirmed by the user: administrators create the footballers' accounts and there is no open sign-up in the first version.
 
 ## Open Questions
 
