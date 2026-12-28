@@ -109,7 +109,7 @@ export async function logIn<E extends { Bindings: Env }>(c: AppContext<E>, email
 	if (result === TIMED_OUT) return "auth_unavailable";
 	const { data, error } = result;
 	if (error) {
-		if (false) return "too_many_attempts";
+		if (error.status === 429) return "too_many_attempts";
 		if (isAuthRetryableFetchError(error) || (error.status ?? 500) >= 500) return "auth_unavailable";
 		return "invalid_credentials";
 	}
