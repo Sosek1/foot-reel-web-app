@@ -35,7 +35,7 @@ MVP flow (locked):
 
 1. An administrator uploads many clips at once to a footballer's pool.
 2. The footballer logs in and goes through the clips one at a time, marking the moments they want to show off.
-3. The footballer states the number of reels and sends the selection, which becomes a locked order.
+3. The footballer sends the selection, with optional notes, as an order for one reel, which is then locked.
 4. An administrator sees the order and starts the montage.
 
 Outside the app: running recordings through the model and the engine, the montage, and sending the finished reel to the footballer by link.
@@ -62,8 +62,8 @@ The team's working time per match was considered and left without a target: it w
 ### US-01: Footballer chooses moments for reels
 
 - **Given** a footballer with an account and clips uploaded by an administrator
-- **When** they log in, go through the clips, mark the moments they want to show off and state the number of reels
-- **Then** the selection is sent as an order, and an administrator sees the marked clips and the number of reels, and can start the montage
+- **When** they log in, go through the clips, mark the moments they want to show off and send the ones they pick
+- **Then** the selection is sent as an order, and an administrator sees the chosen clips and the notes, and can start the montage
 
 #### Acceptance Criteria
 
@@ -78,7 +78,7 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "with one footballer the account can be created by hand, without a screen". Resolution: kept; the user sees it as low cost and wants it in the interface. Who creates the account does not matter to them.
 - FR-002: Administrator can upload many clips at once to a footballer's pool. Priority: must-have
   > Socrates: Counter-argument considered: "dozens of similar clips will tire the footballer and they will choose nothing". Resolution: kept; answered by making browsing comfortable and engaging (FR-005).
-- FR-003: Administrator can see which clips a footballer marked and how many reels they want (and their notes, if FR-008 is included). Priority: must-have
+- FR-003: Administrator can see which clips a footballer sent for a reel, and their notes. Priority: must-have
   > Socrates: Counter-argument considered: "the footballer could simply write what they chose". Resolution: kept; the footballer should mark what interests them without talking to the team.
 - FR-010: Administrator can move an order to the next stage. Priority: nice-to-have
   > Socrates: Counter-argument considered: "with one footballer you write to each other anyway, and a stage nobody updates misleads". Resolution: kept by the user. Demoted to nice-to-have in phase 7 because of the deadline.
@@ -91,10 +91,10 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "a clip without the player in it costs trust, and there is no way to report it". Resolution: out of the app's scope; it depends on how well the model labelled the match.
 - FR-006: Footballer can mark the clips with moments they want to show off. Priority: must-have
   > Socrates: Counter-argument considered: "a footballer does not know montage and will arrange a weak reel". Resolution: revised; they point at moments and do not arrange reels.
-- FR-007: Footballer can state how many reels they want. Priority: must-have
-  > Socrates: Same challenge as FR-006. Resolution: the footballer gives the number, the team splits the moments between reels.
+- FR-007: Footballer can send the clips they pick as an order for one reel; another reel is another order. Priority: must-have
+  > Socrates: Same challenge as FR-006. Resolution: the footballer gives the number, the team splits the moments between reels. Changed by the user on 2026-12-28 (planning of S-04): one order is one reel, as a simplification to start with.
 - FR-008: Footballer can add notes to their selection. Priority: nice-to-have
-  > Socrates: Counter-argument considered: "notes invite wishes that the ready effects cannot meet". The user first did not understand the objection; it was explained. Resolution: kept as requested, treated as a hint and not an order, unless the user cuts it. Demoted to nice-to-have in phase 7 because of the deadline.
+  > Socrates: Counter-argument considered: "notes invite wishes that the ready effects cannot meet". The user first did not understand the objection; it was explained. Resolution: kept as requested, treated as a hint and not an order, unless the user cuts it. Demoted to nice-to-have in phase 7 because of the deadline. On 2026-12-28 notes on the whole reel were taken into S-04; notes on a single clip stay parked.
 - FR-009: Footballer can filter clips by match. Priority: nice-to-have
   > Socrates: Counter-argument considered: "one list without matches is enough at first". Resolution: accepted for the first version; a single reel may mix moments from several matches, so matches must not separate the clips. Filtering comes later.
 - FR-011: Footballer can see the stage of their order. Priority: nice-to-have
@@ -113,9 +113,9 @@ Withdrawn in the challenge round: administrator uploads finished reels; football
 
 ## Business Logic
 
-A footballer's sent selection becomes an order for the stated number of reels, which moves through fixed stages until the finished reels reach the footballer.
+A footballer's sent selection becomes an order for one reel, which moves through fixed stages until the finished reel reaches the footballer.
 
-The inputs are the marked clips, the number of reels and optional notes. The stages are: choosing, sent, in montage, ready. The footballer's sending moves the order to "sent"; an administrator marks the two later stages. A sent order is locked. The footballer meets the rule by seeing where their order stands; the administrator by seeing what waits for montage.
+The inputs are the chosen clips and optional notes. The stages are: choosing, sent, in montage, ready. The footballer's sending moves the order to "sent"; an administrator marks the two later stages. A sent order is locked. The footballer meets the rule by seeing where their order stands; the administrator by seeing what waits for montage.
 
 In the first version the must-have part of the rule is that a sent selection becomes a locked order visible to the administrator. Moving and showing the later stages is nice-to-have (FR-010, FR-011).
 
@@ -125,8 +125,8 @@ Login to an account. Two roles:
 
 | Role | Who | What they do |
 |---|---|---|
-| Footballer | the client | browses their clips, marks moments, states the number of reels; sees only their own material |
-| Administrator | a member of the team | puts recordings through the model, reframes them, makes clips available to choose from, assembles the picked clips into the indicated number of reels; creates footballers' accounts; sees all clients |
+| Footballer | the client | browses their clips, marks moments, sends orders; sees only their own material |
+| Administrator | a member of the team | puts recordings through the model, reframes them, makes clips available to choose from, assembles the clips of an order into a reel; creates footballers' accounts; sees all clients |
 
 Administrators create the footballers' accounts; there is no open sign-up in the first version. The user does not mind who creates them, as long as it is done from the interface.
 

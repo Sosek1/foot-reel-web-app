@@ -45,8 +45,8 @@ milestone_status: open
 | S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | done        |
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | done     |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | done     |
-| S-04 | send-selection       | (footballer) mark clips, state the number of reels and send      | S-03          | FR-006, FR-007, US-01         | proposed |
-| S-05 | order-review         | (admin) see the marked clips and the number of reels             | S-04          | FR-003, US-01                 | proposed |
+| S-04 | send-selection       | (footballer) mark clips and send them as an order for one reel   | S-03          | FR-006, FR-007, US-01         | planning |
+| S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | proposed |
 
 ## Baseline
 
@@ -121,19 +121,19 @@ There is no test runner yet.
 
 ### S-04: Send the selection
 
-- **Outcome:** footballer can mark clips, state how many reels they want and send; the selection is then a locked order, and a new order can be placed from the same clips.
+- **Outcome:** footballer can mark clips, pick some, add notes and send them for one reel; the selection is then a locked order, and a new order can be placed from the same clips.
 - **Change ID:** send-selection
-- **PRD refs:** FR-006, FR-007, US-01, NFR (an interrupted session keeps its marks), Guardrail (a selection is never lost)
+- **PRD refs:** FR-006, FR-007, FR-008 (notes on the whole reel), US-01, NFR (an interrupted session keeps its marks), Guardrail (a selection is never lost)
 - **Prerequisites:** S-03
 - **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** The north star. Marks must be saved as they are made, not only on sending.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-05: Administrator sees the order
 
-- **Outcome:** administrator can see each sent order with the footballer, the marked clips and the number of reels, and start the montage from it outside the app.
+- **Outcome:** administrator can see each sent order with the footballer, the chosen clips and the notes, and start the montage from it outside the app.
 - **Change ID:** order-review
 - **PRD refs:** FR-003, US-01
 - **Prerequisites:** S-04
@@ -166,7 +166,7 @@ From the PRD's `## Open Questions`:
 ## Parked
 
 - **S-06 `create-footballer`** — Not parked: merged into S-01 on 2026-12-28; the ID is not reused.
-- **Notes on a selection (FR-008)** — Why parked: nice-to-have, demoted because of the deadline.
+- **Notes on a single clip (part of FR-008)** — Why parked: nice-to-have; notes on the whole reel moved to S-04 on 2026-12-28.
 - **Filtering clips by match (FR-009)** — Why parked: nice-to-have, not needed in the first version.
 - **Moving an order to the next stage (FR-010) and showing the stage to the footballer (FR-011)** — Why parked: nice-to-have, demoted because of the deadline.
 - **Removing a clip and undoing it (FR-012)** — Why parked: nice-to-have, demoted because of the deadline.
