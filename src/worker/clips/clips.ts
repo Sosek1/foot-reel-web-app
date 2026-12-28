@@ -127,6 +127,28 @@ export async function listClips(env: Env, footballerId: string): Promise<Clip[] 
 		.map(toClip);
 }
 
+export type WatchableClip = { id: string; url: string };
+
+/**
+ * A footballer's whole pool, each clip with its link, so that none has to be asked for during a
+ * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
+ */
+export async function watchableClips(
+	env: Env,
+	footballerId: string,
+): Promise<WatchableClip[] | ClipError> {
+	const clips = await listClips(env, footballerId);
+	if (typeof clips === "string") return clips;
+	const storage = createStorage(env);
+	const signed = await Promise.all(
+		clips.map(async ({ id }) => {
+			const url = await storage.signGet(clipKey(footballerId, id));
+			return url === "storage_unavailable" ? null : { id, url: url.toString() };
+		}),
+	);
+	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
+}
+
 export async function watchLink(
 	env: Env,
 	footballerId: string,

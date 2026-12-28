@@ -326,12 +326,12 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 
 #### Automated
 
-- [ ] 1.1 Tests cover 200, 401, 403 for an administrator and each 503 of `GET /api/clips`, with no call to the table when refused: `npm test`
-- [ ] 1.2 Tests confirm that a footballer gets only their own clips, also when the request carries another footballer's ID
-- [ ] 1.3 Tests confirm the order of the administrator's list, `[]` for an empty pool, and that an item has exactly `id` and `url`
-- [ ] 1.4 Tests confirm that each link is a signed GET of the footballer's own object and lasts 3600 seconds
-- [ ] 1.5 Tests confirm that no log line contains a key or a link
-- [ ] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 1.1 Tests cover 200, 401, 403 for an administrator and each 503 of `GET /api/clips`, with no call to the table when refused: `npm test`
+- [x] 1.2 Tests confirm that a footballer gets only their own clips, also when the request carries another footballer's ID
+- [x] 1.3 Tests confirm the order of the administrator's list, `[]` for an empty pool, and that an item has exactly `id` and `url`
+- [x] 1.4 Tests confirm that each link is a signed GET of the footballer's own object and lasts 3600 seconds
+- [x] 1.5 Tests confirm that no log line contains a key or a link
+- [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
 - [ ] 1.7 The deploy run succeeds and its smoke test reads the footballer's list from the real services
 
 ### Phase 2: Rules of Watching

@@ -119,6 +119,14 @@ jobs:
             role=$(curl -sS --fail --max-time 10 -b "$jar" -c "$jar" "$url/api/me" | jq -r .role 2>/dev/null) &&
               [ "$role" = footballer ]
           }
+          clips_are_closed() {
+            [ "$(status "$url/api/clips")" = 401 ]
+          }
+          # The body holds signed links, so it goes only to jq, which prints nothing.
+          footballer_has_their_clips() {
+            curl -sS --fail --max-time 30 -b "$jar" -c "$jar" "$url/api/clips" |
+              jq -e '.clips | type == "array"' >/dev/null 2>&1
+          }
           footballers_list_is_closed() {
             [ "$(status "$url/api/admin/footballers")" = 401 ]
           }
@@ -163,6 +171,8 @@ jobs:
           retry wrong_login_is_refused
           retry footballer_logs_in
           retry footballer_has_their_role
+          retry clips_are_closed
+          retry footballer_has_their_clips
           retry footballers_list_is_closed
           retry footballer_is_not_an_admin
           retry storage_works

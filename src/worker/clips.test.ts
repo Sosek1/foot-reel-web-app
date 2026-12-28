@@ -453,6 +453,95 @@ describe("watching and deleting", () => {
 	});
 });
 
+describe("a footballer's own clips", () => {
+	const watch = (cookie = cookies.footballer, query = "") =>
+		app.request(`/api/clips${query}`, { headers: { cookie } }, env);
+
+	type Watchable = { id: string; url: string };
+
+	async function watchable(cookie = cookies.footballer, query = "") {
+		const response = await watch(cookie, query);
+		expect(response.status).toBe(200);
+		return ((await response.json()) as { clips: Watchable[] }).clips;
+	}
+
+	it("is closed to strangers and administrators, without asking the table", async () => {
+		await expectError(await watch(""), 401, "unauthenticated");
+		await expectError(await watch(cookies.admin), 403, "no_access");
+		expect(tables.requests).toEqual([]);
+		expect(r2.calls).toEqual([]);
+	});
+
+	it("answers [] for an empty pool and forbids storing the answer", async () => {
+		const response = await watch();
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
+		expect(await response.json()).toEqual({ clips: [] });
+	});
+
+	it("gives only the caller's clips, whatever ID the request carries", async () => {
+		const mine = await uploaded();
+		await uploaded({ owner: other });
+
+		for (const query of ["", `?footballerId=${other}&id=${other}`]) {
+			expect((await watchable(cookies.footballer, query)).map(({ id }) => id)).toEqual([mine]);
+		}
+		expect((await app.request(`/api/clips/${other}`, { headers: { cookie: cookies.footballer } }, env)).status).toBe(404);
+	});
+
+	it("keeps the order of the administrator's list and gives only an ID and a link", async () => {
+		await uploaded({ name: "2.mp4", sha256: hash("b") });
+		await uploaded({ name: "10.mp4", sha256: hash("c") });
+		await uploaded({ name: "1.mp4", sha256: hash("d") });
+
+		const clips = await watchable();
+
+		expect(clips.map(({ id }) => id)).toEqual((await list()).map(({ id }) => id));
+		for (const clip of clips) expect(Object.keys(clip).sort()).toEqual(["id", "url"]);
+	});
+
+	it("gives hour-long signed links to read the footballer's own objects", async () => {
+		const id = await uploaded();
+
+		const [clip] = await watchable();
+
+		const url = new URL(clip!.url);
+		expect(url.pathname).toBe(`/foot-reel-clips/${keyOf(footballer, id)}`);
+		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
+		expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
+		expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
+	});
+
+	it("answers 503 when the session cannot be checked", async () => {
+		auth.faults.set("user", "network");
+		auth.faults.set("jwks", "network");
+		await expectError(await watch(), 503, "auth_unavailable");
+		expect(tables.requests).toEqual([]);
+	});
+
+	it("answers 503 when the table fails, and logs no key or link", async () => {
+		await uploaded();
+		tables.faults.set("select", 500);
+
+		await expectError(await watch(), 503, "storage_unavailable");
+		expect(logged.join("\n")).not.toContain("footballers/");
+	});
+
+	it("never gives a partial list when a link cannot be signed", async () => {
+		await uploaded();
+		await uploaded({ sha256: hash("b") });
+		env.R2_S3_URL = "not an address";
+
+		await expectError(await watch(), 503, "storage_unavailable");
+
+		const text = logged.join("\n");
+		for (const secret of ["X-Amz", "footballers/", "local-secret"]) {
+			expect(text).not.toContain(secret);
+		}
+	});
+});
+
 describe("faults", () => {
 	it("answers 503 when the footballer cannot be checked", async () => {
 		auth.faults.set("admin", 500);

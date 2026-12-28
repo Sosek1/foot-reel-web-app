@@ -1,7 +1,7 @@
 ---
 change_id: swipe-browsing
 title: Swipe through and play clips on a phone
-status: plan_reviewed
+status: implementing
 created: 2026-12-28
 updated: 2026-12-28
 archived_at: null

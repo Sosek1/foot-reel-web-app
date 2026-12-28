@@ -4,6 +4,7 @@ import { requireUser } from "./auth/guard.ts";
 import { adminClipRoutes } from "./routes/admin-clips.ts";
 import { adminFootballerRoutes } from "./routes/admin-footballers.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { clipRoutes } from "./routes/clips.ts";
 import { storageCheckRoutes } from "./routes/storage-check.ts";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -16,5 +17,8 @@ app.route("/api/storage-check", storageCheckRoutes);
 app.use("/api/admin/*", requireUser("admin"));
 app.route("/api/admin/footballers", adminFootballerRoutes);
 app.route("/api/admin/footballers/:id/clips", adminClipRoutes);
+// The same for a footballer's own clips.
+app.use("/api/clips/*", requireUser("footballer"));
+app.route("/api/clips", clipRoutes);
 
 export default app;
