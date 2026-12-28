@@ -63,6 +63,7 @@ export function Player({
 	/** Clips that show a message instead. */
 	const [broken, setBroken] = useState<ReadonlyMap<string, "failed" | "gone">>(new Map());
 	const [reloads, setReloads] = useState(0);
+	/** When each clip in the three elements last failed. */
 	const failures = useRef(new Map<string, number>());
 	const retrying = useRef(new Set<string>());
 	const soundStartedAt = useRef(-Infinity);
@@ -112,7 +113,11 @@ export function Player({
 	const reload = useCallback(
 		async (clipId: string) => {
 			retrying.current.add(clipId);
-			const fetched = await refresh();
+			// On a dead connection the list does not come either; the clip is then tried with its old link.
+			const fetched = await Promise.race([
+				refresh(),
+				new Promise<null>((resolve) => setTimeout(resolve, STALL_LIMIT_MS, null)),
+			]);
 			retrying.current.delete(clipId);
 			const fresh = fetched?.find((item) => item.id === clipId);
 			if (fetched && !fresh) {
@@ -131,9 +136,9 @@ export function Player({
 	const fail = useCallback(
 		(clipId: string) => {
 			if (retrying.current.has(clipId)) return;
-			const before = failures.current.get(clipId) ?? 0;
-			failures.current.set(clipId, before + 1);
-			if (afterFailure(before) === "retry") void reload(clipId);
+			const before = failures.current.get(clipId);
+			failures.current.set(clipId, Date.now());
+			if (afterFailure(before, Date.now()) === "retry") void reload(clipId);
 			else setBroken((old) => new Map(old).set(clipId, "failed"));
 		},
 		[reload],
@@ -232,6 +237,7 @@ export function Player({
 		const index = Math.max(0, Math.min(count, Math.round(box.scrollTop / box.clientHeight)));
 		if (index !== now.current.current) {
 			now.current.current = index;
+			setPause(null);
 			onCurrent(index);
 		}
 	}
@@ -341,7 +347,8 @@ export function Player({
 								video.dataset.ready = "true";
 							}
 						}}
-						aria-hidden
+						aria-hidden={index !== current}
+						aria-label={index === null ? undefined : `Klip ${index + 1} z ${count}`}
 						playsInline
 						loop
 						preload="auto"
@@ -351,7 +358,6 @@ export function Player({
 						}}
 						onPlaying={(event) => {
 							const own = event.currentTarget.dataset.clip;
-							if (own) failures.current.delete(own);
 							if (own === now.current.id && !event.currentTarget.paused) setPaused(false);
 						}}
 						onPause={(event) => pausedByPhone(event.currentTarget)}
@@ -397,7 +403,7 @@ export function Player({
 										next.delete(clip.id);
 										return next;
 									});
-									failures.current.set(clip.id, 1);
+									failures.current.set(clip.id, Date.now());
 									setPaused(false);
 									void reload(clip.id);
 								}}

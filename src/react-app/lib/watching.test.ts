@@ -161,8 +161,14 @@ describe("limits", () => {
 	});
 
 	it("retries the first failure by itself and shows the second", () => {
-		expect(afterFailure(0)).toBe("retry");
-		expect(afterFailure(1)).toBe("show");
+		expect(afterFailure(undefined, 5_000)).toBe("retry");
+		expect(afterFailure(5_000, 5_100)).toBe("show");
+	});
+
+	it("shows a clip that plays for a while and breaks again, and forgets a failure after 10 minutes", () => {
+		expect(afterFailure(0, 60_000)).toBe("show");
+		expect(afterFailure(0, 10 * 60_000)).toBe("show");
+		expect(afterFailure(0, 10 * 60_000 + 1)).toBe("retry");
 	});
 });
 

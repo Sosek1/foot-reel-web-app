@@ -94,8 +94,12 @@ export function relink(watched: WatchableClip[], fetched: WatchableClip[]) {
 
 export const linksAreOld = (fetchedAt: number, now: number) => now - fetchedAt > LINK_AGE_LIMIT_MS;
 
+/** Far longer than a clip, so one that always breaks at the same place is not retried for ever. */
+const FAILURE_FORGOTTEN_MS = 10 * 60_000;
+
 /** A clip is retried once by itself; after that the footballer is told. */
-export const afterFailure = (failuresBefore: number) => (failuresBefore === 0 ? "retry" : "show");
+export const afterFailure = (failedAt: number | undefined, now: number) =>
+	failedAt === undefined || now - failedAt > FAILURE_FORGOTTEN_MS ? "retry" : "show";
 
 /** Polish has one form for 1, one for 2-4 (but not 12-14), and one for the rest. */
 function form(count: number, one: string, few: string, many: string) {

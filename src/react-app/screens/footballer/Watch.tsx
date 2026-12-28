@@ -69,7 +69,10 @@ export function Watch({
 	const memory = useRef<Memory | null>(null);
 	const poolRef = useRef(pool);
 	const fetchedAt = useRef(0);
+	/** How many times a list was taken in. An answer asked for before the last time comes too late. */
 	const jumps = useRef(0);
+	/** A return was due a look for new clips, but the list could not be had. */
+	const lookOwed = useRef(false);
 
 	useEffect(() => {
 		poolRef.current = pool;
@@ -88,7 +91,16 @@ export function Watch({
 	}, [onRefused]);
 
 	const takeIn = useCallback((clips: WatchableClip[], current: number, welcome: Start | null) => {
-		setPool({ kind: "ready", clips, current, welcome, jump: ++jumps.current });
+		// An empty pool leaves nothing to interrupt, so it does not make other answers late.
+		if (clips.length > 0) jumps.current++;
+		setPool({ kind: "ready", clips, current, welcome, jump: jumps.current });
+	}, []);
+
+	/** New links for the clips already on screen; the order stays. */
+	const relinked = useCallback((fetched: WatchableClip[]) => {
+		setPool((old) =>
+			old.kind === "ready" ? { ...old, clips: relink(old.clips, fetched).clips } : old,
+		);
 	}, []);
 
 	/** As on opening the app: at the welcome, or at the end screen when nothing waits. */
@@ -99,26 +111,21 @@ export function Watch({
 		[takeIn],
 	);
 
-	const load = useCallback(
-		() =>
-			fetchList().then((clips) => {
-				if (clips) open(clips, startAt(memory.current, idsOf(clips)));
-				else setPool((old) => (old.kind === "ready" ? old : { kind: "failed" }));
-			}),
-		[fetchList, open],
-	);
+	const load = useCallback(() => {
+		const asked = jumps.current;
+		return fetchList().then((clips) => {
+			if (clips && asked !== jumps.current) relinked(clips);
+			else if (clips) open(clips, startAt(memory.current, idsOf(clips)));
+			else {
+				setPool((old) => (old.kind === "ready" && old.clips.length > 0 ? old : { kind: "failed" }));
+			}
+		});
+	}, [fetchList, open, relinked]);
 
 	useEffect(() => {
 		memory.current = storedMemory(key);
 		void load();
 	}, [key, load]);
-
-	/** New links for the clips already on screen; the order stays. */
-	const relinked = useCallback((fetched: WatchableClip[]) => {
-		setPool((old) =>
-			old.kind === "ready" ? { ...old, clips: relink(old.clips, fetched).clips } : old,
-		);
-	}, []);
 
 	const refresh = useCallback(
 		() =>
@@ -140,10 +147,13 @@ export function Watch({
 		async function comeBack(away: number) {
 			const shown = poolRef.current;
 			if (shown.kind !== "ready") return;
-			if (!returnFetches(away) && !linksAreOld(fetchedAt.current, Date.now())) return;
+			const look = lookOwed.current || returnFetches(away);
+			if (!look && !linksAreOld(fetchedAt.current, Date.now())) return;
+			const asked = jumps.current;
 			const fetched = await fetchList();
+			lookOwed.current = look && !fetched;
 			if (!fetched) return;
-			const start = returnFetches(away)
+			const start = look && asked === jumps.current
 				? returnStart(memory.current, idsOf(shown.clips), idsOf(fetched))
 				: null;
 			if (start) {
@@ -186,10 +196,15 @@ export function Watch({
 
 	async function restart() {
 		setBusy(true);
+		const asked = jumps.current;
 		const fetched = await fetchList();
 		setBusy(false);
 		const shown = poolRef.current;
-		if (shown.kind === "ready") takeIn(fetched ?? shown.clips, 0, null);
+		if (shown.kind !== "ready") return;
+		// They may have swiped back to the clips, or been shown new ones, while the list was coming.
+		if (asked === jumps.current && shown.current === shown.clips.length) {
+			takeIn(fetched ?? shown.clips, 0, null);
+		} else if (fetched) relinked(fetched);
 	}
 
 	async function checkAgain() {
