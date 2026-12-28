@@ -75,7 +75,7 @@ Checked on the live address, after the user allowed the host:
   - Tradeoff: Touches the Worker, its types and the workflow; the public API shows a commit that is already public.
   - Confidence: MEDIUM — the mechanism is standard but was not run here.
   - Blind spot: How long the previous version really keeps answering.
-- **Decision**: PENDING
+- **Decision**: FIXED — `/api/health` returns the commit and the smoke test requires it
 
 ### F3 — A blank page would pass the smoke test
 

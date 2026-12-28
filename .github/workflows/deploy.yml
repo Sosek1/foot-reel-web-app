@@ -35,7 +35,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
-        run: npm run deploy
+        run: npm run deploy -- --var "COMMIT_SHA:$GITHUB_SHA"
 
       - name: Smoke test
         if: github.ref == 'refs/heads/main'
@@ -61,9 +61,10 @@ jobs:
             echo "::error::Smoke test failed: $*"
             return 1
           }
+          # The commit proves that this version answers, not the previous one.
           api_is_ok() {
             body=$(curl -sS --fail --max-time 10 "$url/api/health") &&
-              [ "$(jq -r .status <<<"$body")" = "ok" ]
+              [ "$(jq -r '"\(.status) \(.commit)"' <<<"$body")" = "ok $GITHUB_SHA" ]
           }
           page_is_html() {
             result=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{content_type}' "$url/") &&
