@@ -35,8 +35,13 @@ Read from GitHub:
 - Both secrets appear in the two run logs only as `***`.
 
 Every planned file change is in place and nothing outside the plan was changed. The manual rows
-(2.4-2.8, 3.6-3.8) rest on the user's confirmation. The review container could not open the live
-address: its network settings refuse the host.
+(2.4-2.8, 3.6-3.8) rest on the user's confirmation.
+
+Checked on the live address, after the user allowed the host:
+
+- `/api/health` 200 JSON, `/api/nope` 404, `/some/page` 200 HTML, all with `Sec-Fetch-Mode: navigate`.
+- The page loads in Chromium emulating an Android phone, shows "API: ok", and "Check again" works.
+- The live script file has the same hashed name as the one built here from `main`.
 
 ## Findings
 
