@@ -73,11 +73,12 @@ npm only. Install with `npm ci`.
 
 - Dev server (app and API, http://localhost:5173): `npm run dev`
 - Types, build and deploy dry run: `npm run check`
+- Tests: `npm test` (Vitest in Node, `src/worker/**/*.test.ts`; Supabase is replaced by `test/fake-auth.ts`)
 - Lint: `npm run lint`
 - Regenerate Worker binding types after editing `wrangler.json`: `npm run cf-typegen`
 - Deploy: automatic. A code push to `main` goes to production through GitHub Actions (README, "Deployment").
 
-Before every commit `npm run check` and `npm run lint` must pass. There is no test runner yet.
+Before every commit `npm test`, `npm run check` and `npm run lint` must pass.
 
 ## Layout
 

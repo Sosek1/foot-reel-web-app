@@ -13,10 +13,29 @@ npm run dev
 
 The app and the API run on http://localhost:5173.
 
+Login needs Supabase. Copy `.dev.vars.example` to `.dev.vars` (ignored by git) and fill in the project
+URL and a secret key. Run the tests with `npm test`.
+
+### Without Supabase
+
+A fake Auth server stands in for the real one, with the accounts `admin@example.com` /
+`admin-password` and `footballer@example.com` / `footballer-password`:
+
+```bash
+node test/fake-auth-server.ts
+```
+
+Point `.dev.vars` at it, then run `npm run dev` in a second terminal:
+
+```
+SUPABASE_URL="http://127.0.0.1:54321"
+SUPABASE_SECRET_KEY="sb_secret_fake"
+```
+
 ## Deployment
 
 A push to `main` deploys to production through GitHub Actions
-([`deploy.yml`](.github/workflows/deploy.yml)): lint, types and build run first, then the deploy and
+([`deploy.yml`](.github/workflows/deploy.yml)): lint, tests, types and build run first, then the deploy and
 a smoke test of the live address. A push that changes only `context/`, `.claude/` or Markdown files
 does not deploy.
 
