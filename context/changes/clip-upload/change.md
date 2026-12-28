@@ -1,7 +1,7 @@
 ---
 change_id: clip-upload
 title: Upload many clips at once to a footballer's pool
-status: implementing
+status: implemented
 created: 2026-12-28
 updated: 2026-12-28
 archived_at: null

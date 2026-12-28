@@ -447,13 +447,13 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 - [x] 1.2 Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case, and a table that can be read but not written reported as `clips_table`: `npm test` — 234d05b
 - [x] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint` — 234d05b
 - [x] 1.4 With `npm run dev` and the fake server, the storage check answers 200 against local R2 — 234d05b
-- [ ] 1.5 The deploy run succeeds and its smoke test passes the storage check on the real R2 and table
-- [ ] 1.6 The smoke test's preflight request to R2 is accepted for the live address
+- [x] 1.5 The deploy run succeeds and its smoke test passes the storage check on the real R2 and table — 234d05b
+- [x] 1.6 The smoke test's preflight request to R2 is accepted for the live address — 234d05b
 
 #### Manual
 
-- [ ] 1.7 The bucket `foot-reel-clips` exists with the EU jurisdiction, public access off and the CORS policy
-- [ ] 1.8 The three R2 secrets are saved on the Worker `foot-reel`
+- [x] 1.7 The bucket `foot-reel-clips` exists with the EU jurisdiction, public access off and the CORS policy — 234d05b
+- [x] 1.8 The three R2 secrets are saved on the Worker `foot-reel` — 234d05b
 - [ ] 1.9 The SQL returned one row with `rls` true and `open_grants` 0
 
 ### Phase 2: Clips API
@@ -472,7 +472,7 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 - [x] 2.10 Tests confirm that the pool lists more than 1000 clips, and that an R2 or table call that never answers gives 503 within 11 seconds — cb63128
 - [x] 2.11 Tests confirm that no log line contains a key, a link or a file name — cb63128
 - [x] 2.12 Types, build, dry run and lint pass: `npm run check && npm run lint` — cb63128
-- [ ] 2.13 The deploy run for the push succeeds
+- [x] 2.13 The deploy run for the push succeeds — cae7bcd
 
 ### Phase 3: Pool Screen
 
@@ -487,7 +487,7 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 - [x] 3.7 In the same run, a generated 1080x1920 clip plays in the preview, and a deleted clip disappears from the list and from local R2 — 412d45e
 - [x] 3.8 In the same run, a 401 during an upload returns to the login screen — 412d45e
 - [x] 3.9 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button, also during an upload — 412d45e
-- [ ] 3.10 The deploy run for the push succeeds
+- [x] 3.10 The deploy run for the push succeeds — cae7bcd
 
 #### Manual
 
