@@ -97,14 +97,10 @@ export function ReelNotes({
 			<div className="flex flex-col gap-3 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
 				{problem ? (
 					<p role="alert" className="text-center text-sm text-balance">
-						{draft.status === "offline" ? (
-							<>
-								<span className="font-medium text-destructive">Brak internetu.</span> Klipy i uwagi są
-								zapisane.
-							</>
-						) : (
-							<span className="font-medium text-destructive">Nie udało się wysłać.</span>
-						)}
+						<span className="font-medium text-destructive">
+							{draft.status === "offline" ? "Brak internetu." : "Nie udało się wysłać."}
+						</span>{" "}
+						Klipy i uwagi są zapisane.
 					</p>
 				) : (
 					<p className="text-center text-sm text-balance text-muted-foreground">

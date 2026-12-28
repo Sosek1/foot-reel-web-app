@@ -9,6 +9,7 @@ import { ClipPicture } from "./ClipTile";
 export function Reel({
 	order,
 	clips,
+	listed,
 	places,
 	onPreview,
 	onAnother,
@@ -16,6 +17,8 @@ export function Reel({
 }: {
 	order: Order;
 	clips: WatchableClip[];
+	/** False while the list of clips is not known. */
+	listed: boolean;
 	places: ReadonlyMap<string, number>;
 	onPreview: (clipId: string) => void;
 	onAnother: () => void;
@@ -79,7 +82,7 @@ export function Reel({
 										<ClipPicture src={clip.picture} label={label} />
 									</button>
 								) : (
-									<ClipPicture src={undefined} label="Tego klipu już nie ma" />
+									<ClipPicture src={undefined} label={listed ? "Tego klipu już nie ma" : label} />
 								)}
 							</li>
 						);

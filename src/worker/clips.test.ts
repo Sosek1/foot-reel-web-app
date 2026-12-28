@@ -1,3 +1,4 @@
+import { AwsClient } from "aws4fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeAuth, FAKE_SECRET_KEY, type FakeAuth } from "../../test/fake-auth.ts";
 import { createFakeR2, type FakeR2 } from "../../test/fake-r2.ts";
@@ -212,11 +213,29 @@ describe("preparing an upload", () => {
 		expect(url.pathname).toBe(`/foot-reel-clips/${pictureOf(footballer, body.id)}`);
 		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
 		expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("content-type;host");
-		// Signed for another type, so the two links are not interchangeable.
-		const asVideo = new URL(body.pictureUrl);
-		expect(asVideo.searchParams.get("X-Amz-Signature")).not.toBe(
-			new URL(body.url).searchParams.get("X-Amz-Signature"),
-		);
+		// The same address signed again: only as a JPEG does it give the same signature.
+		const signedAs = async (type: string) => {
+			const again = new URL(url.origin + url.pathname);
+			again.searchParams.set("X-Amz-Expires", "3600");
+			const { url: signed } = await new AwsClient({
+				accessKeyId: "local-key",
+				secretAccessKey: "local-secret",
+				service: "s3",
+				region: "auto",
+			}).sign(again.toString(), {
+				method: "PUT",
+				headers: { "content-type": type },
+				aws: {
+					signQuery: true,
+					allHeaders: true,
+					datetime: url.searchParams.get("X-Amz-Date")!,
+				},
+			});
+			return new URL(signed).searchParams.get("X-Amz-Signature");
+		};
+		const signature = url.searchParams.get("X-Amz-Signature");
+		expect(await signedAs("image/jpeg")).toBe(signature);
+		expect(await signedAs("video/mp4")).not.toBe(signature);
 	});
 
 	it("writes no row, so the clip is not listed", async () => {

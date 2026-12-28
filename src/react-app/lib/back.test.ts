@@ -4,25 +4,30 @@ import { createBack } from "./back.ts";
 /** A history whose moves arrive later, as the browser's do. */
 function fakeHistory() {
 	let depth = 0;
+	const states: unknown[] = [null];
 	const moves: (() => void)[] = [];
-	let popped = () => {};
+	let popped: (state: unknown) => void = () => {};
 	const history = {
-		pushState: () => void depth++,
+		get state(): unknown {
+			return states[depth];
+		},
+		pushState: (state: unknown) => {
+			states.splice(++depth, Infinity, state);
+		},
 		back: () => history.go(-1),
 		go: (by: number) =>
 			void moves.push(() => {
 				depth += by;
-				popped();
+				popped(states[depth]);
 			}),
 	};
 	const arrive = () => {
 		while (moves.length) moves.shift()!();
 	};
-	return { history, arrive, depth: () => depth, listen: (listener: () => void) => (popped = listener) };
+	return { history, arrive, depth: () => depth, listen: (listener: (state: unknown) => void) => (popped = listener) };
 }
 
-function setup() {
-	const fake = fakeHistory();
+function setup(fake = fakeHistory()) {
 	const back = createBack<string>(fake.history);
 	fake.listen(back.popped);
 	return { ...fake, back, open: () => back.snapshot() };
@@ -83,10 +88,56 @@ describe("the phone's Back", () => {
 		expect(depth()).toBe(0);
 	});
 
-	it("opens nothing for an entry left from before a reload", () => {
-		const { history, arrive, open } = setup();
+	it("closes as many screens as entries were left at once", () => {
+		const { back, history, arrive, open } = setup();
+		back.open("pick");
+		back.open("notes");
+		back.open("preview");
+
+		history.go(-2);
+		arrive();
+
+		expect(open()).toEqual(["pick"]);
+	});
+
+	it("neither opens nor closes anything on Forward", () => {
+		const { back, history, arrive, open, depth } = setup();
+		back.open("pick");
+		back.open("notes");
+		back.close();
+		arrive();
+
+		history.go(1);
+		arrive();
+		expect(open()).toEqual(["pick"]);
+		expect(depth()).toBe(1);
+
+		back.close();
+		arrive();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(0);
+	});
+
+	it("opens nothing for entries left from before a reload, and closes its own above them", () => {
+		const before = setup();
+		before.back.open("pick");
+		before.back.open("notes");
+
+		const { back, history, arrive, open, depth } = setup(before);
+		back.open("pick");
 		history.back();
 		arrive();
 		expect(open()).toEqual([]);
+		expect(depth()).toBe(2);
+
+		history.back();
+		arrive();
+		expect(open()).toEqual([]);
+
+		back.open("pick");
+		history.back();
+		arrive();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(1);
 	});
 });

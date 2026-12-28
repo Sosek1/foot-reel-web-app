@@ -1,5 +1,5 @@
 // The "Rolki" tab: what waits to be sent and what was sent.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -7,6 +7,7 @@ import type { Order } from "@/lib/draft";
 import { sentAt } from "@/lib/notes";
 import { clipsText, savedText, type WatchableClip } from "@/lib/watching";
 import { ClipPicture } from "./ClipTile";
+import { NoList } from "./NoList";
 
 type List = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; orders: Order[] };
 
@@ -18,8 +19,13 @@ function useOrders(
 ) {
 	const [list, setList] = useState<List>({ kind: "loading" });
 
+	const newest = useRef(0);
+
 	const load = useCallback(() => {
+		const own = ++newest.current;
 		void api<{ orders: Order[] }>("/api/orders").then((result) => {
+			// An older answer may not know the order that was just sent.
+			if (own !== newest.current) return;
 			if (result.ok) {
 				setList({ kind: "ready", orders: result.data.orders });
 				onOrders(result.data.orders);
@@ -41,6 +47,8 @@ function useOrders(
 
 export function Reels({
 	clips,
+	noList,
+	onRetryList,
 	saved,
 	fresh,
 	unsent,
@@ -53,6 +61,9 @@ export function Reels({
 	onWatch,
 }: {
 	clips: WatchableClip[];
+	/** Why there are no clips, or null when the list is known. */
+	noList: "loading" | "failed" | null;
+	onRetryList: () => void;
 	/** The saved clips, and those of them that are not in a reel yet. */
 	saved: WatchableClip[];
 	fresh: WatchableClip[];
@@ -151,7 +162,11 @@ export function Reels({
 				</>
 			)}
 
-			{list.kind === "ready" && list.orders.length === 0 && !card && (
+			{list.kind === "ready" && list.orders.length === 0 && !card && noList && (
+				<NoList failed={noList === "failed"} onRetry={onRetryList} />
+			)}
+
+			{list.kind === "ready" && list.orders.length === 0 && !card && !noList && (
 				<div className="flex flex-col items-center gap-1.5 px-8 pt-36 text-center">
 					<h2 className="text-lg font-semibold tracking-tight">Nie masz jeszcze rolki</h2>
 					<p className="text-sm text-pretty text-muted-foreground">

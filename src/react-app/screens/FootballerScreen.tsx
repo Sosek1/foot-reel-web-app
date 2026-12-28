@@ -16,6 +16,7 @@ import { createMarks, type MarkStorage } from "@/lib/marks";
 import type { WatchableClip } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { NewReel } from "./footballer/NewReel";
+import { NewReelNoList } from "./footballer/NoList";
 import { Reel } from "./footballer/Reel";
 import { ReelNotes } from "./footballer/ReelNotes";
 import { Reels } from "./footballer/Reels";
@@ -76,8 +77,9 @@ type Over =
 function useBack() {
 	const [back] = useState(() => createBack<Over>(window.history));
 	useEffect(() => {
-		window.addEventListener("popstate", back.popped);
-		return () => window.removeEventListener("popstate", back.popped);
+		const popped = (event: PopStateEvent) => back.popped(event.state);
+		window.addEventListener("popstate", popped);
+		return () => window.removeEventListener("popstate", popped);
 	}, [back]);
 	return { back, screens: useSyncExternalStore(back.subscribe, back.snapshot) };
 }
@@ -102,9 +104,6 @@ function useDraft(
 		}),
 	);
 
-	// Left by a page that closed before it had an answer.
-	useEffect(() => void draft.check(), [draft]);
-
 	return { draft, unsent: useSyncExternalStore(draft.subscribe, draft.snapshot) };
 }
 
@@ -119,8 +118,12 @@ export function FootballerScreen({
 	const { marks, saved, trouble } = useMarks(user.id, onRefused);
 	/** The newest list the server gave, or null before the first one. */
 	const [latest, setLatest] = useState<WatchableClip[] | null>(null);
-	/** Sent since that list was asked for, so it may not know yet. */
+	/** There is no list, because it could not be had. */
+	const [listFailed, setListFailed] = useState(false);
+	/** Known to be in an order. That list was asked for, so it may not know yet. */
 	const [sentNow, setSentNow] = useState<readonly string[]>([]);
+	/** A send found clips that are gone, and the list is being fetched again. */
+	const [rechecking, setRechecking] = useState(false);
 	/** How many orders arrived since the screen opened. */
 	const [sentCount, setSentCount] = useState(0);
 	const [gone, setGone] = useState(false);
@@ -131,21 +134,26 @@ export function FootballerScreen({
 		setSentNow((ids) => [...ids, ...order.clipIds]);
 		setSentCount((count) => count + 1);
 	}, []);
-	/** Every order the server has: their clips are in a reel. */
-	const onOrders = useCallback(
-		(orders: Order[]) => setSentNow(orders.flatMap((order) => order.clipIds)),
-		[],
-	);
 	const { draft, unsent } = useDraft(user.id, marks.run, onSent, onRefused);
 	const { back, screens } = useBack();
 
-	/** An order that had arrived is then no longer offered. */
-	const listed = useCallback(
+	/** An order that had arrived is no longer offered, and is shown as sent where it was open. */
+	const check = useCallback(async () => {
+		const order = await draft.check();
+		const making = back.snapshot().some(({ kind }) => kind === "pick" || kind === "notes");
+		if (order && making) back.replace({ kind: "sent", order });
+	}, [back, draft]);
+
+	// Left by a page that closed before it had an answer.
+	useEffect(() => void check(), [check]);
+
+	/** Added to those known: an order is never taken back, but an answer may be late. */
+	const onOrders = useCallback(
 		(orders: Order[]) => {
-			onOrders(orders);
-			void draft.check();
+			setSentNow((ids) => [...new Set([...ids, ...orders.flatMap((order) => order.clipIds)])]);
+			void check();
 		},
-		[draft, onOrders],
+		[check],
 	);
 
 	const pool = useMemo(() => latest ?? [], [latest]);
@@ -183,10 +191,10 @@ export function FootballerScreen({
 		back.clear();
 	}
 
-	/** The unsent order again: its notes, with picking beneath them. */
+	/** The unsent order again: its notes, with picking beneath them. Without clips, only picking. */
 	function sendAgain() {
 		makeReel();
-		back.open({ kind: "notes" });
+		if (unsent.clipIds.length > 0) back.open({ kind: "notes" });
 	}
 
 	function toReels() {
@@ -197,17 +205,26 @@ export function FootballerScreen({
 	async function send() {
 		back.block(true);
 		const outcome = await draft.send();
+		if (outcome.kind === "clips_gone") {
+			setRechecking(true);
+			await watch.current?.refresh();
+			setRechecking(false);
+			setGone(true);
+		}
 		back.block(false);
 		if (outcome.kind === "sent") back.replace({ kind: "sent", order: outcome.order });
-		else if (outcome.kind === "clips_gone") {
-			await watch.current?.refresh();
-			setGone(true);
-			back.close();
-		}
+		else if (outcome.kind === "clips_gone") back.close();
 	}
+
+	const reload = () => watch.current?.reload();
+	const refresh = useCallback(async () => (await watch.current?.refresh()) ?? null, []);
 
 	/** One screen of the stack. */
 	function screen(over: Over) {
+		// Not the same as having no clips: the picks and notes are on the phone.
+		if (!latest && (over.kind === "pick" || over.kind === "notes")) {
+			return <NewReelNoList failed={listFailed} onRetry={reload} onBack={back.close} />;
+		}
 		switch (over.kind) {
 			case "pick":
 				return (
@@ -231,16 +248,15 @@ export function FootballerScreen({
 			case "preview": {
 				const clip = pool.find((item) => item.id === over.clipId);
 				return (
-					clip && (
-						<ClipPreview
-							clip={clip}
-							sound={sound}
-							saved={saved.has(clip.id)}
-							inReel={inReel.has(clip.id)}
-							onSave={over.readOnly ? undefined : (on) => marks.tap(clip.id, on)}
-							onClose={back.close}
-						/>
-					)
+					<ClipPreview
+						clip={clip}
+						sound={sound}
+						saved={saved.has(over.clipId)}
+						inReel={inReel.has(over.clipId)}
+						onSave={over.readOnly ? undefined : (on) => marks.tap(over.clipId, on)}
+						refresh={refresh}
+						onClose={back.close}
+					/>
 				);
 			}
 			case "notes":
@@ -248,7 +264,7 @@ export function FootballerScreen({
 					<ReelNotes
 						clips={pickedClips}
 						places={places}
-						draft={unsent}
+						draft={rechecking ? { ...unsent, status: "sending" } : unsent}
 						onNotes={draft.setNotes}
 						onSend={() => void send()}
 						onBack={back.close}
@@ -269,6 +285,7 @@ export function FootballerScreen({
 					<Reel
 						order={over.order}
 						clips={pool}
+						listed={latest !== null}
 						places={places}
 						onPreview={(clipId) => back.open({ kind: "preview", clipId, readOnly: true })}
 						onAnother={() => (savedClips.length > 0 ? makeReel() : toWatching())}
@@ -315,6 +332,7 @@ export function FootballerScreen({
 					inReel={inReel}
 					trouble={trouble}
 					onList={setLatest}
+					onFailed={setListFailed}
 					fresh={fresh}
 					onMakeReel={makeReel}
 					onSound={setSound}
@@ -330,11 +348,13 @@ export function FootballerScreen({
 				>
 					<Reels
 						clips={pool}
+						noList={latest ? null : listFailed ? "failed" : "loading"}
+						onRetryList={reload}
 						saved={savedClips}
 						fresh={fresh}
 						unsent={unsent.attempted && unsent.status !== "sending"}
 						sent={sentCount}
-						onOrders={listed}
+						onOrders={onOrders}
 						onRefused={onRefused}
 						onOpen={(order) => back.open({ kind: "reel", order })}
 						onMakeReel={makeReel}

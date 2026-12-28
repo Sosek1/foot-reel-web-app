@@ -69,7 +69,9 @@ browser to R2.
 - The upload lives in the open tab. Closing it stops what has not arrived yet.
 - A file that was sent but never confirmed can remain in R2, unseen by the app. To remove everything
   about a footballer, also delete their folder `footballers/<footballer id>/` in the bucket.
-- An account with clips cannot be deleted in Supabase until its clips are.
+- An account cannot be deleted in Supabase while it has clips or orders. The app does not delete
+  orders, nor clips that are in one: first delete that footballer's rows of `orders` in Supabase's
+  dashboard, then the clips in the app, then the account.
 
 A footballer sees their own clips one at a time on a dark full screen: swipe up for the next, down
 for the previous.

@@ -68,6 +68,7 @@ export function createDraft({
 	let status: DraftSnapshot["status"] = "idle";
 	let snapshot: DraftSnapshot | null = null;
 	const listeners = new Set<() => void>();
+	const sending = () => status === "sending";
 
 	function changed() {
 		snapshot = null;
@@ -143,19 +144,24 @@ export function createDraft({
 		},
 		/** Once: an unclear answer is not repeated by itself. */
 		async send(): Promise<SendOutcome> {
-			if (status === "sending" || draft.clipIds.length === 0) return { kind: "kept" };
+			if (sending() || draft.clipIds.length === 0) return { kind: "kept" };
 			status = "sending";
 			// Stored before the request: a page closed meanwhile must know that it may have arrived.
 			update({ ...draft, attempted: true });
 			return run(deliver);
 		},
-		/** An attempted draft that is among the orders was sent. */
-		async check() {
-			if (!draft.attempted || status === "sending") return;
+		/** An attempted draft that is among the orders was sent. Answers with that order. */
+		async check(): Promise<Order | null> {
+			if (!draft.attempted || sending()) return null;
 			const { id } = draft;
 			const result = await fetchOrders();
-			const order = result.ok ? result.data.orders.find((one) => one.id === id) : undefined;
-			if (order && draft.id === id) sent(order);
+			// A send started meanwhile gets the stored order back by itself.
+			if (!result.ok || draft.id !== id || sending()) return null;
+			const order = result.data.orders.find((one) => one.id === id);
+			if (order) sent(order);
+			// Nothing is left to repeat. The ID stays, in case the order is still on its way.
+			else if (draft.clipIds.length === 0) update({ ...draft, attempted: false });
+			return order ?? null;
 		},
 	};
 }

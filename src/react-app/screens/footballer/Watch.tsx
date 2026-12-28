@@ -54,7 +54,9 @@ function storeMemory(key: string, memory: Memory) {
 /** What the other screens may ask of the watching one, which owns the list. */
 export type WatchControl = {
 	/** Fetches the list again. */
-	refresh: () => Promise<unknown>;
+	refresh: () => Promise<WatchableClip[] | null>;
+	/** The same after the first list could not be had. */
+	reload: () => void;
 	/** The same, only when the links are getting old. */
 	freshen: () => void;
 };
@@ -69,6 +71,7 @@ export function Watch({
 	inReel,
 	trouble,
 	onList,
+	onFailed,
 	fresh,
 	onMakeReel,
 	onSound,
@@ -86,6 +89,8 @@ export function Watch({
 	trouble: Trouble;
 	/** Every list the server gives, for the rest of the footballer's screens. */
 	onList: (clips: WatchableClip[]) => void;
+	/** Whether there is no list because it could not be had. */
+	onFailed: (failed: boolean) => void;
 	fresh: WatchableClip[];
 	onMakeReel: () => void;
 	onSound: (on: boolean) => void;
@@ -172,15 +177,39 @@ export function Watch({
 		[fetchList, relinked],
 	);
 
+	const reload = useCallback(() => {
+		setPool({ kind: "loading" });
+		void load();
+	}, [load]);
+
+	// Without a list there is nothing to disturb, so it is asked for again as soon as it may come.
+	const failed = pool.kind === "failed";
+	useEffect(() => {
+		onFailed(failed);
+		if (!failed) return;
+		const retry = () => {
+			if (document.visibilityState === "visible") reload();
+		};
+		window.addEventListener("online", retry);
+		document.addEventListener("visibilitychange", retry);
+		return () => {
+			window.removeEventListener("online", retry);
+			document.removeEventListener("visibilitychange", retry);
+		};
+	}, [failed, onFailed, reload]);
+
 	useImperativeHandle(
 		control,
 		() => ({
 			refresh,
+			reload,
 			freshen: () => {
-				if (linksAreOld(fetchedAt.current, Date.now())) void refresh();
+				const { kind } = poolRef.current;
+				if (kind === "failed") reload();
+				else if (kind === "ready" && linksAreOld(fetchedAt.current, Date.now())) void refresh();
 			},
 		}),
-		[refresh],
+		[refresh, reload],
 	);
 
 	const current = pool.kind === "ready" ? pool.current : null;
@@ -278,13 +307,7 @@ export function Watch({
 		return (
 			<div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
 				<p role="alert">Nie udało się pobrać klipów.</p>
-				<Button
-					className="h-12 px-6"
-					onClick={() => {
-						setPool({ kind: "loading" });
-						void load();
-					}}
-				>
+				<Button className="h-12 px-6" onClick={reload}>
 					Spróbuj ponownie
 				</Button>
 			</div>

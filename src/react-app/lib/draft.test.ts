@@ -241,6 +241,64 @@ describe("the unsent order", () => {
 		expect(taps).toEqual(["a"]);
 	});
 
+	it("makes one order when a check answers while a send waits in the queue", async () => {
+		const { draft, now, state, stored, storage } = setup();
+		draft.pick(["a", "b"]);
+		state.loseAnswer = true;
+		await draft.send();
+		state.loseAnswer = false;
+
+		let free = () => {};
+		const queue = new Promise<void>((resolve) => (free = resolve));
+		let answer = () => {};
+		const asked = new Promise<void>((resolve) => (answer = resolve));
+		const sent: string[][] = [];
+		const again = createDraft({
+			account: "me",
+			storage,
+			newId: () => "new",
+			send: async (id, clipIds) => {
+				sent.push(clipIds);
+				return { ok: true, data: { order: stored.get(id) ?? order(id, clipIds) } };
+			},
+			fetchOrders: async () => {
+				await asked;
+				return { ok: true, data: { orders: [...stored.values()] } };
+			},
+			run: async (job) => {
+				await queue;
+				return job();
+			},
+			onSent: () => {},
+			onRefused: () => {},
+		});
+		const check = again.check();
+		again.toggle("c");
+		const sending = again.send();
+		answer();
+		await expect(check).resolves.toBeNull();
+		expect(again.snapshot().status).toBe("sending");
+		free();
+
+		await expect(sending).resolves.toMatchObject({ kind: "sent", order: { id: now().id } });
+		expect(sent).toEqual([["a", "b", "c"]]);
+		expect(again.snapshot()).toMatchObject({ clipIds: ["c"], attempted: false });
+	});
+
+	it("ends an attempt without clips once the orders do not have it, and keeps its ID", async () => {
+		const { draft, now, state } = setup();
+		draft.pick(["a"]);
+		const { id } = now();
+		state.answer = fail(0);
+		await draft.send();
+		draft.toggle("a");
+		expect(now().attempted).toBe(true);
+
+		await expect(draft.check()).resolves.toBeNull();
+
+		expect(now()).toMatchObject({ id, attempted: false });
+	});
+
 	it.each([
 		["is missing", null],
 		["holds nonsense", { ...memoryStorage(), getItem: () => "{" }],
