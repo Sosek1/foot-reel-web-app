@@ -1,10 +1,10 @@
 ---
 change_id: swipe-browsing
 title: Swipe through and play clips on a phone
-status: impl_reviewed
+status: archived
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28T21:33:17Z
 ---
 
 ## Notes
