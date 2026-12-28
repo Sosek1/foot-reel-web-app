@@ -84,6 +84,9 @@ for the previous.
   changed or cancelled in the app; the Worker's database key can only add and read orders. Sending
   leaves the clips saved, and they are marked as already in a reel.
 - A clip that was sent cannot be deleted by an administrator.
+- "Rolki" lists what is saved and what was sent. Web addresses in the notes are links there.
+- Kept only on the phone: where watching stopped, taps on the bookmark that the server has not
+  confirmed yet, and the picks and notes of an order that was not sent.
 - A clip that an administrator deletes leaves an open phone only at the next welcome or start from
   the beginning.
 

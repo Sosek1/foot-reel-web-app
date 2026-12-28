@@ -7,7 +7,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { SquarePlay } from "lucide-react";
+import { Clapperboard, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { createBack } from "@/lib/back";
@@ -16,7 +16,9 @@ import { createMarks, type MarkStorage } from "@/lib/marks";
 import type { WatchableClip } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { NewReel } from "./footballer/NewReel";
+import { Reel } from "./footballer/Reel";
 import { ReelNotes } from "./footballer/ReelNotes";
+import { Reels } from "./footballer/Reels";
 import { ReelSent } from "./footballer/ReelSent";
 import { Watch, type WatchControl } from "./footballer/Watch";
 import type { ScreenProps } from "./Layout";
@@ -65,7 +67,8 @@ function useMarks(userId: string, onRefused: (status: 401 | 403) => void) {
 
 type Over =
 	| { kind: "pick" }
-	| { kind: "preview"; clipId: string }
+	| { kind: "preview"; clipId: string; readOnly?: boolean }
+	| { kind: "reel"; order: Order }
 	| { kind: "notes" }
 	| { kind: "sent"; order: Order };
 
@@ -111,23 +114,39 @@ export function FootballerScreen({
 	onLogOut,
 	onRefused,
 }: ScreenProps & { onRefused: (status: 401 | 403) => void }) {
-	const [tab, setTab] = useState<"watch" | "profile">("watch");
+	const [tab, setTab] = useState<"watch" | "reels" | "profile">("watch");
 	const showClips = useCallback(() => setTab("watch"), []);
 	const { marks, saved, trouble } = useMarks(user.id, onRefused);
 	/** The newest list the server gave, or null before the first one. */
 	const [latest, setLatest] = useState<WatchableClip[] | null>(null);
 	/** Sent since that list was asked for, so it may not know yet. */
 	const [sentNow, setSentNow] = useState<readonly string[]>([]);
+	/** How many orders arrived since the screen opened. */
+	const [sentCount, setSentCount] = useState(0);
 	const [gone, setGone] = useState(false);
 	const [sound, setSound] = useState(false);
 	const watch = useRef<WatchControl>(null);
 
-	const onSent = useCallback(
-		(order: Order) => setSentNow((ids) => [...ids, ...order.clipIds]),
+	const onSent = useCallback((order: Order) => {
+		setSentNow((ids) => [...ids, ...order.clipIds]);
+		setSentCount((count) => count + 1);
+	}, []);
+	/** Every order the server has: their clips are in a reel. */
+	const onOrders = useCallback(
+		(orders: Order[]) => setSentNow(orders.flatMap((order) => order.clipIds)),
 		[],
 	);
 	const { draft, unsent } = useDraft(user.id, marks.run, onSent, onRefused);
 	const { back, screens } = useBack();
+
+	/** An order that had arrived is then no longer offered. */
+	const listed = useCallback(
+		(orders: Order[]) => {
+			onOrders(orders);
+			void draft.check();
+		},
+		[draft, onOrders],
+	);
 
 	const pool = useMemo(() => latest ?? [], [latest]);
 	const places = useMemo(() => new Map(pool.map((clip, index) => [clip.id, index + 1])), [pool]);
@@ -161,6 +180,17 @@ export function FootballerScreen({
 
 	function toWatching() {
 		setTab("watch");
+		back.clear();
+	}
+
+	/** The unsent order again: its notes, with picking beneath them. */
+	function sendAgain() {
+		makeReel();
+		back.open({ kind: "notes" });
+	}
+
+	function toReels() {
+		setTab("reels");
 		back.clear();
 	}
 
@@ -207,7 +237,7 @@ export function FootballerScreen({
 							sound={sound}
 							saved={saved.has(clip.id)}
 							inReel={inReel.has(clip.id)}
-							onSave={(on) => marks.tap(clip.id, on)}
+							onSave={over.readOnly ? undefined : (on) => marks.tap(clip.id, on)}
 							onClose={back.close}
 						/>
 					)
@@ -225,7 +255,26 @@ export function FootballerScreen({
 					/>
 				);
 			case "sent":
-				return <ReelSent order={over.order} clips={pool} places={places} onWatch={toWatching} />;
+				return (
+					<ReelSent
+						order={over.order}
+						clips={pool}
+						places={places}
+						onWatch={toWatching}
+						onReels={toReels}
+					/>
+				);
+			case "reel":
+				return (
+					<Reel
+						order={over.order}
+						clips={pool}
+						places={places}
+						onPreview={(clipId) => back.open({ kind: "preview", clipId, readOnly: true })}
+						onAnother={() => (savedClips.length > 0 ? makeReel() : toWatching())}
+						onBack={back.close}
+					/>
+				);
 		}
 	}
 
@@ -273,6 +322,28 @@ export function FootballerScreen({
 				/>
 			</main>
 
+			{tab === "reels" && (
+				<section
+					aria-label="Rolki"
+					inert={screens.length > 0}
+					className="absolute inset-0 overflow-y-auto bg-background pb-(--above-menu)"
+				>
+					<Reels
+						clips={pool}
+						saved={savedClips}
+						fresh={fresh}
+						unsent={unsent.attempted && unsent.status !== "sending"}
+						sent={sentCount}
+						onOrders={listed}
+						onRefused={onRefused}
+						onOpen={(order) => back.open({ kind: "reel", order })}
+						onMakeReel={makeReel}
+						onSendAgain={sendAgain}
+						onWatch={toWatching}
+					/>
+				</section>
+			)}
+
 			{tab === "profile" && (
 				<section
 					inert={screens.length > 0}
@@ -309,6 +380,24 @@ export function FootballerScreen({
 						className={tabClass("watch")}
 					>
 						<SquarePlay aria-hidden className="size-[26px]" />
+					</button>
+					<button
+						type="button"
+						aria-label="Rolki"
+						aria-current={tab === "reels" ? "page" : undefined}
+						onClick={() => setTab("reels")}
+						className={tabClass("reels")}
+					>
+						<span className="relative flex">
+							<Clapperboard aria-hidden className="size-[26px]" />
+							{fresh.length > 0 && (
+								<span
+									aria-hidden
+									data-testid="reels-dot"
+									className="absolute -top-0.5 -right-1 size-2 rounded-full bg-saved"
+								/>
+							)}
+						</span>
 					</button>
 					<button
 						type="button"

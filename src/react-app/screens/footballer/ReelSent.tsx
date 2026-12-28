@@ -9,11 +9,13 @@ export function ReelSent({
 	clips,
 	places,
 	onWatch,
+	onReels,
 }: {
 	order: Order;
 	clips: WatchableClip[];
 	places: ReadonlyMap<string, number>;
 	onWatch: () => void;
+	onReels: () => void;
 }) {
 	const byId = new Map(clips.map((clip) => [clip.id, clip]));
 
@@ -43,6 +45,9 @@ export function ReelSent({
 			<div className="flex flex-col gap-1 px-5">
 				<Button className="h-12 w-full" onClick={onWatch}>
 					Oglądaj dalej
+				</Button>
+				<Button variant="ghost" className="h-12 w-full" onClick={onReels}>
+					Zobacz moje rolki
 				</Button>
 			</div>
 		</div>

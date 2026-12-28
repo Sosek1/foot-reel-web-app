@@ -591,7 +591,7 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 - [x] 4.8 In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching — 5d21beb
 - [x] 4.9 Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling — 5d21beb
 - [x] 4.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 5d21beb
-- [ ] 4.11 The deploy run for the push succeeds
+- [x] 4.11 The deploy run for the push succeeds — d559a2b
 
 #### Manual
 
@@ -602,13 +602,13 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [ ] 5.1 Tests confirm that only `http` and `https` addresses in notes become links, also with `javascript:` and HTML in the text: `npm test`
-- [ ] 5.2 In a scripted Chromium run, the tab shows the empty state, then saved clips, then the sent order with its clips, notes and link, also after logging in on a second device
-- [ ] 5.3 In the same run, an order that failed is offered with "Spróbuj ponownie" after a reload, and one that had in fact arrived shows as sent and is not offered again
-- [ ] 5.4 In the same run, a failed list shows its message and works after "Spróbuj ponownie", and another footballer's orders are never shown
-- [ ] 5.5 In the same run, moving between the tabs keeps the clip and its place, and the clip is paused meanwhile
-- [ ] 5.6 Screenshots at 390x844 and 360x640 of the full, empty and failed tab and of a sent reel match the prototype's layout and show no covered control or horizontal scrolling; the administrator's and login screens look as before
-- [ ] 5.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 5.1 Tests confirm that only `http` and `https` addresses in notes become links, also with `javascript:` and HTML in the text: `npm test`
+- [x] 5.2 In a scripted Chromium run, the tab shows the empty state, then saved clips, then the sent order with its clips, notes and link, also after logging in on a second device
+- [x] 5.3 In the same run, an order that failed is offered with "Spróbuj ponownie" after a reload, and one that had in fact arrived shows as sent and is not offered again
+- [x] 5.4 In the same run, a failed list shows its message and works after "Spróbuj ponownie", and another footballer's orders are never shown
+- [x] 5.5 In the same run, moving between the tabs keeps the clip and its place, and the clip is paused meanwhile
+- [x] 5.6 Screenshots at 390x844 and 360x640 of the full, empty and failed tab and of a sent reel match the prototype's layout and show no covered control or horizontal scrolling; the administrator's and login screens look as before
+- [x] 5.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 5.8 The deploy run for the push succeeds
 
 #### Manual
