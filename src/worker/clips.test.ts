@@ -537,7 +537,7 @@ describe("a footballer's own clips", () => {
 		expect((await app.request(`/api/clips/${other}`, { headers: { cookie: cookies.footballer } }, env)).status).toBe(404);
 	});
 
-	it("keeps the order of the administrator's list and gives only an ID and two links", async () => {
+	it("keeps the order of the administrator's list and gives only an ID, two links and two flags", async () => {
 		await uploaded({ name: "2.mp4", sha256: hash("b") });
 		await uploaded({ name: "10.mp4", sha256: hash("c") });
 		await uploaded({ name: "1.mp4", sha256: hash("d") });
@@ -545,7 +545,7 @@ describe("a footballer's own clips", () => {
 		const clips = await watchable();
 
 		expect(clips.map(({ id }) => id)).toEqual((await list()).map(({ id }) => id));
-		for (const clip of clips) expect(Object.keys(clip).sort()).toEqual(["id", "picture", "url"]);
+		for (const clip of clips) expect(Object.keys(clip).sort()).toEqual(["id", "inReel", "marked", "picture", "url"]);
 	});
 
 	it("gives hour-long signed links to read the footballer's own objects", async () => {

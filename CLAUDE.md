@@ -91,8 +91,8 @@ Before every commit `npm test`, `npm run check` and `npm run lint` must pass.
 
 ## Rules from the stack choice
 
-- A phase pushed to `main` must be safe to be live, with unfinished features unreachable. Reconsider
-  a preview or staging address when planning S-04, the first slice the real footballer uses.
+- A phase pushed to `main` must be safe to be live, with unfinished features unreachable. A staging
+  address and the paid Supabase plan are to be set up before a real footballer gets an account.
 - TypeScript everywhere, strict mode.
 - Business rules live in TypeScript in the Worker, not in SQL.
 - Supabase is Postgres and login only, and the browser reaches it through the API.

@@ -1,12 +1,7 @@
-// The one place that talks to the `clips` table, with the secret key and no user session.
-import { createClient, type PostgrestError } from "@supabase/supabase-js";
-import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
+// The only places that talk to the `clips` and `clip_marks` tables.
+import { createDb, failed, limited, readAll, type TableError } from "../db.ts";
 
-const TIME_LIMIT_MS = 10_000;
-/** The server gives at most this many rows in one answer. */
-const PAGE_SIZE = 1000;
-
-export type TableError = "storage_unavailable";
+export type { TableError };
 
 export type ClipRow = {
 	id: string;
@@ -21,28 +16,9 @@ export type StoredClipRow = ClipRow & { created_at: string };
 
 export type InsertResult = "inserted" | "duplicate" | "unknown_footballer" | TableError;
 
-/** Never the message or the details: they can hold a file name. */
-function failed(operation: string, error?: PostgrestError, status?: number): TableError {
-	if (error) {
-		console.error(`Supabase table failed: ${operation}`, status, error.code);
-	} else {
-		console.error(`Supabase table did not answer in time: ${operation}`);
-	}
-	return "storage_unavailable";
-}
-
 export function createClipsTable(env: Env) {
-	const client = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
-		auth: { persistSession: false, autoRefreshToken: false },
-		// The library's own retries would outlast the time limit.
-		db: { retry: false },
-	});
+	const client = createDb(env);
 	const clips = () => client.from("clips");
-
-	async function limited<T>(operation: string, work: PromiseLike<T>): Promise<T | TableError> {
-		const result = await withTimeout(Promise.resolve(work), TIME_LIMIT_MS);
-		return result === TIMED_OUT ? failed(operation) : result;
-	}
 
 	/** The footballer's one clip with this value, or null. */
 	async function find(
@@ -63,24 +39,10 @@ export function createClipsTable(env: Env) {
 		findById: (footballerId: string, clipId: string) => find(footballerId, "id", clipId),
 		findByHash: (footballerId: string, sha256: string) => find(footballerId, "sha256", sha256),
 		/** All of the footballer's clips, in no useful order. */
-		async list(footballerId: string): Promise<StoredClipRow[] | TableError> {
-			const rows: StoredClipRow[] = [];
-			// Read until an empty page: the server may give fewer per page than asked for.
-			for (;;) {
-				const result = await limited(
-					"list",
-					clips()
-						.select("*")
-						.eq("footballer_id", footballerId)
-						.order("id")
-						.range(rows.length, rows.length + PAGE_SIZE - 1),
-				);
-				if (typeof result === "string") return result;
-				if (result.error) return failed("list", result.error, result.status);
-				if (result.data.length === 0) return rows;
-				rows.push(...(result.data as StoredClipRow[]));
-			}
-		},
+		list: (footballerId: string) =>
+			readAll<StoredClipRow>("list", (from, to) =>
+				clips().select("*").eq("footballer_id", footballerId).order("id").range(from, to),
+			),
 		/** Reads at most one row, to prove that the table can be read. */
 		async probe(): Promise<"ok" | TableError> {
 			const result = await limited("probe", clips().select("*").limit(1));
@@ -102,6 +64,53 @@ export function createClipsTable(env: Env) {
 			);
 			if (typeof result === "string") return result;
 			return result.error ? failed("delete", result.error, result.status) : "deleted";
+		},
+	};
+}
+
+export type MarkInsertResult = "saved" | "not_found" | TableError;
+
+/** Which clips each footballer saved. The table's keys keep a mark inside the footballer's pool. */
+export function createMarksTable(env: Env) {
+	const client = createDb(env);
+	const marks = () => client.from("clip_marks");
+
+	return {
+		/** The IDs of the footballer's saved clips. */
+		async list(footballerId: string): Promise<string[] | TableError> {
+			const rows = await readAll<{ clip_id: string }>("list marks", (from, to) =>
+				marks()
+					.select("clip_id")
+					.eq("footballer_id", footballerId)
+					.order("clip_id")
+					.range(from, to),
+			);
+			return typeof rows === "string" ? rows : rows.map(({ clip_id }) => clip_id);
+		},
+		async insert(footballerId: string, clipId: string): Promise<MarkInsertResult> {
+			const result = await limited(
+				"insert mark",
+				marks().insert({ footballer_id: footballerId, clip_id: clipId }),
+			);
+			if (typeof result === "string") return result;
+			// Already saved, which is what was asked for.
+			if (!result.error || result.error.code === "23505") return "saved";
+			if (result.error.code === "23503") return "not_found";
+			return failed("insert mark", result.error, result.status);
+		},
+		async delete(footballerId: string, clipId: string): Promise<"deleted" | TableError> {
+			const result = await limited(
+				"delete mark",
+				marks().delete().eq("footballer_id", footballerId).eq("clip_id", clipId),
+			);
+			if (typeof result === "string") return result;
+			return result.error ? failed("delete mark", result.error, result.status) : "deleted";
+		},
+		/** Reads at most one row, to prove that the table can be read. */
+		async probe(): Promise<"ok" | TableError> {
+			const result = await limited("probe marks", marks().select("*").limit(1));
+			if (typeof result === "string") return result;
+			return result.error ? failed("probe marks", result.error, result.status) : "ok";
 		},
 	};
 }

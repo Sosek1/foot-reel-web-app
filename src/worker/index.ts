@@ -5,6 +5,7 @@ import { adminClipRoutes } from "./routes/admin-clips.ts";
 import { adminFootballerRoutes } from "./routes/admin-footballers.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { clipRoutes } from "./routes/clips.ts";
+import { orderRoutes } from "./routes/orders.ts";
 import { storageCheckRoutes } from "./routes/storage-check.ts";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -20,5 +21,7 @@ app.route("/api/admin/footballers/:id/clips", adminClipRoutes);
 // The same for a footballer's own clips.
 app.use("/api/clips/*", requireUser("footballer"));
 app.route("/api/clips", clipRoutes);
+app.use("/api/orders/*", requireUser("footballer"));
+app.route("/api/orders", orderRoutes);
 
 export default app;

@@ -1,13 +1,14 @@
-// Proves to the deploy that the keys, the bucket and the table are right. Returns no data.
+// Proves to the deploy that the keys, the bucket and the tables are right. Returns no data.
 import { Hono } from "hono";
 import { requireUser } from "../auth/guard.ts";
 import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
 import { CLIP_TYPE, createStorage } from "../clips/storage.ts";
-import { createClipsTable } from "../clips/table.ts";
+import { createClipsTable, createMarksTable } from "../clips/table.ts";
+import { createOrdersTable } from "../orders/table.ts";
 
 const TIME_LIMIT_MS = 10_000;
 
-type Failed = "r2_keys" | "r2_bucket" | "clips_table";
+type Failed = "r2_keys" | "r2_bucket" | "clips_table" | "marks_table" | "orders_table";
 
 /** Sends a few bytes through a signed link, as the browser does. */
 async function sends(url: string) {
@@ -58,12 +59,42 @@ async function checkTable(env: Env): Promise<Failed | null> {
 	return ok ? null : "clips_table";
 }
 
+/** The same way, and a delete of a mark that is not there must be allowed. */
+async function checkMarks(env: Env): Promise<Failed | null> {
+	const marks = createMarksTable(env);
+	const ok =
+		(await marks.probe()) === "ok" &&
+		(await marks.insert(crypto.randomUUID(), crypto.randomUUID())) === "not_found" &&
+		(await marks.delete(crypto.randomUUID(), crypto.randomUUID())) === "deleted";
+	return ok ? null : "marks_table";
+}
+
+/** An order must be impossible to change, also with the Worker's own key. */
+async function checkOrders(env: Env): Promise<Failed | null> {
+	const orders = createOrdersTable(env);
+	const ok =
+		(await orders.probe()) === "ok" &&
+		// A footballer that does not exist: refused by the foreign key, so nothing is stored.
+		(await orders.insert({
+			id: crypto.randomUUID(),
+			footballer_id: crypto.randomUUID(),
+			clip_ids: [crypto.randomUUID()],
+			notes: "",
+		})) === "unknown_footballer" &&
+		(await orders.tryUpdate(crypto.randomUUID())) === "refused";
+	return ok ? null : "orders_table";
+}
+
 /** Open to any role, because the smoke test logs in as a footballer. */
 export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
 	"/",
 	requireUser(),
 	async (c) => {
-		const failed = (await checkBucket(c.env)) ?? (await checkTable(c.env));
+		const failed =
+			(await checkBucket(c.env)) ??
+			(await checkTable(c.env)) ??
+			(await checkMarks(c.env)) ??
+			(await checkOrders(c.env));
 		if (failed) return c.json({ error: "storage_unavailable", failed }, 503);
 		return c.json({ status: "ok" });
 	},

@@ -9,7 +9,8 @@ import {
 	pictureKey,
 	type StorageError,
 } from "./storage.ts";
-import { createClipsTable, type StoredClipRow } from "./table.ts";
+import { createOrdersTable } from "../orders/table.ts";
+import { createClipsTable, createMarksTable, type StoredClipRow } from "./table.ts";
 
 /** 100 MiB, that size included. */
 const MAX_SIZE = 100 * 1024 * 1024;
@@ -23,6 +24,7 @@ export type ClipError =
 	| "not_found"
 	| "duplicate"
 	| "not_uploaded"
+	| "ordered"
 	| "file_rejected"
 	| "auth_unavailable"
 	| StorageError;
@@ -150,19 +152,36 @@ export async function listClips(env: Env, footballerId: string): Promise<Clip[] 
 		.map(toClip);
 }
 
-export type WatchableClip = { id: string; url: string; picture: string };
+export type WatchableClip = {
+	id: string;
+	url: string;
+	picture: string;
+	/** Saved by the footballer. */
+	marked: boolean;
+	/** In an order the footballer sent. */
+	inReel: boolean;
+};
 
 /**
  * A footballer's whole pool, each clip with its link, so that none has to be asked for during a
  * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
- * The link to a picture is signed without asking whether there is one.
+ * The link to a picture is signed without asking whether there is one. Saves and orders that cannot
+ * be read fail it too: a list that shows nothing saved would look like a loss.
  */
 export async function watchableClips(
 	env: Env,
 	footballerId: string,
 ): Promise<WatchableClip[] | ClipError> {
-	const clips = await listClips(env, footballerId);
+	const [clips, marks, orders] = await Promise.all([
+		listClips(env, footballerId),
+		createMarksTable(env).list(footballerId),
+		createOrdersTable(env).list(footballerId),
+	]);
 	if (typeof clips === "string") return clips;
+	if (typeof marks === "string") return marks;
+	if (typeof orders === "string") return orders;
+	const saved = new Set(marks);
+	const sent = new Set(orders.flatMap((order) => order.clip_ids));
 	const storage = createStorage(env);
 	const signed = await Promise.all(
 		clips.map(async ({ id }) => {
@@ -170,10 +189,21 @@ export async function watchableClips(
 			const picture = await storage.signGet(pictureKey(footballerId, id));
 			return url === "storage_unavailable" || picture === "storage_unavailable"
 				? null
-				: { id, url, picture };
+				: { id, url, picture, marked: saved.has(id), inReel: sent.has(id) };
 		}),
 	);
 	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
+}
+
+/** Saving what is saved already succeeds: the phone repeats a tap it had no answer to. */
+export async function saveClip(env: Env, footballerId: string, clipId: string) {
+	if (!UUID.test(clipId)) return "not_found" as const;
+	return createMarksTable(env).insert(footballerId, clipId.toLowerCase());
+}
+
+export async function unsaveClip(env: Env, footballerId: string, clipId: string) {
+	if (!UUID.test(clipId)) return "not_found" as const;
+	return createMarksTable(env).delete(footballerId, clipId.toLowerCase());
 }
 
 export async function watchLink(
@@ -189,7 +219,8 @@ export async function watchLink(
 }
 
 /**
- * The file first, then the row. If the second step fails the clip stays listed and deleting again
+ * A clip the footballer sent stays, and when that cannot be asked, nothing is deleted. Otherwise
+ * the file first, then the row. If the second step fails the clip stays listed and deleting again
  * finishes the job; the other order could leave footage that nobody can see or remove.
  */
 export async function deleteClip(
@@ -201,6 +232,9 @@ export async function deleteClip(
 	const row = await table.findById(footballerId, clipId);
 	if (typeof row === "string") return row;
 	if (!row) return "deleted";
+	const ordered = await createOrdersTable(env).includes(footballerId, clipId);
+	if (typeof ordered === "string") return ordered;
+	if (ordered) return "ordered";
 	const removed = await deleteFiles(env, footballerId, clipId);
 	return removed === "deleted" ? table.delete(footballerId, clipId) : removed;
 }

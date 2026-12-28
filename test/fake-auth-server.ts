@@ -2,7 +2,7 @@
 // Run with `node test/fake-auth-server.ts`. See README, "Without Supabase".
 import { createServer } from "node:http";
 import { createFakeAuth, type Fault, type FaultTarget } from "./fake-auth.ts";
-import { createFakeTables, type TableFault, type TableOperation } from "./fake-tables.ts";
+import { createFakeTables, type TableFault } from "./fake-tables.ts";
 
 const port = Number(process.env.FAKE_AUTH_PORT ?? 54321);
 const fake = createFakeAuth();
@@ -25,13 +25,14 @@ createServer(async (incoming, outgoing) => {
 	const body = Buffer.concat(chunks).toString();
 	const url = `http://127.0.0.1:${port}${incoming.url}`;
 
-	// Switches faults on and off, e.g. {"login": 503} or {"insert": 503}; {} clears them all.
+	// Switches faults on and off, e.g. {"login": 503} or {"insert orders": 503}; {} clears them all.
 	if (incoming.url === "/__fake/faults") {
 		fake.faults.clear();
 		tables.faults.clear();
 		for (const [target, fault] of Object.entries(JSON.parse(body || "{}"))) {
-			if (["select", "insert", "delete"].includes(target)) {
-				tables.faults.set(target as TableOperation, fault as TableFault);
+			// "select", or "select orders" for one table.
+			if (/^(select|insert|update|delete)( |$)/.test(target)) {
+				tables.faults.set(target as "select", fault as TableFault);
 			} else {
 				fake.faults.set(target as FaultTarget, fault as Fault);
 			}

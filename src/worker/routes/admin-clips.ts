@@ -9,12 +9,14 @@ import {
 	watchLink,
 	type ClipError,
 } from "../clips/clips.ts";
+import { bodyOf } from "./body.ts";
 
 const STATUS: Record<ClipError, 400 | 404 | 409 | 422 | 503> = {
 	invalid_input: 400,
 	not_found: 404,
 	duplicate: 409,
 	not_uploaded: 409,
+	ordered: 409,
 	file_rejected: 422,
 	auth_unavailable: 503,
 	storage_unavailable: 503,
@@ -33,12 +35,6 @@ const ids = createMiddleware<Ids>(async (c, next) => {
 	c.set("clipId", clipId?.toLowerCase() ?? "");
 	await next();
 });
-
-/** Anything but an object is treated as an empty one, which every check refuses. */
-async function bodyOf(request: Request): Promise<Record<string, unknown>> {
-	const body: unknown = await request.json().catch(() => null);
-	return typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
-}
 
 /** Mounted behind the administrator's guard in `index.ts`. */
 export const adminClipRoutes = new Hono<Ids>()

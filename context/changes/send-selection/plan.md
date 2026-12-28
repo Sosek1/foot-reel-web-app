@@ -541,15 +541,15 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [ ] 2.1 Tests cover saving and un-saving, each repeated, a clip of another footballer (404), a malformed ID and `marked` in the list: `npm test`
-- [ ] 2.2 Tests confirm that a repeated order gives the same answer and one row, that a repeat with other content gives the stored order, and that another footballer's ID gives 409 without its content
-- [ ] 2.3 Tests confirm 400 for no clips, a repeated clip, a malformed ID and 1001 characters, that 1000 pass, and 409 `clips_gone` with nothing stored for a clip outside the pool
-- [ ] 2.4 Tests confirm that an order leaves every save as it was, that its clips then have `inReel` and others do not, and that the same clips can be ordered again
-- [ ] 2.5 Tests confirm that an ordered clip is not deleted, neither its file, its picture nor its row, also when orders cannot be read, and that a saved but unsent clip can be deleted
-- [ ] 2.6 Tests cover 401, 403 for an administrator and each 503 of every new route, and that no log line holds notes, keys or links
-- [ ] 2.7 Tests confirm that the storage check names `marks_table` and `orders_table`, also when an order could be updated
-- [ ] 2.8 `sql/001-clips.sql` and `sql/002-marks-orders.sql` run on a local Postgres with Supabase's default grants, give the three expected values, and refuse update and delete on `orders`
-- [ ] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 2.1 Tests cover saving and un-saving, each repeated, a clip of another footballer (404), a malformed ID and `marked` in the list: `npm test`
+- [x] 2.2 Tests confirm that a repeated order gives the same answer and one row, that a repeat with other content gives the stored order, and that another footballer's ID gives 409 without its content
+- [x] 2.3 Tests confirm 400 for no clips, a repeated clip, a malformed ID and 1001 characters, that 1000 pass, and 409 `clips_gone` with nothing stored for a clip outside the pool
+- [x] 2.4 Tests confirm that an order leaves every save as it was, that its clips then have `inReel` and others do not, and that the same clips can be ordered again
+- [x] 2.5 Tests confirm that an ordered clip is not deleted, neither its file, its picture nor its row, also when orders cannot be read, and that a saved but unsent clip can be deleted
+- [x] 2.6 Tests cover 401, 403 for an administrator and each 503 of every new route, and that no log line holds notes, keys or links
+- [x] 2.7 Tests confirm that the storage check names `marks_table` and `orders_table`, also when an order could be updated
+- [x] 2.8 `sql/001-clips.sql` and `sql/002-marks-orders.sql` run on a local Postgres with Supabase's default grants, give the three expected values, and refuse update and delete on `orders`
+- [x] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint`
 - [ ] 2.10 The deploy run succeeds and its smoke test proves both tables on the real Supabase
 
 #### Manual

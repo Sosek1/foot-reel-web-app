@@ -1,4 +1,5 @@
-// A stand-in for Supabase's table API, as far as `clips` uses it: our reading of it, not Supabase.
+// A stand-in for Supabase's table API, as far as the Worker uses it: our reading of it, not
+// Supabase. It knows the three tables with their keys, foreign keys, cascade and missing grants.
 import { FAKE_SECRET_KEY } from "./fake-auth.ts";
 
 /** The server's own limit on one answer. */
@@ -11,7 +12,19 @@ export type FakeRow = Record<string, unknown> & {
 	created_at: string;
 };
 
-export type TableOperation = "select" | "insert" | "delete";
+export type FakeMark = { footballer_id: string; clip_id: string; created_at: string };
+
+export type FakeOrder = {
+	id: string;
+	footballer_id: string;
+	clip_ids: string[];
+	notes: string;
+	created_at: string;
+};
+
+export type TableName = "clips" | "clip_marks" | "orders";
+
+export type TableOperation = "select" | "insert" | "update" | "delete";
 
 /** A number is the status to answer with. "denied" is a missing grant. "hang" never answers. */
 export type TableFault = number | "network" | "hang" | "denied";
@@ -21,23 +34,49 @@ const json = (body: unknown, status = 200) =>
 
 const failure = (status: number, code: string) => json({ code, message: code }, status);
 
+const OPERATIONS: Record<string, TableOperation> = {
+	GET: "select",
+	POST: "insert",
+	PATCH: "update",
+	DELETE: "delete",
+};
+
+/** What `service_role` was not granted. */
+const DENIED: Record<TableName, TableOperation[]> = {
+	clips: [],
+	clip_marks: ["update"],
+	orders: ["update", "delete"],
+};
+
+type Row = Record<string, unknown>;
+
+/** Filters of the `column=eq.value` and `column=cs.{a,b}` (array contains) forms. */
+function matching<T extends Row>(rows: T[], params: URLSearchParams): T[] {
+	return rows.filter((row) =>
+		[...params].every(([column, value]) => {
+			if (value.startsWith("eq.")) return String(row[column]) === value.slice(3);
+			if (value.startsWith("cs.{")) {
+				const held = row[column] as string[];
+				return value.slice(4, -1).split(",").every((one) => held.includes(one));
+			}
+			return true;
+		}),
+	);
+}
+
 export function createFakeTables(isAccount: (id: string) => boolean) {
 	const rows: FakeRow[] = [];
-	const faults = new Map<TableOperation, TableFault>();
-	const requests: { operation: TableOperation; search: string }[] = [];
-
-	/** Filters of the `column=eq.value` form. */
-	function filtered(params: URLSearchParams) {
-		const filters = [...params].filter(([, value]) => value.startsWith("eq."));
-		return rows.filter((row) =>
-			filters.every(([column, value]) => String(row[column]) === value.slice(3)),
-		);
-	}
+	const marks: FakeMark[] = [];
+	const orders: FakeOrder[] = [];
+	const data: Record<TableName, Row[]> = { clips: rows, clip_marks: marks, orders };
+	/** For every table, or for one: "select" or "select orders". */
+	const faults = new Map<TableOperation | `${TableOperation} ${TableName}`, TableFault>();
+	const requests: { operation: TableOperation; table: TableName; search: string }[] = [];
 
 	/** `order=column.asc,column.desc`, then `offset` and `limit`. */
-	function selected(params: URLSearchParams) {
+	function selected(table: TableName, params: URLSearchParams) {
 		const order = (params.get("order")?.split(",") ?? []).map((part) => part.split("."));
-		const sorted = filtered(params).sort((a, b) => {
+		const sorted = matching(data[table], params).sort((a, b) => {
 			for (const [column, direction] of order) {
 				const left = String(a[column!]);
 				const right = String(b[column!]);
@@ -50,17 +89,56 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		return sorted.slice(offset, offset + limit);
 	}
 
-	function insert(input: Partial<FakeRow>) {
-		const row = { created_at: new Date().toISOString(), ...input } as FakeRow;
-		const unique = rows.some(
-			(other) =>
-				other.id === row.id ||
-				(other.footballer_id === row.footballer_id && other.sha256 === row.sha256),
-		);
-		if (unique) return failure(409, "23505");
-		if (!isAccount(row.footballer_id)) return failure(409, "23503");
-		rows.push(row);
-		return new Response(null, { status: 201 });
+	const taken = () => failure(409, "23505");
+	const orphan = () => failure(409, "23503");
+	const stored = () => new Response(null, { status: 201 });
+	const now = () => new Date().toISOString();
+
+	const inserts: Record<TableName, (input: Row) => Response> = {
+		clips(input) {
+			const row = { created_at: now(), ...input } as FakeRow;
+			const unique = rows.some(
+				(other) =>
+					other.id === row.id ||
+					(other.footballer_id === row.footballer_id && other.sha256 === row.sha256),
+			);
+			if (unique) return taken();
+			if (!isAccount(row.footballer_id)) return orphan();
+			rows.push(row);
+			return stored();
+		},
+		clip_marks(input) {
+			const mark = { created_at: now(), ...input } as FakeMark;
+			const same = (other: FakeMark) =>
+				other.footballer_id === mark.footballer_id && other.clip_id === mark.clip_id;
+			if (marks.some(same)) return taken();
+			const own = rows.some(
+				(clip) => clip.footballer_id === mark.footballer_id && clip.id === mark.clip_id,
+			);
+			if (!own) return orphan();
+			marks.push(mark);
+			return stored();
+		},
+		orders(input) {
+			const order = { notes: "", created_at: now(), ...input } as FakeOrder;
+			if (orders.some((other) => other.id === order.id)) return taken();
+			if (!isAccount(order.footballer_id)) return orphan();
+			if (order.clip_ids.length === 0) return failure(400, "23514");
+			orders.push(order);
+			return stored();
+		},
+	};
+
+	function remove(table: TableName, params: URLSearchParams) {
+		for (const row of matching(data[table], params)) {
+			data[table].splice(data[table].indexOf(row), 1);
+			if (table !== "clips") continue;
+			// `on delete cascade`: a clip takes its saved mark with it.
+			for (const mark of marks.filter(({ clip_id }) => clip_id === row.id)) {
+				marks.splice(marks.indexOf(mark), 1);
+			}
+		}
+		return new Response(null, { status: 204 });
 	}
 
 	async function handle(request: Request): Promise<Response> {
@@ -68,33 +146,31 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		if (request.headers.get("apikey") !== FAKE_SECRET_KEY) {
 			return json({ message: "Invalid API key" }, 401);
 		}
-		if (url.pathname !== "/rest/v1/clips") return failure(404, "42P01");
-		const operation: TableOperation | null =
-			request.method === "GET"
-				? "select"
-				: request.method === "POST"
-					? "insert"
-					: request.method === "DELETE"
-						? "delete"
-						: null;
+		const table = url.pathname.replace("/rest/v1/", "") as TableName;
+		if (!Object.hasOwn(data, table)) return failure(404, "42P01");
+		const operation = OPERATIONS[request.method];
 		if (!operation) return failure(405, "42501");
-		requests.push({ operation, search: url.search });
+		requests.push({ operation, table, search: url.search });
 
-		const fault = faults.get(operation);
+		const fault = faults.get(`${operation} ${table}`) ?? faults.get(operation);
 		if (fault === "network") throw new TypeError("fetch failed");
 		if (fault === "hang") return new Promise<Response>(() => {});
 		if (fault === "denied") return failure(403, "42501");
-		if (fault !== undefined) return failure(fault, "XX000");
+		// 2xx stands for a grant that should not be there: the request goes through.
+		if (fault !== undefined && fault >= 300) return failure(fault, "XX000");
+		if (fault === undefined && DENIED[table].includes(operation)) return failure(403, "42501");
 
-		if (operation === "insert") return insert((await request.json()) as Partial<FakeRow>);
-		if (operation === "delete") {
-			for (const row of filtered(url.searchParams)) rows.splice(rows.indexOf(row), 1);
+		if (operation === "insert") return inserts[table]((await request.json()) as Row);
+		if (operation === "delete") return remove(table, url.searchParams);
+		if (operation === "update") {
+			const changes = (await request.json()) as Row;
+			for (const row of matching(data[table], url.searchParams)) Object.assign(row, changes);
 			return new Response(null, { status: 204 });
 		}
-		return json(selected(url.searchParams));
+		return json(selected(table, url.searchParams));
 	}
 
-	return { fetch: handle, rows, faults, requests };
+	return { fetch: handle, rows, marks, orders, faults, requests };
 }
 
 export type FakeTables = ReturnType<typeof createFakeTables>;

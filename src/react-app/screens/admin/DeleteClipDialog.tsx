@@ -27,6 +27,7 @@ export function DeleteClipDialog({
 }) {
 	const [sending, setSending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [ordered, setOrdered] = useState(false);
 	const busy = useRef(false);
 
 	async function remove() {
@@ -38,6 +39,7 @@ export function DeleteClipDialog({
 		busy.current = false;
 		setSending(false);
 		if (result.ok) onDeleted();
+		else if (result.error === "ordered") setOrdered(true);
 		else if (!onRefused(result)) {
 			// Deleting again is safe whatever happened.
 			setError("Nie wiemy, czy klip został usunięty. Spróbuj ponownie.");
@@ -53,22 +55,33 @@ export function DeleteClipDialog({
 						{clip.name} z puli: {footballerName}. Tego nie da się cofnąć.
 					</DialogDescription>
 				</DialogHeader>
-				{error && (
-					<p role="alert" className="text-destructive">
-						{error}
-					</p>
+				{ordered ? (
+					<>
+						<p role="alert">Tego klipu nie można usunąć, bo piłkarz wysłał go do montażu.</p>
+						<Button variant="outline" className="h-11 text-base" onClick={onClose}>
+							Zamknij
+						</Button>
+					</>
+				) : (
+					<>
+						{error && (
+							<p role="alert" className="text-destructive">
+								{error}
+							</p>
+						)}
+						<Button
+							variant="destructive"
+							className="h-11 text-base"
+							disabled={sending}
+							onClick={() => void remove()}
+						>
+							{sending ? "Usuwam…" : "Usuń klip"}
+						</Button>
+						<Button variant="outline" className="h-11 text-base" disabled={sending} onClick={onClose}>
+							Anuluj
+						</Button>
+					</>
 				)}
-				<Button
-					variant="destructive"
-					className="h-11 text-base"
-					disabled={sending}
-					onClick={() => void remove()}
-				>
-					{sending ? "Usuwam…" : "Usuń klip"}
-				</Button>
-				<Button variant="outline" className="h-11 text-base" disabled={sending} onClick={onClose}>
-					Anuluj
-				</Button>
 			</DialogContent>
 		</Dialog>
 	);

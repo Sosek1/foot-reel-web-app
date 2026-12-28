@@ -127,19 +127,27 @@ jobs:
             curl -sS --fail --max-time 30 -b "$jar" -c "$jar" "$url/api/clips" |
               jq -e '.clips | type == "array"' >/dev/null 2>&1
           }
+          orders_are_closed() {
+            [ "$(status "$url/api/orders")" = 401 ]
+          }
+          footballer_has_their_orders() {
+            curl -sS --fail --max-time 30 -b "$jar" -c "$jar" "$url/api/orders" |
+              jq -e '.orders | type == "array"' >/dev/null 2>&1
+          }
           footballers_list_is_closed() {
             [ "$(status "$url/api/admin/footballers")" = 401 ]
           }
           footballer_is_not_an_admin() {
             [ "$(status -b "$jar" -c "$jar" "$url/api/admin/footballers")" = 403 ]
           }
-          # Sends a file through a signed link into the real bucket and reads and writes the real table.
+          # Sends a file through a signed link into the real bucket and reads and writes the real tables.
           # Longer than the Worker's own limits, so a step that hangs can still be named.
           storage_works() {
             code=$(curl -sS --max-time 60 -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" \
               -o "$RUNNER_TEMP/storage-check.json" -w '%{http_code}' "$url/api/storage-check") || return 1
             [ "$code" = 200 ] && return 0
-            # Only the name of the failed part: r2_keys, r2_bucket or clips_table.
+            # Only the name of the failed part: r2_keys, r2_bucket, clips_table, marks_table or
+            # orders_table.
             echo "Storage check: $code $(jq -r '.failed // empty' "$RUNNER_TEMP/storage-check.json" 2>/dev/null)"
             return 1
           }
@@ -173,6 +181,8 @@ jobs:
           retry footballer_has_their_role
           retry clips_are_closed
           retry footballer_has_their_clips
+          retry orders_are_closed
+          retry footballer_has_their_orders
           retry footballers_list_is_closed
           retry footballer_is_not_an_admin
           retry storage_works

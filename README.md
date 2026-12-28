@@ -19,7 +19,7 @@ are. Run the tests with `npm test`.
 
 ### Without Supabase
 
-A fake server stands in for Supabase Auth and the `clips` table, with the accounts `admin@example.com` /
+A fake server stands in for Supabase Auth and the tables, with the accounts `admin@example.com` /
 `admin-password` and `footballer@example.com` / `footballer-password`:
 
 ```bash
@@ -79,12 +79,18 @@ for the previous.
   footballer stopped. Only that phone remembers this.
 - Clips start muted. The sound button applies until the page is closed.
 - Links to clips last one hour; the app fetches new ones by itself.
+- A saved clip is a row on the server, so it is there on another phone too.
+- An order is one reel: the clips picked and optional notes of up to 1000 characters. It cannot be
+  changed or cancelled in the app; the Worker's database key can only add and read orders. Sending
+  leaves the clips saved, and they are marked as already in a reel.
+- A clip that was sent cannot be deleted by an administrator.
 - A clip that an administrator deletes leaves an open phone only at the next welcome or start from
   the beginning.
 
 ## Storage
 
 Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabase says whose they are.
+Saved clips are in `clip_marks` and sent orders in `orders`.
 
 - **Bucket**: created with the European Union jurisdiction (it cannot be changed later), public access
   off, and this CORS policy under Settings, with the live address:
@@ -97,11 +103,12 @@ Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabas
   Read & Write" on that bucket only, and `R2_S3_URL`, the bucket's S3 API address from its Settings
   (it ends in `/foot-reel-clips` and contains `.eu.`). To replace leaked keys, create a new token, save
   its two values on the Worker, then delete the old token.
-- **Table**: [`sql/001-clips.sql`](sql/001-clips.sql), run once in Supabase's SQL editor. It must return
-  `rls` true and `open_grants` 0.
+- **Tables**: [`sql/001-clips.sql`](sql/001-clips.sql), then
+  [`sql/002-marks-orders.sql`](sql/002-marks-orders.sql), each run once in Supabase's SQL editor. Both
+  must return `rls` true and `open_grants` 0, the second also `orders_grants` `INSERT, SELECT`.
 
 After each deploy the smoke test calls `POST /api/storage-check`, which names the part that does not
-work (`r2_keys`, `r2_bucket` or `clips_table`), and checks that the CORS policy allows the live address.
+work (`r2_keys`, `r2_bucket`, `clips_table`, `marks_table` or `orders_table`), and checks that the CORS policy allows the live address.
 
 ## Deployment
 

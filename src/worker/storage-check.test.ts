@@ -89,10 +89,18 @@ describe("POST /api/storage-check", () => {
 		});
 		expectCleanedUp();
 		expect(tables.rows).toEqual([]);
-		expect(tables.requests.map(({ operation }) => operation)).toEqual([
-			"select",
-			"insert",
-			"delete",
+		expect(tables.marks).toEqual([]);
+		expect(tables.orders).toEqual([]);
+		expect(tables.requests.map(({ table, operation }) => `${operation} ${table}`)).toEqual([
+			"select clips",
+			"insert clips",
+			"delete clips",
+			"select clip_marks",
+			"insert clip_marks",
+			"delete clip_marks",
+			"select orders",
+			"insert orders",
+			"update orders",
 		]);
 	});
 
@@ -141,7 +149,7 @@ describe("POST /api/storage-check", () => {
 	it.each(["select", "insert", "delete"] as const)(
 		"names the table when %s is refused",
 		async (operation) => {
-			tables.faults.set(operation, "denied");
+			tables.faults.set(`${operation} clips`, "denied");
 			await expectFailed("clips_table");
 			expectCleanedUp();
 		},
@@ -151,5 +159,23 @@ describe("POST /api/storage-check", () => {
 		tables.faults.set("select", "network");
 		await expectFailed("clips_table");
 		expectCleanedUp();
+	});
+
+	it.each([
+		["marks_table", "select clip_marks"],
+		["marks_table", "insert clip_marks"],
+		["marks_table", "delete clip_marks"],
+		["orders_table", "select orders"],
+		["orders_table", "insert orders"],
+	] as const)("names %s when %s is refused", async (failed, fault) => {
+		tables.faults.set(fault, "denied");
+		await expectFailed(failed);
+		expectCleanedUp();
+	});
+
+	it("names orders_table when an order could be updated", async () => {
+		// The fake's answer to an allowed update: nothing matched, nothing refused.
+		tables.faults.set("update orders", 200);
+		await expectFailed("orders_table");
 	});
 });
