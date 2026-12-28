@@ -4,7 +4,7 @@
 - **Plan**: `context/changes/swipe-browsing/plan.md`
 - **Mode**: Deep (claims checked by the reviewer directly, without a sub-agent)
 - **Date**: 2026-12-28
-- **Verdict**: REVISE
+- **Verdict**: REVISE, SOUND after the fixes
 - **Findings**: 0 critical, 3 warnings, 3 observations
 
 ## Verdicts
@@ -61,7 +61,7 @@ the newest batch first; local R2 has a signed address (`.dev.vars.example`). The
   - Tradeoff: A clip deleted by an administrator leaves an open page a little later.
   - Confidence: HIGH — follows from the arithmetic.
   - Blind spot: None significant.
-- **Decision**: PENDING
+- **Decision**: FIXED (approved by the user)
 
 ### F3 — The welcome invites a swipe, but swiping there is not defined
 
@@ -72,7 +72,7 @@ the newest batch first; local R2 has a signed address (`.dev.vars.example`). The
 - **Detail**: The welcome says "Przesuń w górę, żeby zobaczyć następny klip.", yet only the button is described. In the prototype the welcome covers the gesture layer, so a swipe does nothing. If swiping
   scrolled the clips behind it, the pool would never count as seen, because that happens only on tapping "Oglądaj".
 - **Fix**: A swipe up on the welcome does exactly what the button does: it closes the welcome and starts the clip behind it. The clips do not scroll while the welcome is shown.
-- **Decision**: PENDING
+- **Decision**: FIXED (approved by the user)
 
 ### F4 — Any pause by the phone turns the sound off
 
@@ -82,7 +82,7 @@ the newest batch first; local R2 has a signed address (`.dev.vars.example`). The
 - **Location**: Critical Implementation Details, "sound"
 - **Detail**: "The element pauses without us asking" also describes a phone call, unplugged headphones or the page being hidden. The plan would then mute everything and start playing again.
 - **Fix**: Treat it as refused sound only within 1 second after we start a clip with sound while the page is visible. Any other pause shows the Play sign and keeps the sound setting.
-- **Decision**: PENDING
+- **Decision**: FIXED (approved by the user)
 
 ### F5 — The place is overwritten before "Oglądaj"
 
@@ -93,7 +93,7 @@ the newest batch first; local R2 has a signed address (`.dev.vars.example`). The
 - **Detail**: The place is saved "each time a clip becomes current", and the clip behind the welcome is current. Opening and closing the app would overwrite the real place, and on a first visit
   leave a record without a pool, after which every clip would count as "new".
 - **Fix**: Save nothing before the first "Oglądaj" of a visit.
-- **Decision**: PENDING
+- **Decision**: FIXED (approved by the user)
 
 ### F6 — The prototype changed after the plan was written
 
@@ -104,4 +104,4 @@ the newest batch first; local R2 has a signed address (`.dev.vars.example`). The
 - **Detail**: The artifact differs from the copy in the project's files. Version `1798490757-0224` has a bookmark instead of the plus, a new "Nowa rolka" screen, and a button with which a footballer deletes their own clip.
   The screens of this slice (welcome, clip states, empty, end, menu) are the same apart from texts about saving. Deleting is FR-012, parked in the roadmap.
 - **Fix**: Name deleting among the things not done here, and note that the copy is older than the artifact.
-- **Decision**: PENDING
+- **Decision**: FIXED (approved by the user)

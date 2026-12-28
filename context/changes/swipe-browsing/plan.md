@@ -34,6 +34,7 @@ sound on, pause by tapping, and log out from "Profil". Another footballer's clip
 
 - No marking, notes, summary, "Rolki" tab or strip of chosen clips: S-04. The gesture and the right-hand column leave room for them.
 - No "Klipy" tab with a grid of all clips. It needs thumbnails, which the app does not have; the user left it out.
+- No deleting of clips by the footballer, although the prototype has a button for it since 2026-12-28: it is FR-012, parked in the roadmap.
 - No restyling of login or the administrator's screens, no registration and no password reset, although the prototype shows them.
 - No `+faststart`: a separate change in `ai-reel-montage`. No lighter copies of clips.
 - No memory of the place across devices, and no list of which clips were watched. The phone remembers one place.
@@ -66,10 +67,11 @@ By the project instructions the implementation does not wait for the user: leave
 - The pool counts as seen, and stops being new, only on tapping "Oglądaj". Opening the app and closing it on the welcome does not hide new clips.
 - **Coming back to an open page**: when it becomes visible after at least 5 minutes hidden, the list is fetched. If it has new clips, the welcome shows at the first of them, also over the end screen,
   the empty pool or "Profil". Without new clips nothing changes.
-- When the list is fetched again during watching, the current clip stays by ID. New clips do not move the footballer.
+- **The order does not change while watching.** A list fetched again only gives new links to the clips already there. Added and deleted clips are taken in only when a welcome is shown,
+  or on "Obejrzyj od początku" and "Sprawdź ponownie".
 - **Links** last 60 minutes. The list is fetched again when it is older than 50 minutes and a clip becomes current or the page becomes visible.
 - **A clip that fails**: on an error, or after 15 seconds with neither time nor buffer moving while it should play, the list is fetched and the clip retried once by itself.
-  Then the message with "Spróbuj ponownie" shows, which does the same again. Other clips can still be reached by swiping.
+  Then the message with "Spróbuj ponownie" shows, which does the same again. If the fetched list no longer has the clip, "Tego klipu już nie ma." shows instead, without a button. Other clips can still be reached by swiping.
 
 ## Critical Implementation Details
 
@@ -79,8 +81,8 @@ By the project instructions the implementation does not wait for the user: leave
 - **State sequencing, links**: a fetched list gives new links to elements that change their clip or have failed. Never replace the `src` of a loaded clip only
   because its link is newer: that would start the download again.
 - **Timing & lifecycle, sound**: the tap handler sets `muted = false` on all three elements itself, synchronously, not through a React effect. React does not reliably
-  reflect `muted`, so set the property on the element. If playing with sound is then refused, or the element pauses without us asking, set all to muted, play once more
-  and show the sound as off.
+  reflect `muted`, so set the property on the element. If playing with sound is then refused, or the element pauses without us asking within 1 second after we started it with sound
+  on a visible page, set all to muted, play once more and show the sound as off. Any other pause by the phone (a call, headphones, a hidden page) keeps the sound setting; on a visible page it shows the Play sign.
 - **Timing & lifecycle, start**: a clip becomes current when it covers more than half of the screen, not when scrolling ends. A second `play()` interrupted by a quick
   swipe rejects with `AbortError`; ignore it. Only `NotAllowedError` means refused, and it shows as paused with the Play sign, not as an error.
 - **Debug & observability**: never log links, also not from the browser. The repository and its Actions logs are public.
@@ -154,7 +156,7 @@ Everything that can be decided without a screen, built test-first in Node.
 - Which clip each of the three elements holds, for a given current index and number of clips.
 - Where to start and what the welcome says (first time, new clips, continuing, or the end screen), from the remembered record and the list.
 - What to remember: the IDs of the pool in order as of the last "Oglądaj", and the current clip's ID or the end. Reading it back accepts any text and gives nothing for a bad one.
-- The place after the list is fetched again: the current clip by ID; if it is gone, the rule for a deleted clip.
+- What a list fetched again changes while watching: links by clip ID, never the order or the number of clips; which clips are gone from it.
 - Whether a return to an open page fetches the list (5 minutes hidden, that included) and whether it then shows the welcome.
 - Whether links are too old, and whether a failure is retried by itself or shown.
 - Polish texts with the right plural: "Masz 1 klip / 2 klipy / 5 klipów do obejrzenia", "Masz 1 nowy klip / 2 nowe klipy / 5 nowych klipów",
@@ -169,7 +171,7 @@ Everything that can be decided without a screen, built test-first in Node.
 - Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
 - Tests confirm that a new clip lying in the middle of the pool is where watching starts
 - Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
-- Tests confirm that a list fetched again keeps the current clip when clips were added before it or deleted
+- Tests confirm that a list fetched again while watching changes only links, also when clips were added before the current one or deleted, and names the clips that are gone
 - Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
 - Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
 - Types, build, dry run and lint pass: `npm run check && npm run lint`
@@ -211,7 +213,7 @@ It covers the clip, which pauses and stays mounted; coming back continues it if 
 **Contract**:
 
 - One scroll container with `scroll-snap-type: y mandatory` and `overscroll-behavior: contain`; one empty full-height place per clip and a last one for the end screen, each with
-  `scroll-snap-stop: always`. Native scrolling, no touch code of our own.
+  `scroll-snap-stop: always`. Native scrolling, no touch code of our own except on the welcome.
 - Videos: `muted`, `playsinline`, `loop`, `preload="auto"`, no `crossorigin`, no `controls`, `object-fit: contain` on black. The whole clip is always visible; narrow bars on tall phones are intended.
 - Only the current clip plays, from its beginning. A tap pauses and resumes; paused shows a large Play sign. Swiping to another clip plays it also when the previous one was paused.
   With `prefers-reduced-motion` clips start paused and buttons jump without animation.
@@ -229,12 +231,13 @@ It covers the clip, which pauses and stays mounted; coming back continues it if 
 
 **Contract**:
 
-- Welcome, on every opening of the app and on coming back to an open page with new clips, over the first clip to be watched, which plays muted behind it: the text from `watching.ts`, below it "Przesuń w górę, żeby zobaczyć następny klip.", and a button, "Oglądaj" or, when continuing, "Oglądaj dalej".
-  The tap also calls `play()`, so a phone that refused to start by itself starts here. No welcome when the start is the end screen, nor after coming back from "Profil".
+- Welcome, on every opening of the app and on coming back to an open page with new clips, over the first clip to be watched, which plays muted behind it: the text from `watching.ts`, below it "Kolejne klipy przesuwasz palcem w górę.", and a button, "Oglądaj" or, when continuing, "Oglądaj dalej".
+  The tap also calls `play()`, so a phone that refused to start by itself starts here. A swipe up anywhere on the welcome does exactly what the button does and stays on the clip behind it;
+  it is recognised on `touchend`, over 30 px upwards. The clips do not scroll while the welcome is shown. In "Rules of watching", "tapping Oglądaj" includes this swipe. No welcome when the start is the end screen, nor after coming back from "Profil".
 - End: "To już wszystkie klipy" and "Obejrzyj od początku". Swiping down returns to the last clip.
 - Empty: "Nie ma jeszcze Twoich klipów", "Pojawią się tutaj po wgraniu.", "Sprawdź ponownie".
 - The list loading: a spinner. The list failed: "Nie udało się pobrać klipów." and "Spróbuj ponownie". A failed fetch in the background shows nothing unless the clip itself fails. 401 and 403 leave through `onRefused`.
-- The place is kept in `localStorage` under a key with the footballer's ID, and saved each time a clip or the end becomes current. If storage is not available, watching works and starts at the first clip.
+- The place is kept in `localStorage` under a key with the footballer's ID, and saved on "Oglądaj" and then each time a clip or the end becomes current. Nothing is saved while a welcome is shown. If storage is not available, watching works and starts at the first clip.
 
 #### 4. Documentation
 
@@ -242,7 +245,7 @@ It covers the clip, which pauses and stays mounted; coming back continues it if 
 
 **Intent**: The team knows what the footballer sees.
 
-**Contract**: The "Clips" section gains: the order, where watching starts after a break and that only that phone remembers it, muted start, one-hour links, and that an administrator's deletion reaches an open phone only when its list is fetched again.
+**Contract**: The "Clips" section gains: the order, where watching starts after a break and that only that phone remembers it, muted start, one-hour links, and that a clip deleted by an administrator leaves an open phone only at the next welcome or start from the beginning.
 
 ### Success Criteria:
 
@@ -253,11 +256,11 @@ It covers the clip, which pauses and stays mounted; coming back continues it if 
 - In the same run, one strong flick moves by exactly one clip, only the current clip plays, and the page never has more than three `<video>` elements
 - In the same run, through a connection limited to 10 Mbit/s with 160 ms to answer, the median start of the next clip after 1.5 s on the current one is under 1 second, also for clips without `+faststart`
 - In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them; a page left open on the end screen shows the welcome with them after 5 minutes hidden
-- In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off
+- In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off, and a later pause from outside keeps the sound on and shows the Play sign
 - In the same run, turning sound on applies to the next clip, and pausing by a tap does not carry over to the next clip
-- In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, and the next clip can still be reached
+- In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, a deleted one shows that it is gone, and the next clip can still be reached
 - In the same run, a stalled download shows the message after two limits of 15 seconds, and "Spróbuj ponownie" plays the clip once the connection is back
-- In the same run, an empty pool, a failed list, a 401 while watching, logging out from "Profil" and previous and next by keyboard work
+- In the same run, an empty pool, a failed list, a 401 while watching, logging out from "Profil" and previous and next by keyboard work, and a swipe up on the welcome starts the clip behind it
 - Screenshots of the welcome, a clip, paused, loading, failed, the end, the empty pool and "Profil" at 390x844 and 360x640 show no covered control and no horizontal scrolling, and one at 1280 px shows a centred clip
 - The login and administrator's screens look the same as before in screenshots at 390 px and 1280 px
 - The deploy run for the push succeeds
@@ -312,7 +315,7 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 - Roadmap item: `context/foundation/roadmap.md`, S-03
 - Requirements: `context/foundation/prd.md`, FR-005, US-01, Non-Functional Requirements
 - Prototype: "Foot Reel: ścieżka piłkarza", boards 1 and 2 of "Przeglądanie" and the page "Stany". The code of both is copied outside the repository, in the project's files,
-  `prototyp/oglądanie/`. This plan holds what is needed from it.
+  `prototyp/oglądanie/`. The copy is older than the artifact, which changed after planning (seen at version `1798490757-0224`); the screens of this slice are the same in both apart from texts about saving. This plan holds what is needed from it.
 - Similar implementation: `src/worker/routes/admin-clips.ts:43`, `src/react-app/screens/admin/FootballerClips.tsx:46`, `src/react-app/lib/upload.ts`
 
 ## Progress
@@ -340,7 +343,7 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 - [ ] 2.3 Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
 - [ ] 2.4 Tests confirm that a new clip lying in the middle of the pool is where watching starts
 - [ ] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
-- [ ] 2.6 Tests confirm that a list fetched again keeps the current clip when clips were added before it or deleted
+- [ ] 2.6 Tests confirm that a list fetched again while watching changes only links, also when clips were added before the current one or deleted, and names the clips that are gone
 - [ ] 2.7 Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
 - [ ] 2.8 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
 - [ ] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint`
@@ -355,11 +358,11 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 - [ ] 3.3 In the same run, one strong flick moves by exactly one clip, only the current clip plays, and the page never has more than three `<video>` elements
 - [ ] 3.4 In the same run, through a connection limited to 10 Mbit/s with 160 ms to answer, the median start of the next clip after 1.5 s on the current one is under 1 second, also for clips without `+faststart`
 - [ ] 3.5 In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them; a page left open on the end screen shows the welcome with them after 5 minutes hidden
-- [ ] 3.6 In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off
+- [ ] 3.6 In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off, and a later pause from outside keeps the sound on and shows the Play sign
 - [ ] 3.7 In the same run, turning sound on applies to the next clip, and pausing by a tap does not carry over to the next clip
-- [ ] 3.8 In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, and the next clip can still be reached
+- [ ] 3.8 In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, a deleted one shows that it is gone, and the next clip can still be reached
 - [ ] 3.9 In the same run, a stalled download shows the message after two limits of 15 seconds, and "Spróbuj ponownie" plays the clip once the connection is back
-- [ ] 3.10 In the same run, an empty pool, a failed list, a 401 while watching, logging out from "Profil" and previous and next by keyboard work
+- [ ] 3.10 In the same run, an empty pool, a failed list, a 401 while watching, logging out from "Profil" and previous and next by keyboard work, and a swipe up on the welcome starts the clip behind it
 - [ ] 3.11 Screenshots of the welcome, a clip, paused, loading, failed, the end, the empty pool and "Profil" at 390x844 and 360x640 show no covered control and no horizontal scrolling, and one at 1280 px shows a centred clip
 - [ ] 3.12 The login and administrator's screens look the same as before in screenshots at 390 px and 1280 px
 - [ ] 3.13 The deploy run for the push succeeds

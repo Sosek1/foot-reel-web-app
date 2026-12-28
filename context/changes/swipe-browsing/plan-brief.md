@@ -25,6 +25,8 @@ they start with new clips, or where they stopped. The screen looks like the user
 | Sound | a button, off at first | phones start only muted video by themselves | Plan (user) |
 | Return after a break | at new clips if any, otherwise where they stopped; remembered on that phone | new clips cannot be missed | Plan (user) |
 | Look | as in the prototype, with a menu of "Oglądaj" and "Profil"; no parts of later items | its colours are already in the app | Plan (user) |
+| Return to an open page | after 5 minutes away, the welcome with new clips, if any | a phone keeps a page open for days | Plan review (user) |
+| List fetched while watching | gives only new links, never another order | otherwise the current clip would load again | Plan review |
 | End of the pool | a screen with "Obejrzyj od początku" | as in the user's prototype | Prototype |
 | Loading ahead | three reused video elements: previous, current, next | measured at about 0.1 s to start | Research |
 | Links | all in one answer, fetched again after 50 minutes or a failure | asking at the swipe costs 0.1-0.5 s | Research |
