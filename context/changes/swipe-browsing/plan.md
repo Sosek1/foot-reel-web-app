@@ -326,27 +326,27 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 
 #### Automated
 
-- [x] 1.1 Tests cover 200, 401, 403 for an administrator and each 503 of `GET /api/clips`, with no call to the table when refused: `npm test`
-- [x] 1.2 Tests confirm that a footballer gets only their own clips, also when the request carries another footballer's ID
-- [x] 1.3 Tests confirm the order of the administrator's list, `[]` for an empty pool, and that an item has exactly `id` and `url`
-- [x] 1.4 Tests confirm that each link is a signed GET of the footballer's own object and lasts 3600 seconds
-- [x] 1.5 Tests confirm that no log line contains a key or a link
-- [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 1.1 Tests cover 200, 401, 403 for an administrator and each 503 of `GET /api/clips`, with no call to the table when refused: `npm test` — b0befa7
+- [x] 1.2 Tests confirm that a footballer gets only their own clips, also when the request carries another footballer's ID — b0befa7
+- [x] 1.3 Tests confirm the order of the administrator's list, `[]` for an empty pool, and that an item has exactly `id` and `url` — b0befa7
+- [x] 1.4 Tests confirm that each link is a signed GET of the footballer's own object and lasts 3600 seconds — b0befa7
+- [x] 1.5 Tests confirm that no log line contains a key or a link — b0befa7
+- [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint` — b0befa7
 - [ ] 1.7 The deploy run succeeds and its smoke test reads the footballer's list from the real services
 
 ### Phase 2: Rules of Watching
 
 #### Automated
 
-- [ ] 2.1 Tests confirm that moving by one, either way, changes the clip of exactly one element, and that pools of 0, 1, 2 and 3 clips and both ends work: `npm test`
-- [ ] 2.2 Tests confirm the start: stopped at 12 of 40 with 10 new clips starts at the first new one; with none new, at 12; the same after leaving at the second new clip starts there
-- [ ] 2.3 Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
-- [ ] 2.4 Tests confirm that a new clip lying in the middle of the pool is where watching starts
-- [ ] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
-- [ ] 2.6 Tests confirm that a list fetched again while watching changes only links, also when clips were added before the current one or deleted, and names the clips that are gone
-- [ ] 2.7 Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
-- [ ] 2.8 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
-- [ ] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 2.1 Tests confirm that moving by one, either way, changes the clip of exactly one element, and that pools of 0, 1, 2 and 3 clips and both ends work: `npm test`
+- [x] 2.2 Tests confirm the start: stopped at 12 of 40 with 10 new clips starts at the first new one; with none new, at 12; the same after leaving at the second new clip starts there
+- [x] 2.3 Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
+- [x] 2.4 Tests confirm that a new clip lying in the middle of the pool is where watching starts
+- [x] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
+- [x] 2.6 Tests confirm that a list fetched again while watching changes only links, also when clips were added before the current one or deleted, and names the clips that are gone
+- [x] 2.7 Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
+- [x] 2.8 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
+- [x] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint`
 - [ ] 2.10 The deploy run for the push succeeds
 
 ### Phase 3: Watching Screen
