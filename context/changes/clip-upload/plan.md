@@ -460,18 +460,18 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 
 #### Automated
 
-- [ ] 2.1 Tests cover every row of the API contract, and 401 and 403 for each route with no call to the table or R2: `npm test`
-- [ ] 2.2 Tests confirm that preparing writes no row, and that a clip appears in the list only after confirmation
-- [ ] 2.3 Tests confirm that a repeated confirmation answers 200, keeps one row and keeps the file
-- [ ] 2.4 Tests confirm that the same content under another name is `duplicate` when preparing and when confirming, and that the second object is deleted
-- [ ] 2.5 Tests confirm that two different files with the same name are both kept, and that the same file can go to two footballers
-- [ ] 2.6 Tests confirm the limits: 104,857,600 bytes pass, one byte more and an empty file do not, by the declared and by the real size
-- [ ] 2.7 Tests confirm that a link or deletion with another footballer's ID finds nothing and changes nothing
-- [ ] 2.8 Tests confirm that when deleting the row fails after the object is gone, the clip stays listed and a second deletion succeeds
-- [ ] 2.9 Tests confirm that clips of one batch are listed by name whatever order they were confirmed in, and the newest batch comes first
-- [ ] 2.10 Tests confirm that the pool lists more than 1000 clips, and that an R2 or table call that never answers gives 503 within 11 seconds
-- [ ] 2.11 Tests confirm that no log line contains a key, a link or a file name
-- [ ] 2.12 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 2.1 Tests cover every row of the API contract, and 401 and 403 for each route with no call to the table or R2: `npm test` — cb63128
+- [x] 2.2 Tests confirm that preparing writes no row, and that a clip appears in the list only after confirmation — cb63128
+- [x] 2.3 Tests confirm that a repeated confirmation answers 200, keeps one row and keeps the file — cb63128
+- [x] 2.4 Tests confirm that the same content under another name is `duplicate` when preparing and when confirming, and that the second object is deleted — cb63128
+- [x] 2.5 Tests confirm that two different files with the same name are both kept, and that the same file can go to two footballers — cb63128
+- [x] 2.6 Tests confirm the limits: 104,857,600 bytes pass, one byte more and an empty file do not, by the declared and by the real size — cb63128
+- [x] 2.7 Tests confirm that a link or deletion with another footballer's ID finds nothing and changes nothing — cb63128
+- [x] 2.8 Tests confirm that when deleting the row fails after the object is gone, the clip stays listed and a second deletion succeeds — cb63128
+- [x] 2.9 Tests confirm that clips of one batch are listed by name whatever order they were confirmed in, and the newest batch comes first — cb63128
+- [x] 2.10 Tests confirm that the pool lists more than 1000 clips, and that an R2 or table call that never answers gives 503 within 11 seconds — cb63128
+- [x] 2.11 Tests confirm that no log line contains a key, a link or a file name — cb63128
+- [x] 2.12 Types, build, dry run and lint pass: `npm run check && npm run lint` — cb63128
 - [ ] 2.13 The deploy run for the push succeeds
 
 ### Phase 3: Pool Screen
