@@ -331,7 +331,7 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 #### Manual
 
-- [ ] 2.4 Before the first deploy, no Worker named `foot-reel` existed on the account
+- [x] 2.4 Before the first deploy, no Worker named `foot-reel` existed on the account
 - [ ] 2.5 Both secrets are saved in GitHub and the token is limited to this one account
 - [ ] 2.6 The live address opens in a browser and shows "API: ok"
 - [ ] 2.7 The old project is still on the account's Worker list, with no new deployment
