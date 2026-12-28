@@ -3,6 +3,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, type ApiResult, type Footballer } from "@/lib/api";
 import { AddFootballerDialog } from "./admin/AddFootballerDialog";
+import { FootballerClips } from "./admin/FootballerClips";
 import { NewPasswordDialog } from "./admin/NewPasswordDialog";
 import { PasswordDialog, type Credentials } from "./admin/PasswordDialog";
 import { Layout, type ScreenProps } from "./Layout";
@@ -25,6 +26,8 @@ export function AdminScreen({
 	const [list, setList] = useState<List>({ kind: "loading" });
 	const [open, setOpen] = useState<Open>(null);
 	const [unclear, setUnclear] = useState(false);
+	/** Whose clips are open, if anyone's. */
+	const [pool, setPool] = useState<Footballer | null>(null);
 
 	/** Leaves the screen if the server no longer lets this person in. */
 	const refused = useCallback(
@@ -49,6 +52,14 @@ export function AdminScreen({
 		setList({ kind: "loading" });
 		load();
 	};
+
+	if (pool) {
+		return (
+			<Layout {...props}>
+				<FootballerClips footballer={pool} onRefused={refused} onBack={() => setPool(null)} />
+			</Layout>
+		);
+	}
 
 	return (
 		<Layout {...props}>
@@ -99,13 +110,18 @@ export function AdminScreen({
 								<p className="font-medium break-words">{footballer.name}</p>
 								<p className="text-sm break-all text-muted-foreground">{footballer.email}</p>
 							</div>
-							<Button
-								variant="outline"
-								className="h-11 shrink-0"
-								onClick={() => setOpen({ kind: "confirm", footballer })}
-							>
-								Ustaw nowe hasło
-							</Button>
+							<div className="flex shrink-0 flex-wrap gap-2">
+								<Button className="h-11" onClick={() => setPool(footballer)}>
+									Klipy
+								</Button>
+								<Button
+									variant="outline"
+									className="h-11"
+									onClick={() => setOpen({ kind: "confirm", footballer })}
+								>
+									Ustaw nowe hasło
+								</Button>
+							</div>
 						</li>
 					))}
 				</ul>

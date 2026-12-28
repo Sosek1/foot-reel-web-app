@@ -54,6 +54,20 @@ Nobody registers on their own. There are two roles.
 One footballer account exists only for the deploy's smoke test, which logs in as it. It shows in the
 list. If you set a new password for it, update the repository secret `SMOKE_PASSWORD`.
 
+## Clips
+
+An administrator opens a footballer with "Klipy" and uploads many files at once, straight from the
+browser to R2.
+
+- Accepted: `.mp4` files of up to 100 MB, at most 100 in one selection.
+- A file whose content is already in that footballer's pool is skipped, whatever its name. Selecting
+  the same files again therefore uploads only the missing ones.
+- Deleting is permanent: the file and its row are removed.
+- The upload lives in the open tab. Closing it stops what has not arrived yet.
+- A file that was sent but never confirmed can remain in R2, unseen by the app. To remove everything
+  about a footballer, also delete their folder `footballers/<footballer id>/` in the bucket.
+- An account with clips cannot be deleted in Supabase until its clips are.
+
 ## Storage
 
 Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabase says whose they are.

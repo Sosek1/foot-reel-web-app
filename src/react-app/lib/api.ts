@@ -32,3 +32,5 @@ export type Footballer = { id: string; name: string; email: string };
 /** The account may or may not have changed: the request got no clear answer. */
 export const isUnclear = (result: ApiResult<unknown>) =>
 	!result.ok && (result.status === 0 || result.status >= 500);
+
+export type Clip = { id: string; name: string; size: number; createdAt: string };
