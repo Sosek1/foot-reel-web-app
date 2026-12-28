@@ -1,28 +1,76 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { api, type ApiResult, type User } from "@/lib/api";
+import { AdminScreen } from "@/screens/AdminScreen";
+import { FootballerScreen } from "@/screens/FootballerScreen";
+import { LoginScreen } from "@/screens/LoginScreen";
+import { Message } from "@/screens/Message";
+
+type State =
+	| { kind: "loading" }
+	| { kind: "login" }
+	| { kind: "user"; user: User }
+	| { kind: "no_access" }
+	| { kind: "unavailable" };
+
+/** An outage is never shown as the login screen: the session may well be fine. */
+function stateOf(result: ApiResult<User>): State {
+	if (result.ok) return { kind: "user", user: result.data };
+	if (result.status === 401) return { kind: "login" };
+	if (result.status === 403) return { kind: "no_access" };
+	return { kind: "unavailable" };
+}
 
 function App() {
-	const [apiStatus, setApiStatus] = useState("checking");
+	const [state, setState] = useState<State>({ kind: "loading" });
 
-	const checkApi = useCallback(() => {
-		fetch("/api/health")
-			.then((res) => {
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res.json() as Promise<{ status: string }>;
-			})
-			.then((data) => setApiStatus(data.status))
-			.catch(() => setApiStatus("unreachable"));
+	const check = useCallback(() => {
+		void api<User>("/api/me").then((result) => setState(stateOf(result)));
 	}, []);
 
-	useEffect(checkApi, [checkApi]);
+	useEffect(check, [check]);
 
-	return (
-		<main className="flex min-h-screen flex-col items-center justify-center gap-2">
-			<h1 className="text-3xl font-semibold">Foot Reel</h1>
-			<p>API: {apiStatus}</p>
-			<Button onClick={checkApi}>Check again</Button>
-		</main>
-	);
+	const logOut = useCallback(() => {
+		void api<null>("/api/logout", undefined, "POST").then((result) =>
+			setState(result.ok ? { kind: "login" } : { kind: "unavailable" }),
+		);
+	}, []);
+
+	const retry = () => {
+		setState({ kind: "loading" });
+		check();
+	};
+
+	switch (state.kind) {
+		case "loading":
+			return <Message title="Foot Reel">Ładowanie…</Message>;
+		case "login":
+			return <LoginScreen onLogin={(user) => setState({ kind: "user", user })} />;
+		case "no_access":
+			return (
+				<Message title="Brak dostępu">
+					<p>To konto nie ma dostępu do aplikacji. Napisz do nas.</p>
+					<Button className="h-11 w-full text-base" onClick={logOut}>
+						Wyloguj
+					</Button>
+				</Message>
+			);
+		case "unavailable":
+			return (
+				<Message title="Nie udało się połączyć">
+					<p>Sprawdź internet i spróbuj ponownie za chwilę.</p>
+					<Button className="h-11 w-full text-base" onClick={retry}>
+						Spróbuj ponownie
+					</Button>
+				</Message>
+			);
+		case "user":
+			return state.user.role === "admin" ? (
+				<AdminScreen user={state.user} onLogOut={logOut} />
+			) : (
+				<FootballerScreen user={state.user} onLogOut={logOut} />
+			);
+	}
 }
 
 export default App;
