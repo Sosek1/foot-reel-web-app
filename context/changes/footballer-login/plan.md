@@ -582,17 +582,17 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 
 #### Automated
 
-- [ ] 1.1 Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit`
-- [ ] 1.2 Tests pass, including one that logs in against the fake Auth server: `npm test`
-- [ ] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 1.1 Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit` — 566bbe1
+- [x] 1.2 Tests pass, including one that logs in against the fake Auth server: `npm test` — 566bbe1
+- [x] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint` — 566bbe1
 - [ ] 1.4 The deploy run for the push succeeds with the tests step in it: `gh api repos/Sosek1/foot-reel-web-app/actions/runs`
 
 #### Manual
 
 - [ ] 1.5 The Supabase project exists with sign-up off, IP forwarding on and asymmetric signing keys
-- [ ] 1.6 The first administrator exists and the SQL returned one row with the role `admin`
-- [ ] 1.7 `SUPABASE_SECRET_KEY` is saved as a secret on the Worker `foot-reel`
-- [ ] 1.8 The test footballer exists with the role `footballer`, and `SMOKE_EMAIL` and `SMOKE_PASSWORD` are saved in GitHub
+- [x] 1.6 The first administrator exists and the SQL returned one row with the role `admin` — 566bbe1
+- [x] 1.7 `SUPABASE_SECRET_KEY` is saved as a secret on the Worker `foot-reel` — 566bbe1
+- [x] 1.8 The test footballer exists with the role `footballer`, and `SMOKE_EMAIL` and `SMOKE_PASSWORD` are saved in GitHub — 566bbe1
 
 ### Phase 2: Login API
 
