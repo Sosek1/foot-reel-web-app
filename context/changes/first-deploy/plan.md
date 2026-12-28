@@ -349,6 +349,6 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 #### Manual
 
-- [ ] 3.6 On a real iPhone, the live address loads and shows "API: ok", and "Check again" works
-- [ ] 3.7 On a real Android phone, the live address loads and shows "API: ok", and "Check again" works
-- [ ] 3.8 The user has found the previous version and its rollback option in the Cloudflare dashboard, without using it
+- [x] 3.6 On a real iPhone, the live address loads and shows "API: ok", and "Check again" works — 578886b
+- [x] 3.7 On a real Android phone, the live address loads and shows "API: ok", and "Check again" works — 578886b
+- [x] 3.8 The user has found the previous version and its rollback option in the Cloudflare dashboard, without using it — 578886b
