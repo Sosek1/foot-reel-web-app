@@ -1,10 +1,10 @@
 ---
 change_id: clip-upload
 title: Upload many clips at once to a footballer's pool
-status: impl_reviewed
+status: archived
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28T20:28:23Z
 ---
 
 ## Notes
