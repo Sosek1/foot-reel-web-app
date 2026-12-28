@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -35,8 +35,13 @@ export function FootballerClips({
 	const [uploading, setUploading] = useState(false);
 	const clipsPath = `/api/admin/footballers/${footballer.id}/clips`;
 
+	/** Answers can come out of order, and an older one must not replace a newer list. */
+	const lastLoad = useRef(0);
+
 	const load = useCallback(() => {
+		const thisLoad = ++lastLoad.current;
 		void api<{ clips: Clip[] }>(clipsPath).then((result) => {
+			if (thisLoad !== lastLoad.current) return;
 			if (result.ok) setList({ kind: "loaded", clips: result.data.clips });
 			else if (!onRefused(result)) setList({ kind: "failed" });
 		});
