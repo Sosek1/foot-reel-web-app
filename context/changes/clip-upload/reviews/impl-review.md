@@ -19,7 +19,7 @@ Before the fixes.
 | Safety & Quality | WARNING |
 | Architecture | PASS |
 | Pattern Consistency | PASS |
-| Success Criteria | PASS (three manual rows open) |
+| Success Criteria | PASS |
 
 ## Evidence
 
@@ -30,8 +30,8 @@ Before the fixes.
   (270x480) plays in the preview; the implementation had tried only VP9.
 - The order of steps when confirming and deleting, the closed table and the silence about keys, links and
   names in logs match the plan.
-- Manual rows: the user confirmed uploading and deleting on the live address (3.11, 3.14). Open: 1.9 (the SQL's
-  answer), 3.12 (playing on a computer and a phone), 3.13 (skipping repeats on the live address).
+- Manual rows: all confirmed by the user on 2026-12-28. Uploading and deleting on the live address first (3.11, 3.14), then
+  playing on a computer and a phone, skipping repeats and the SQL's answer (3.12, 3.13, 1.9).
 
 ## Findings
 
