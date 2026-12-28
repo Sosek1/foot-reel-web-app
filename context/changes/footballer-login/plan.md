@@ -657,4 +657,4 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 - [ ] 5.6 On the live address, the administrator adds a test footballer and copies the password
 - [ ] 5.7 On a phone, the test footballer logs in with it, sees the empty clips screen, and is still logged in after closing the browser
 - [ ] 5.8 After "Ustaw nowe hasło", the old password no longer logs in and the new one does
-- [ ] 5.9 The test footballer sees no footballers list or other administrator function
+- [x] 5.9 The test footballer sees no footballers list or other administrator function — e59be47
