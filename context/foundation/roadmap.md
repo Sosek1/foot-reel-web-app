@@ -45,7 +45,7 @@ milestone_status: open
 | S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | done        |
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | done     |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | done     |
-| S-04 | send-selection       | (footballer) mark clips and send them as an order for one reel   | S-03          | FR-006, FR-007, US-01         | planning |
+| S-04 | send-selection       | (footballer) mark clips and send them as an order for one reel   | S-03          | FR-006, FR-007, US-01         | done     |
 | S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | proposed |
 
 ## Baseline
@@ -129,7 +129,7 @@ There is no test runner yet.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** The north star. Marks must be saved as they are made, not only on sending.
-- **Status:** planning
+- **Status:** done
 
 ### S-05: Administrator sees the order
 
@@ -183,3 +183,4 @@ From the PRD's `## Open Questions`:
 - **S-01: user can log in and lands on a screen for their role; a footballer can reach only their own data. An administrator can create a footballer's account and set a new password from the interface.** — Archived 2026-12-28 → `context/archive/2026-12-28-footballer-login/`. Lesson: —.
 - **S-02: administrator can pick a footballer and upload many ready clips at once into that footballer's pool.** — Archived 2026-12-28 → `context/archive/2026-12-28-clip-upload/`. Lesson: —.
 - **S-03: footballer can browse their own clips one at a time by swiping and play each on a phone.** — Archived 2026-12-28 → `context/archive/2026-12-28-swipe-browsing/`. Lesson: —.
+- **S-04: footballer can mark clips, pick some, add notes and send them for one reel; the selection is then a locked order, and a new order can be placed from the same clips.** — Archived 2026-12-28 → `context/archive/2026-12-28-send-selection/`. Lesson: —.

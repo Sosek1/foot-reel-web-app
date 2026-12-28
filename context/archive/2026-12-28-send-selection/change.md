@@ -1,10 +1,10 @@
 ---
 change_id: send-selection
 title: Mark clips and send a locked order
-status: impl_reviewed
+status: archived
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28T23:33:27Z
 ---
 
 ## Notes
