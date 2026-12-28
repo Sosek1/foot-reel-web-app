@@ -118,6 +118,12 @@ jobs:
             role=$(curl -sS --fail --max-time 10 -b "$jar" -c "$jar" "$url/api/me" | jq -r .role 2>/dev/null) &&
               [ "$role" = footballer ]
           }
+          footballers_list_is_closed() {
+            [ "$(status "$url/api/admin/footballers")" = 401 ]
+          }
+          footballer_is_not_an_admin() {
+            [ "$(status -b "$jar" -c "$jar" "$url/api/admin/footballers")" = 403 ]
+          }
           footballer_logs_out() {
             [ "$(status -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" "$url/api/logout")" = 204 ]
           }
@@ -137,5 +143,7 @@ jobs:
           retry wrong_login_is_refused
           retry footballer_logs_in
           retry footballer_has_their_role
+          retry footballers_list_is_closed
+          retry footballer_is_not_an_admin
           retry footballer_logs_out
           echo "Deployed to $url" >>"$GITHUB_STEP_SUMMARY"
