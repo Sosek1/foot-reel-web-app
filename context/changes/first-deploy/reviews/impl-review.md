@@ -8,6 +8,10 @@
 - **Verdict**: NEEDS ATTENTION
 - **Findings**: 0 critical, 2 warnings, 3 observations
 
+## Triage
+
+All five findings were fixed on 2026-12-28. The verdicts below describe the state before the fixes.
+
 ## Verdicts
 
 | Dimension | Verdict |
@@ -110,7 +114,7 @@ Checked on the live address, after the user allowed the host:
   not about one. Several hanging checks could reach the 10-minute job limit, which hides the clear
   error message.
 - **Fix**: Stop retrying a check after 60 seconds in total.
-- **Decision**: PENDING
+- **Decision**: FIXED — each check stops retrying after about 60 seconds
 
 ## Noted, no decision needed
 
