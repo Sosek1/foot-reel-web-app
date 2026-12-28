@@ -19,7 +19,6 @@ export type Fault = number | "network" | "hang";
 export type RecordedRequest = { method: string; path: string; headers: Headers };
 
 const ALGORITHM = { name: "ECDSA", namedCurve: "P-256" } as const;
-const KEY_ID = "fake-key";
 
 const base64url = (bytes: Uint8Array) =>
 	btoa(String.fromCharCode(...bytes))
@@ -49,6 +48,8 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 const failure = (status: number, code: string) => json({ code, message: code }, status);
 
 export function createFakeAuth() {
+	// Unique, because the client caches keys by ID across instances.
+	const keyId = crypto.randomUUID();
 	const users = new Map<string, FakeUser>();
 	/** Refresh token to session. */
 	const refreshTokens = new Map<string, { userId: string; sessionId: string }>();
@@ -111,7 +112,7 @@ export function createFakeAuth() {
 			iat: Math.floor(Date.now() / 1000),
 			exp: expiresAt,
 		};
-		const data = `${encodeJson({ alg: "ES256", typ: "JWT", kid: KEY_ID })}.${encodeJson(payload)}`;
+		const data = `${encodeJson({ alg: "ES256", typ: "JWT", kid: keyId })}.${encodeJson(payload)}`;
 		const signature = await crypto.subtle.sign(
 			{ name: "ECDSA", hash: "SHA-256" },
 			(await keys).privateKey,
@@ -243,7 +244,7 @@ export function createFakeAuth() {
 
 		if (target === "jwks") {
 			const jwk = await crypto.subtle.exportKey("jwk", (await keys).publicKey);
-			return json({ keys: [{ ...jwk, kid: KEY_ID, alg: "ES256", use: "sig" }] });
+			return json({ keys: [{ ...jwk, kid: keyId, alg: "ES256", use: "sig" }] });
 		}
 
 		if (target === "login") {

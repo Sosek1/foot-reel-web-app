@@ -43,6 +43,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           WRANGLER_OUTPUT: ${{ runner.temp }}/wrangler-output.ndjson
+          # A test footballer. The log is public, so never print these, a cookie or a response body.
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
         run: |
           url=$(jq -r 'select(.type == "deploy") | .targets[]?' "$WRANGLER_OUTPUT" | awk '/workers\.dev/ && !found { print $1; found = 1 }')
           if [ -z "$url" ]; then
@@ -89,10 +92,50 @@ jobs:
               [[ "$result" == $2* ]]
           }
 
+          # Prints the status code only, so nothing else reaches the log.
+          status() {
+            curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$@"
+          }
+          # An unsigned request is refused.
+          me_is_closed() {
+            [ "$(status "$url/api/me")" = 401 ]
+          }
+          # This answer can only come from the real Supabase project.
+          wrong_login_is_refused() {
+            result=$(curl -sS --max-time 10 -w ' %{http_code}' -H 'content-type: application/json' \
+              -d '{"email":"nobody@example.com","password":"wrong-password"}' "$url/api/login") &&
+              [ "$result" = '{"error":"invalid_credentials"} 401' ]
+          }
+
+          jar="$RUNNER_TEMP/smoke-cookies"
+          # The password goes through stdin, so it is in no command line.
+          footballer_logs_in() {
+            code=$(jq -n '{email: env.SMOKE_EMAIL, password: env.SMOKE_PASSWORD}' |
+              status -H 'content-type: application/json' --data-binary @- -c "$jar" "$url/api/login") &&
+              [ "$code" = 200 ]
+          }
+          footballer_has_their_role() {
+            role=$(curl -sS --fail --max-time 10 -b "$jar" -c "$jar" "$url/api/me" | jq -r .role 2>/dev/null) &&
+              [ "$role" = footballer ]
+          }
+          footballer_logs_out() {
+            [ "$(status -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" "$url/api/logout")" = 204 ]
+          }
+
+          if [ -z "$SMOKE_EMAIL" ] || [ -z "$SMOKE_PASSWORD" ]; then
+            echo "::error::The repository secrets SMOKE_EMAIL and SMOKE_PASSWORD are not set"
+            exit 1
+          fi
+
           retry api_is_ok
           retry page_is_html
           retry script_loads
           retry navigate_gets /api/health "200 application/json"
           retry navigate_gets /api/nope "404"
           retry navigate_gets /some/page "200 text/html"
+          retry me_is_closed
+          retry wrong_login_is_refused
+          retry footballer_logs_in
+          retry footballer_has_their_role
+          retry footballer_logs_out
           echo "Deployed to $url" >>"$GITHUB_STEP_SUMMARY"

@@ -42,7 +42,8 @@ does not deploy.
 - Runs and their logs: the [Actions tab](https://github.com/Sosek1/foot-reel-web-app/actions). The
   run summary shows the live address.
 - Run by hand: Actions, "Deploy", "Run workflow" on `main`.
-- Repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- Repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and `SMOKE_EMAIL` and
+  `SMOKE_PASSWORD` of a test footballer whom the smoke test logs in as.
 - A failed smoke test leaves the new version live, because it runs after the deploy.
 
 To undo a deploy, first roll back in the Cloudflare dashboard (Workers & Pages, `foot-reel`,
