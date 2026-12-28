@@ -44,7 +44,7 @@ milestone_status: open
 | F-01 | first-deploy         | (foundation) the current skeleton is live and redeploys on merge | —             | NFR (iPhone and Android)      | done        |
 | S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | done        |
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | done     |
-| S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | proposed |
+| S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | planning |
 | S-04 | send-selection       | (footballer) mark clips, state the number of reels and send      | S-03          | FR-006, FR-007, US-01         | proposed |
 | S-05 | order-review         | (admin) see the marked clips and the number of reels             | S-04          | FR-003, US-01                 | proposed |
 
@@ -117,7 +117,7 @@ There is no test runner yet.
 - **Unknowns:**
   - How should clips be loaded ahead so the next one starts in under a second on LTE, on both iPhone and Android? — Owner: research. Block: no.
 - **Risk:** The least certain technical part: phone video autoplay and preloading differ between browsers. Check it on a real phone before building marking on top.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-04: Send the selection
 
