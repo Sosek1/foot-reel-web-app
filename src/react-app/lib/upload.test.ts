@@ -1,0 +1,265 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ApiResult } from "./api.ts";
+import { createUpload, MAX_SIZE, type UploadItem, type UploadSteps } from "./upload.ts";
+
+type File = { name: string; size: number };
+
+const file = (name: string, size = 10): File => ({ name, size });
+const ok = <T>(data: T): ApiResult<T> => ({ ok: true, data });
+const fail = <T>(status: number, error: string): ApiResult<T> => ({ ok: false, status, error });
+
+/** Steps that succeed at once; each test replaces the ones it cares about. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+function fakeSteps<R extends Partial<UploadSteps<File>> = {}>(replaced: R = {} as R) {
+	return {
+		hash: vi.fn(async ({ name }: File) => `hash of ${name}`),
+		prepare: vi.fn(async (input: { name: string }) =>
+			ok({ id: `id of ${input.name}`, url: `url of ${input.name}` }),
+		),
+		send: vi.fn<UploadSteps<File>["send"]>(async () => true),
+		confirm: vi.fn<UploadSteps<File>["confirm"]>(async () => ok({})),
+		refused: vi.fn(),
+		...replaced,
+	};
+}
+
+function start<S extends UploadSteps<File> = ReturnType<typeof fakeSteps>>(
+	files: File[],
+	steps: S = fakeSteps() as unknown as S,
+) {
+	let items: UploadItem[] = [];
+	const upload = createUpload(files, "batch-1", steps, (changed) => {
+		items = changed;
+	});
+	const done = upload.run();
+	const states = () => items.map(({ state }) => state);
+	return { upload, done, steps, states, items: () => items };
+}
+
+/** A step held open until the test lets it go. */
+function gate<T>() {
+	const waiting: ((value: T) => void)[] = [];
+	let most = 0;
+	const step = () =>
+		new Promise<T>((resolve) => {
+			waiting.push(resolve);
+			most = Math.max(most, waiting.length);
+		});
+	const release = (value: T) => waiting.shift()?.(value);
+	return { step, release, waiting, most: () => most };
+}
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+const names = (count: number) => Array.from({ length: count }, (_, i) => file(`${i}.mp4`));
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("the upload queue", () => {
+	it("takes each file through the four steps and counts it as added", async () => {
+		const { done, steps, states } = start([file("a.mp4", 5)]);
+		await done;
+
+		expect(states()).toEqual(["added"]);
+		expect(steps.prepare).toHaveBeenCalledWith({ name: "a.mp4", size: 5, sha256: "hash of a.mp4" });
+		expect(steps.send.mock.calls[0]?.[0]).toBe("url of a.mp4");
+		expect(steps.confirm).toHaveBeenCalledWith("id of a.mp4", {
+			name: "a.mp4",
+			sha256: "hash of a.mp4",
+			batchId: "batch-1",
+		});
+	});
+
+	it("has at most three files in progress", async () => {
+		const sending = gate<boolean>();
+		const { done, states } = start(names(7), fakeSteps({ send: vi.fn(sending.step) }));
+		await settle();
+
+		expect(states().filter((state) => state === "sending")).toHaveLength(3);
+		expect(states().filter((state) => state === "waiting")).toHaveLength(4);
+		while (sending.waiting.length > 0) {
+			sending.release(true);
+			await settle();
+		}
+		await done;
+		expect(sending.most()).toBe(3);
+		expect(states()).toEqual(Array(7).fill("added"));
+	});
+
+	it("hashes one file at a time", async () => {
+		const hashing = gate<string>();
+		const { done } = start(names(4), fakeSteps({ hash: vi.fn(hashing.step) }));
+		for (let i = 0; i < 4; i++) {
+			await settle();
+			hashing.release(`hash ${i}`);
+		}
+		await done;
+		expect(hashing.most()).toBe(1);
+	});
+
+	it("reports how much of a file was sent", async () => {
+		const sending = gate<boolean>();
+		let progress: (percent: number) => void = () => {};
+		const { items } = start(
+			[file("a.mp4")],
+			fakeSteps({
+				send: vi.fn((_url, _file, onProgress) => {
+					progress = onProgress;
+					return sending.step();
+				}),
+			}),
+		);
+		await settle();
+		progress(40);
+
+		expect(items()[0]).toMatchObject({ state: "sending", percent: 40 });
+	});
+
+	it("lists files of a wrong type or size with the reason and uploads the rest", async () => {
+		const { done, steps, items } = start([
+			file("a.mov"),
+			file("big.mp4", MAX_SIZE + 1),
+			file("empty.mp4", 0),
+			file(`${"a".repeat(252)}.mp4`),
+			file("fine.MP4", MAX_SIZE),
+		]);
+		await done;
+
+		expect(items().map(({ state, reason }) => [state, reason])).toEqual([
+			["rejected", "type"],
+			["rejected", "size"],
+			["rejected", "empty"],
+			["rejected", "name"],
+			["added", undefined],
+		]);
+		expect(steps.hash).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(["prepare", "confirm"] as const)("skips a duplicate found at %s", async (step) => {
+		const steps = fakeSteps({ [step]: vi.fn(async () => fail(409, "duplicate")) });
+		const { done, states } = start([file("a.mp4")], steps);
+		await done;
+
+		expect(states()).toEqual(["skipped"]);
+		expect(steps.confirm).toHaveBeenCalledTimes(step === "confirm" ? 1 : 0);
+	});
+
+	it("repeats an unclear confirmation up to three times, with pauses", async () => {
+		const steps = fakeSteps({ confirm: vi.fn(async () => fail<unknown>(0, "network")) });
+		const { done, states } = start([file("a.mp4")], steps);
+		await settle();
+		expect(steps.confirm).toHaveBeenCalledTimes(1);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+		await done;
+
+		expect(steps.confirm).toHaveBeenCalledTimes(4);
+		expect(states()).toEqual(["failed"]);
+	});
+
+	it("counts a confirmation that got through on a repeat", async () => {
+		const confirm = vi
+			.fn<UploadSteps<File>["confirm"]>()
+			.mockResolvedValueOnce(fail(503, "storage_unavailable"))
+			.mockResolvedValue(ok({}));
+		const { done, states } = start([file("a.mp4")], fakeSteps({ confirm }));
+		await vi.advanceTimersByTimeAsync(10_000);
+		await done;
+
+		expect(states()).toEqual(["added"]);
+		expect(confirm).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not repeat a clear refusal", async () => {
+		const steps = fakeSteps({ confirm: vi.fn(async () => fail<unknown>(422, "file_rejected")) });
+		const { done, states } = start([file("a.mp4")], steps);
+		await done;
+
+		expect(states()).toEqual(["failed"]);
+		expect(steps.confirm).toHaveBeenCalledTimes(1);
+	});
+
+	it("marks a file failed when a step fails, and goes on with the others", async () => {
+		const send = vi.fn(async (url: string) => url !== "url of a.mp4");
+		const hash = vi.fn(async ({ name }: File) => {
+			if (name === "b.mp4") throw new Error("unreadable");
+			return name;
+		});
+		const { done, states } = start(
+			[file("a.mp4"), file("b.mp4"), file("c.mp4")],
+			fakeSteps({ send, hash }),
+		);
+		await done;
+
+		expect(states()).toEqual(["failed", "failed", "added"]);
+	});
+
+	it("repeats only the failed files, in the same batch", async () => {
+		const send = vi.fn(async (url: string) => url !== "url of b.mp4");
+		const steps = fakeSteps({ send });
+		const { upload, done, states } = start([file("a.mp4"), file("b.mp4"), file("c.mov")], steps);
+		await done;
+		expect(states()).toEqual(["added", "failed", "rejected"]);
+
+		send.mockResolvedValue(true);
+		steps.hash.mockClear();
+		await upload.retry();
+
+		expect(states()).toEqual(["added", "added", "rejected"]);
+		expect(steps.hash).toHaveBeenCalledTimes(1);
+		expect(steps.confirm).toHaveBeenLastCalledWith(
+			"id of b.mp4",
+			expect.objectContaining({ batchId: "batch-1" }),
+		);
+	});
+
+	it("aborts a file with no progress for 60 seconds and counts it as failed", async () => {
+		let signal: AbortSignal | undefined;
+		let progress: (percent: number) => void = () => {};
+		const send = vi.fn((...[, , onProgress, given]: Parameters<UploadSteps<File>["send"]>) => {
+			signal = given;
+			progress = onProgress;
+			return new Promise<boolean>(() => {});
+		});
+		const { done, states } = start([file("a.mp4")], fakeSteps({ send }));
+		await vi.advanceTimersByTimeAsync(59_000);
+		progress(10);
+		await vi.advanceTimersByTimeAsync(59_000);
+		expect(states()).toEqual(["sending"]);
+
+		await vi.advanceTimersByTimeAsync(1_000);
+		await done;
+
+		expect(signal?.aborted).toBe(true);
+		expect(states()).toEqual(["failed"]);
+	});
+
+	it("stops: sending is aborted and no further file or step begins", async () => {
+		const signals: AbortSignal[] = [];
+		const send = vi.fn((...[, , , signal]: Parameters<UploadSteps<File>["send"]>) => {
+			signals.push(signal);
+			return new Promise<boolean>(() => {});
+		});
+		const steps = fakeSteps({ send });
+		const { upload, done } = start(names(5), steps);
+		await settle();
+
+		upload.stop();
+		await done;
+
+		expect(signals.map(({ aborted }) => aborted)).toEqual([true, true, true]);
+		expect(steps.hash).toHaveBeenCalledTimes(3);
+		expect(steps.confirm).not.toHaveBeenCalled();
+	});
+
+	it.each([401, 403])("stops and leaves when the server answers %i", async (status) => {
+		const prepare = vi.fn(async () => fail<{ id: string; url: string }>(status, "no"));
+		const steps = fakeSteps({ prepare });
+		const { done } = start(names(10), steps);
+		await done;
+
+		expect(steps.refused).toHaveBeenCalledTimes(1);
+		expect(prepare.mock.calls.length).toBeLessThanOrEqual(3);
+		expect(steps.send).not.toHaveBeenCalled();
+	});
+});
