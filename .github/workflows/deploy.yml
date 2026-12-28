@@ -13,7 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: production
+  # Per branch, so a manual run elsewhere cannot displace a waiting deploy of main.
+  group: production-${{ github.ref }}
 
 jobs:
   deploy:

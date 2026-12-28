@@ -98,7 +98,7 @@ Checked on the live address, after the user allowed the host:
   manual run on another branch would cancel a waiting `main` run and then skip its own deploy, so
   the newest commit would not ship. Inferred from GitHub's documented behaviour, not reproduced.
 - **Fix**: `group: production-${{ github.ref }}`. Only `main` deploys, so its deploys stay one at a time.
-- **Decision**: PENDING
+- **Decision**: FIXED — the group is now per branch
 
 ### F5 — Retries can take longer than the comment says
 
