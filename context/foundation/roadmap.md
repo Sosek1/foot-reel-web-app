@@ -42,12 +42,11 @@ milestone_status: open
 | ID   | Change ID            | Outcome (user can …)                                             | Prerequisites | PRD refs                      | Status   |
 | ---- | -------------------- | ---------------------------------------------------------------- | ------------- | ----------------------------- | -------- |
 | F-01 | first-deploy         | (foundation) the current skeleton is live and redeploys on merge | —             | NFR (iPhone and Android)      | done        |
-| S-01 | footballer-login     | log in as a footballer or an administrator                       | F-01          | FR-004, Access Control        | proposed |
+| S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | planning |
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | proposed |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | proposed |
 | S-04 | send-selection       | (footballer) mark clips, state the number of reels and send      | S-03          | FR-006, FR-007, US-01         | proposed |
 | S-05 | order-review         | (admin) see the marked clips and the number of reels             | S-04          | FR-003, US-01                 | proposed |
-| S-06 | create-footballer    | (admin) create a footballer's account from the interface         | S-01          | FR-001                        | proposed |
 
 ## Baseline
 
@@ -83,16 +82,16 @@ There is no test runner yet.
 
 ### S-01: Footballer and administrator login
 
-- **Outcome:** user can log in and lands on a screen for their role; a footballer can reach only their own data.
+- **Outcome:** user can log in and lands on a screen for their role; a footballer can reach only their own data. An administrator can create a footballer's account and set a new password from the interface.
 - **Change ID:** footballer-login
-- **PRD refs:** FR-004, Access Control, Guardrail (never sees another footballer's material)
+- **PRD refs:** FR-001, FR-004, Access Control, Guardrail (never sees another footballer's material)
 - **Prerequisites:** F-01, a Supabase project
 - **Parallel with:** —
 - **Blockers:** Supabase project and its keys, to be provided by the user.
 - **Unknowns:**
-  - Which login method (password or private link)? Any is acceptable to the user. — Owner: research / plan. Block: no.
-- **Risk:** Every later slice depends on knowing who is asking. The first accounts are created by hand so that account screens do not delay the north star (they come in S-06).
-- **Status:** proposed
+  - None. Login method resolved 2026-12-28: e-mail and password.
+- **Risk:** Every later slice depends on knowing who is asking. Only the first administrator is created by hand. Account screens were planned as S-06 and moved here on 2026-12-28 by the user's decision, which puts them before the north star.
+- **Status:** planning
 
 ### S-02: Upload clips to a footballer's pool
 
@@ -100,7 +99,7 @@ There is no test runner yet.
 - **Change ID:** clip-upload
 - **PRD refs:** FR-002
 - **Prerequisites:** S-01, an R2 bucket
-- **Parallel with:** S-06
+- **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:**
   - Which real clips are used to test (length, size, format)? The engine's one-clip-per-window output is still being reworked. — Owner: user. Block: no.
@@ -113,7 +112,7 @@ There is no test runner yet.
 - **Change ID:** swipe-browsing
 - **PRD refs:** FR-005, US-01, NFR (next clip starts in under one second on LTE), NFR (current iPhone and Android browsers)
 - **Prerequisites:** S-02
-- **Parallel with:** S-06
+- **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:**
   - How should clips be loaded ahead so the next one starts in under a second on LTE, on both iPhone and Android? — Owner: research. Block: no.
@@ -126,7 +125,7 @@ There is no test runner yet.
 - **Change ID:** send-selection
 - **PRD refs:** FR-006, FR-007, US-01, NFR (an interrupted session keeps its marks), Guardrail (a selection is never lost)
 - **Prerequisites:** S-03
-- **Parallel with:** S-06
+- **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** The north star. Marks must be saved as they are made, not only on sending.
@@ -138,22 +137,10 @@ There is no test runner yet.
 - **Change ID:** order-review
 - **PRD refs:** FR-003, US-01
 - **Prerequisites:** S-04
-- **Parallel with:** S-06
+- **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Small, and the step that closes the flow: without it the team does not know what was chosen.
-- **Status:** proposed
-
-### S-06: Create a footballer's account
-
-- **Outcome:** administrator can create a footballer's account from the interface.
-- **Change ID:** create-footballer
-- **PRD refs:** FR-001
-- **Prerequisites:** S-01
-- **Parallel with:** S-02, S-03, S-04, S-05
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** Required, but placed last: with one starting footballer an account made by hand covers the gap if the deadline gets tight.
 - **Status:** proposed
 
 ## Backlog Handoff
@@ -166,7 +153,6 @@ There is no test runner yet.
 | S-03       | swipe-browsing    | Swipe through and play clips on a phone     | no                    | Needs S-02                   |
 | S-04       | send-selection    | Mark clips and send a locked order          | no                    | Needs S-03                   |
 | S-05       | order-review      | Show sent orders to the administrator       | no                    | Needs S-04                   |
-| S-06       | create-footballer | Create a footballer account from the app    | no                    | Needs S-01                   |
 
 ## Open Roadmap Questions
 
@@ -179,6 +165,7 @@ From the PRD's `## Open Questions`:
 
 ## Parked
 
+- **S-06 `create-footballer`** — Not parked: merged into S-01 on 2026-12-28; the ID is not reused.
 - **Notes on a selection (FR-008)** — Why parked: nice-to-have, demoted because of the deadline.
 - **Filtering clips by match (FR-009)** — Why parked: nice-to-have, not needed in the first version.
 - **Moving an order to the next stage (FR-010) and showing the stage to the footballer (FR-011)** — Why parked: nice-to-have, demoted because of the deadline.
