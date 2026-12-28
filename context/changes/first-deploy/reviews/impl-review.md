@@ -57,7 +57,7 @@ Checked on the live address, after the user allowed the host:
   errors. So a push with type errors would go live, against the plan's desired end state, README and
   `CLAUDE.md`. The script came from the template; this change made it the production gate.
 - **Fix**: In `check`, replace `tsc` with `tsc -b`, as `build` already does. The current code passes it.
-- **Decision**: PENDING
+- **Decision**: FIXED — a type error in the Worker now fails `npm run check`
 
 ### F2 — The smoke test does not prove that the new version answers
 
