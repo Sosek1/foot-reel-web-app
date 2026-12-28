@@ -560,15 +560,15 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [x] 3.1 Tests cover each rule of saving above, among them quick taps on one clip, a tap during a request, a late list, two instances over one storage, and storage that throws: `npm test`
-- [x] 3.2 Tests confirm that after "Obejrzyj od początku" the clips it took in are not new on the next visit, and that clips added later are
-- [x] 3.3 In a scripted Chromium run with touch, a saved clip stays saved after a reload, on a second device, and after a tap made offline followed by closing the page and opening it online
-- [x] 3.4 In the same run, 20 quick taps on different clips give one request at a time and the right final list
-- [x] 3.5 In the same run, a swipe started on the bookmark and on the sound button moves by one clip and presses nothing, a tap on them does not pause, and sound still carries over to the next clip
-- [x] 3.6 In the same run, a 401 while saving leads to login, and after logging in the tap is saved
-- [x] 3.7 Checks 3.2, 3.3, 3.4, 3.6 and 3.7 of `swipe-browsing` still pass in a scripted run
-- [x] 3.8 Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered or dimmed control
-- [x] 3.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 3.1 Tests cover each rule of saving above, among them quick taps on one clip, a tap during a request, a late list, two instances over one storage, and storage that throws: `npm test` — b6e54e2
+- [x] 3.2 Tests confirm that after "Obejrzyj od początku" the clips it took in are not new on the next visit, and that clips added later are — b6e54e2
+- [x] 3.3 In a scripted Chromium run with touch, a saved clip stays saved after a reload, on a second device, and after a tap made offline followed by closing the page and opening it online — b6e54e2
+- [x] 3.4 In the same run, 20 quick taps on different clips give one request at a time and the right final list — b6e54e2
+- [x] 3.5 In the same run, a swipe started on the bookmark and on the sound button moves by one clip and presses nothing, a tap on them does not pause, and sound still carries over to the next clip — b6e54e2
+- [x] 3.6 In the same run, a 401 while saving leads to login, and after logging in the tap is saved — b6e54e2
+- [x] 3.7 Checks 3.2, 3.3, 3.4, 3.6 and 3.7 of `swipe-browsing` still pass in a scripted run — b6e54e2
+- [x] 3.8 Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered or dimmed control — b6e54e2
+- [x] 3.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — b6e54e2
 - [ ] 3.10 The deploy run for the push succeeds
 
 #### Manual
