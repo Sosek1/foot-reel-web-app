@@ -28,7 +28,7 @@ already there are skipped, failed ones are repeated with one button, and any cli
 | Accepted files | `.mp4`, up to 100 MB, up to 100 at once | that is what the engine makes | Plan (user) |
 | Same file again | skipped, recognised by content (SHA-256) within one pool | exact, and known before sending | Plan (user: skip; method: plan) |
 | Order in the pool | newest selection first, by name within it | names carry the order of the match | Plan review (user) |
-| Real services | the deploy tests R2, the table and CORS by itself | the container cannot reach them | Plan |
+| Real services | the deploy tests R2, reading and writing the table, and CORS by itself | the container cannot reach them | Plan |
 | Navigation | a view in state, no router | a router needs a newer React | Plan |
 
 ## Scope
@@ -61,7 +61,7 @@ checks the file in R2 and writes a row to the Supabase table `clips`. Deletion r
 - Sizes of real clips are extrapolated from two short renders. Clips above 100 MB would reopen the route choice.
 - The first upload of a real clip on the live address is a manual check and will be reported as not checked.
 - A closed tab stops the upload; selecting the same files again finishes it.
-- A file sent but never confirmed stays in R2, invisible.
+- A file sent but never confirmed stays in R2, invisible, until removed by hand (accepted by the user in plan review).
 
 ## Success Criteria (Summary)
 

@@ -53,7 +53,8 @@ The other experiments are in `research.md`, "What was tried".
 - No resuming of a half-sent file and no upload in the background. A closed tab stops the upload.
 - No files other than `.mp4`, none above 100 MB, no more than 100 in one selection. No check of the codec or of the
   index position; the preview shows whether a clip plays.
-- No automatic removal of files that were uploaded but never confirmed. They are invisible and cost storage only.
+- No automatic removal of files that were uploaded but never confirmed. They are rare and
+  invisible, and are removed by hand in Cloudflare; code that deletes footage by itself could delete good clips if the table answered wrongly.
 - No router. The pool is a view held in the state of `AdminScreen`, because `react-router` needs a newer React.
 - No recognition of the same file across two footballers. Each pool is separate.
 - No change in the engine. `+faststart` belongs to `ai-reel-montage`.
@@ -64,7 +65,8 @@ The other experiments are in `research.md`, "What was tried".
 The browser takes each file through four steps: compute its SHA-256, ask the API for a link, PUT the file to R2,
 confirm it. The API writes the row only at the last step, after seeing the file in R2.
 
-Phases 1 and 3 go through `/10x-implement`, phase 2 through `/10x-tdd`. One thread carries all three. Every phase is
+Phase 1 goes through `/10x-implement`, phase 2 through `/10x-tdd`. Phase 3 starts with the upload queue through `/10x-tdd`; the rest of it
+goes through `/10x-implement`. One thread carries all three. Every phase is
 safe to be live: until phase 3 nothing in the app leads to the new routes.
 
 The only wait for the user is the setup in Phase 1. By the project instructions, later phases do not stop at their
@@ -197,7 +199,8 @@ client. Every call has the 10-second limit through `withTimeout`; any failure is
 
 **Contract**: `POST /api/storage-check` behind `requireUser()`, open to any role because the smoke test logs in as a footballer. It signs a PUT with the
 same function the clips use, sends a few bytes to `checks/<random id>.mp4`, finds them through the binding, deletes them, and reads one row of
-`clips`. Answers 200 `{status: "ok"}`, or 503 `{error: "storage_unavailable", failed}` with `failed` one of `r2_keys`, `r2_bucket`, `clips_table`.
+`clips`. Then it proves that the table can be written without storing anything: inserting a row with a random, non-existent footballer ID must fail
+with `23503`, and deleting by a random clip ID must succeed. Any other outcome is `clips_table`. Answers 200 `{status: "ok"}`, or 503 `{error: "storage_unavailable", failed}` with `failed` one of `r2_keys`, `r2_bucket`, `clips_table`.
 It returns no data, address or link, and deletes its object also when a later step fails.
 
 #### 6. Smoke test
@@ -206,7 +209,8 @@ It returns no data, address or link, and deletes its object also when a later st
 
 **Intent**: Run the check after each deploy, and test the CORS policy, which only a browser's request meets.
 
-**Contract**: While logged in as the test footballer, the storage check must answer 200; on failure print only `failed`. Separately, an unsigned
+**Contract**: While logged in as the test footballer, the storage check must answer 200; on failure print only `failed`. Its `curl` gets
+60 seconds instead of 10, so a step that hangs can still be named. Separately, an unsigned
 `OPTIONS` to `https://$CLOUDFLARE_ACCOUNT_ID.eu.r2.cloudflarestorage.com/foot-reel-clips/check` with `Origin` set to the live address, method `PUT` and
 header `content-type` must succeed and name that origin in `access-control-allow-origin`. Existing retries apply. If pushing the workflow file is refused,
 give the user the change to make in GitHub's web editor.
@@ -227,7 +231,7 @@ bucket, the three secrets and the SQL file; `CLAUDE.md` gains `sql/` in the layo
 #### Automated Verification:
 
 - Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit`
-- Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case: `npm test`
+- Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case, and a table that can be read but not written reported as `clips_table`: `npm test`
 - Types, build, dry run and lint pass: `npm run check && npm run lint`
 - With `npm run dev` and the fake server, the storage check answers 200 against local R2
 - The deploy run succeeds and its smoke test passes the storage check on the real R2 and table
@@ -325,14 +329,18 @@ through the existing `refused` function (`AdminScreen.tsx:30`).
 
 #### 2. Upload
 
-**File**: `src/react-app/lib/upload.ts` (new), `src/react-app/screens/admin/` (new component)
+**File**: `src/react-app/lib/upload.ts`, `src/react-app/lib/upload.test.ts` (new), `vitest.config.ts`, `src/react-app/screens/admin/` (new component)
 
 **Intent**: Many files at once, with a clear result for each.
 
-**Contract**: The file picker accepts many `.mp4` files. More than 100 selected: nothing is sent and a message says how many were selected. Files of a wrong type
+**Contract**: The queue in `upload.ts` knows neither React nor the network: hashing, the API calls, the PUT and the pauses are passed in, so it is built
+test-first in Node. Vitest also includes `src/react-app/lib/**/*.test.ts`. If `tsc -b` needs the test excluded from the app's types, add it to
+`tsconfig.node.json` rather than leaving it unchecked.
+
+The file picker accepts many `.mp4` files. More than 100 selected: nothing is sent and a message says how many were selected. Files of a wrong type
 or size are listed with the reason and the rest go on. Three files are in progress at a time, each going through all four steps; hashing is
 one file at a time so memory holds one clip. The PUT uses `XMLHttpRequest` for progress and always sends `Content-Type: video/mp4`. A link is requested just
-before its file, so none expires while waiting.
+before its file, so none expires while waiting. A PUT with no progress and no answer for 60 seconds is aborted and counts as failed.
 
 Each file shows one of: waiting, percent sent, added, skipped as already in the pool, failed. A summary counts added, skipped and failed. "Ponów nieudane" runs the failed
 ones again from the start. A confirmation with no clear answer (`isUnclear`) is repeated up to 3 times with short pauses before the file counts as
@@ -356,12 +364,15 @@ Closing the tab during an upload triggers the browser's own warning. "Wróć do 
 **Intent**: The team knows how the pool behaves.
 
 **Contract**: A short "Clips" section: accepted files, skipped repeats, permanent deletion, the open tab, and that an account with clips cannot be deleted in Supabase.
+Also that a file sent but never confirmed can remain in R2, unseen by the app, so removing everything about a footballer includes deleting their folder
+`footballers/<footballer id>/` in the bucket.
 
 ### Success Criteria:
 
 #### Automated Verification:
 
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- Tests cover the upload queue: at most three files at a time and one hash at a time, skipping, an unclear confirmation repeated up to 3 times, repeating only the failed files in their batch, a stalled file, and stopping: `npm test`
 - With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads 40 generated files at once and all 40 appear in the pool
 - In the same run, selecting the 40 files plus one new one adds only the new one and shows 40 as skipped
 - In the same run, a cut connection marks files as failed and "Ponów nieudane" completes them, without repeats in the pool
@@ -387,6 +398,7 @@ the screenshots and finish. List the manual rows as not checked, above all the u
 
 ### Unit Tests:
 
+- The upload queue in the browser code, with its steps passed in.
 - Input checks, object keys, signed links (lifetime, signed headers, path), order of the list.
 
 ### Integration Tests:
@@ -432,7 +444,7 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 #### Automated
 
 - [ ] 1.1 Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit`
-- [ ] 1.2 Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case: `npm test`
+- [ ] 1.2 Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case, and a table that can be read but not written reported as `clips_table`: `npm test`
 - [ ] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint`
 - [ ] 1.4 With `npm run dev` and the fake server, the storage check answers 200 against local R2
 - [ ] 1.5 The deploy run succeeds and its smoke test passes the storage check on the real R2 and table
@@ -467,18 +479,19 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 #### Automated
 
 - [ ] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 3.2 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads 40 generated files at once and all 40 appear in the pool
-- [ ] 3.3 In the same run, selecting the 40 files plus one new one adds only the new one and shows 40 as skipped
-- [ ] 3.4 In the same run, a cut connection marks files as failed and "Ponów nieudane" completes them, without repeats in the pool
-- [ ] 3.5 In the same run, 101 files, a `.mov` file and a file above the limit each show their message
-- [ ] 3.6 In the same run, a generated 1080x1920 clip plays in the preview, and a deleted clip disappears from the list and from local R2
-- [ ] 3.7 In the same run, a 401 during an upload returns to the login screen
-- [ ] 3.8 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button, also during an upload
-- [ ] 3.9 The deploy run for the push succeeds
+- [ ] 3.2 Tests cover the upload queue: at most three files at a time and one hash at a time, skipping, an unclear confirmation repeated up to 3 times, repeating only the failed files in their batch, a stalled file, and stopping: `npm test`
+- [ ] 3.3 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads 40 generated files at once and all 40 appear in the pool
+- [ ] 3.4 In the same run, selecting the 40 files plus one new one adds only the new one and shows 40 as skipped
+- [ ] 3.5 In the same run, a cut connection marks files as failed and "Ponów nieudane" completes them, without repeats in the pool
+- [ ] 3.6 In the same run, 101 files, a `.mov` file and a file above the limit each show their message
+- [ ] 3.7 In the same run, a generated 1080x1920 clip plays in the preview, and a deleted clip disappears from the list and from local R2
+- [ ] 3.8 In the same run, a 401 during an upload returns to the login screen
+- [ ] 3.9 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button, also during an upload
+- [ ] 3.10 The deploy run for the push succeeds
 
 #### Manual
 
-- [ ] 3.10 On the live address, the administrator uploads several real clips from the engine and all appear in the pool
-- [ ] 3.11 A real clip plays in the preview on a computer and on a phone
-- [ ] 3.12 Selecting the same clips again skips them
-- [ ] 3.13 A clip deleted on the live address disappears from the pool and from the bucket
+- [ ] 3.11 On the live address, the administrator uploads several real clips from the engine and all appear in the pool
+- [ ] 3.12 A real clip plays in the preview on a computer and on a phone
+- [ ] 3.13 Selecting the same clips again skips them
+- [ ] 3.14 A clip deleted on the live address disappears from the pool and from the bucket

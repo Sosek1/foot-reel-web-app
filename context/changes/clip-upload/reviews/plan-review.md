@@ -4,7 +4,7 @@
 - **Plan**: `context/changes/clip-upload/plan.md`
 - **Mode**: Deep (checked in this context; the codebase is too small to need a sub-agent)
 - **Date**: 2026-12-28
-- **Verdict**: REVISE
+- **Verdict**: REVISE; SOUND after the fixes
 - **Findings**: 0 critical, 4 warnings, 1 observation
 
 ## Verdicts
@@ -47,7 +47,7 @@ Not checked: real R2 and real Supabase, which the container cannot reach.
   - Tradeoff: One refused insert in the database log per deploy.
   - Confidence: HIGH — run on PostgreSQL 16; the plan already treats `23503` as the code for an unknown footballer.
   - Blind spot: The code as passed on by the real Supabase API is not tried.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F2 — Clips uploaded together land in the pool in random order
 
@@ -86,7 +86,7 @@ Not checked: real R2 and real Supabase, which the container cannot reach.
   - Tradeoff: Phase 3 uses two skills in one thread, which the project instructions allow.
   - Confidence: HIGH — such a module needs neither DOM nor new packages.
   - Blind spot: `XMLHttpRequest` itself stays covered only by the scripted run.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F4 — A stalled upload never ends
 
@@ -97,7 +97,7 @@ Not checked: real R2 and real Supabase, which the container cannot reach.
 - **Detail**: `XMLHttpRequest` has no time limit by default. When a connection goes silent without being cut, the file keeps its
   slot, the batch does not end and "Ponów nieudane" does not help. The plan covers only a cut connection.
 - **Fix**: Abort a file after 60 seconds without progress or an answer and count it as failed. Cover it in the queue's tests or the scripted run.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F5 — An unconfirmed file stays in R2 where nobody can see or remove it
 
@@ -118,4 +118,4 @@ Not checked: real R2 and real Supabase, which the container cannot reach.
   - Tradeoff: A wrong or incomplete answer from the table would delete good clips, for good.
   - Confidence: MEDIUM — simple code with a costly failure.
   - Blind spot: Behaviour after restoring an older database copy.
-- **Decision**: PENDING
+- **Decision**: ACCEPTED via Fix A; the README note is in the plan
