@@ -13,4 +13,21 @@ npm run dev
 
 The app and the API run on http://localhost:5173.
 
+## Deployment
+
+A push to `main` deploys to production through GitHub Actions
+([`deploy.yml`](.github/workflows/deploy.yml)): lint, types and build run first, then the deploy and
+a smoke test of the live address. A push that changes only `context/`, `.claude/` or Markdown files
+does not deploy.
+
+- Runs and their logs: the [Actions tab](https://github.com/Sosek1/foot-reel-web-app/actions). The
+  run summary shows the live address.
+- Run by hand: Actions, "Deploy", "Run workflow" on `main`.
+- Repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- A failed smoke test leaves the new version live, because it runs after the deploy.
+
+To undo a deploy, first roll back in the Cloudflare dashboard (Workers & Pages, `foot-reel`,
+Deployments, the menu next to the previous version, Rollback). Then revert the commit on `main`,
+otherwise the next push brings the fault back.
+
 Work runs through the 10x chain: see `CLAUDE.md` and the skills in `.claude/skills/`.

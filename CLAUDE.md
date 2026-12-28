@@ -75,7 +75,7 @@ npm only. Install with `npm ci`.
 - Types, build and deploy dry run: `npm run check`
 - Lint: `npm run lint`
 - Regenerate Worker binding types after editing `wrangler.json`: `npm run cf-typegen`
-- Deploy (needs a Cloudflare account, only when the user asks): `npm run build && npm run deploy`
+- Deploy: automatic. A code push to `main` goes to production through GitHub Actions (README, "Deployment").
 
 Before every commit `npm run check` and `npm run lint` must pass. There is no test runner yet.
 
@@ -88,6 +88,8 @@ Before every commit `npm run check` and `npm run lint` must pass. There is no te
 
 ## Rules from the stack choice
 
+- A phase pushed to `main` must be safe to be live, with unfinished features unreachable. Reconsider
+  a preview or staging address when planning S-04, the first slice the real footballer uses.
 - TypeScript everywhere, strict mode.
 - Business rules live in TypeScript in the Worker, not in SQL.
 - Supabase is Postgres and login only, and the browser reaches it through the API.
