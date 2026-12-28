@@ -325,17 +325,17 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 #### Automated
 
-- [x] 2.1 The workflow run for the push concludes with `success`, including the smoke test: `gh api repos/Sosek1/foot-reel-web-app/actions/runs`
-- [x] 2.2 A push that changes only files under `context/` starts no new run
-- [x] 2.3 The run's log shows both secrets only as `***`
+- [x] 2.1 The workflow run for the push concludes with `success`, including the smoke test: `gh api repos/Sosek1/foot-reel-web-app/actions/runs` — a424a54
+- [x] 2.2 A push that changes only files under `context/` starts no new run — a424a54
+- [x] 2.3 The run's log shows both secrets only as `***` — a424a54
 
 #### Manual
 
-- [x] 2.4 Before the first deploy, no Worker named `foot-reel` existed on the account
-- [ ] 2.5 Both secrets are saved in GitHub and the token is limited to this one account
-- [ ] 2.6 The live address opens in a browser and shows "API: ok"
-- [ ] 2.7 The old project is still on the account's Worker list, with no new deployment
-- [ ] 2.8 Opening `/api/health` on the live address in a browser shows the page, not JSON (the state before Phase 3)
+- [x] 2.4 Before the first deploy, no Worker named `foot-reel` existed on the account — a424a54
+- [x] 2.5 Both secrets are saved in GitHub and the token is limited to this one account — a424a54
+- [x] 2.6 The live address opens in a browser and shows "API: ok" — a424a54
+- [x] 2.7 The old project is still on the account's Worker list, with no new deployment — a424a54
+- [x] 2.8 Opening `/api/health` on the live address in a browser shows the page, not JSON (the state before Phase 3) — a424a54
 
 ### Phase 3: API Addresses, Redeploy and Phones
 
