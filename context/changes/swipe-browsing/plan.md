@@ -64,6 +64,8 @@ By the project instructions the implementation does not wait for the user: leave
   With nothing remembered, or something unreadable, at the first clip.
 - After the new clips come the old ones from the first, as they lie in the pool.
 - The pool counts as seen, and stops being new, only on tapping "Oglądaj". Opening the app and closing it on the welcome does not hide new clips.
+- **Coming back to an open page**: when it becomes visible after at least 5 minutes hidden, the list is fetched. If it has new clips, the welcome shows at the first of them, also over the end screen,
+  the empty pool or "Profil". Without new clips nothing changes.
 - When the list is fetched again during watching, the current clip stays by ID. New clips do not move the footballer.
 - **Links** last 60 minutes. The list is fetched again when it is older than 50 minutes and a clip becomes current or the page becomes visible.
 - **A clip that fails**: on an error, or after 15 seconds with neither time nor buffer moving while it should play, the list is fetched and the clip retried once by itself.
@@ -153,6 +155,7 @@ Everything that can be decided without a screen, built test-first in Node.
 - Where to start and what the welcome says (first time, new clips, continuing, or the end screen), from the remembered record and the list.
 - What to remember: the IDs of the pool in order as of the last "Oglądaj", and the current clip's ID or the end. Reading it back accepts any text and gives nothing for a bad one.
 - The place after the list is fetched again: the current clip by ID; if it is gone, the rule for a deleted clip.
+- Whether a return to an open page fetches the list (5 minutes hidden, that included) and whether it then shows the welcome.
 - Whether links are too old, and whether a failure is retried by itself or shown.
 - Polish texts with the right plural: "Masz 1 klip / 2 klipy / 5 klipów do obejrzenia", "Masz 1 nowy klip / 2 nowe klipy / 5 nowych klipów",
   "Został 1 klip / Zostały 2 klipy / Zostało 5 klipów do obejrzenia". When continuing, the count includes the clip where they stopped: at 12 of 40 it is 29.
@@ -165,7 +168,7 @@ Everything that can be decided without a screen, built test-first in Node.
 - Tests confirm the start: stopped at 12 of 40 with 10 new clips starts at the first new one; with none new, at 12; the same after leaving at the second new clip starts there
 - Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
 - Tests confirm that a new clip lying in the middle of the pool is where watching starts
-- Tests confirm that closing the app on the welcome leaves the new clips new
+- Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
 - Tests confirm that a list fetched again keeps the current clip when clips were added before it or deleted
 - Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
 - Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
@@ -226,7 +229,7 @@ It covers the clip, which pauses and stays mounted; coming back continues it if 
 
 **Contract**:
 
-- Welcome, on every opening of the app, over the first clip to be watched, which plays muted behind it: the text from `watching.ts`, below it "Przesuń w górę, żeby zobaczyć następny klip.", and a button, "Oglądaj" or, when continuing, "Oglądaj dalej".
+- Welcome, on every opening of the app and on coming back to an open page with new clips, over the first clip to be watched, which plays muted behind it: the text from `watching.ts`, below it "Przesuń w górę, żeby zobaczyć następny klip.", and a button, "Oglądaj" or, when continuing, "Oglądaj dalej".
   The tap also calls `play()`, so a phone that refused to start by itself starts here. No welcome when the start is the end screen, nor after coming back from "Profil".
 - End: "To już wszystkie klipy" and "Obejrzyj od początku". Swiping down returns to the last clip.
 - Empty: "Nie ma jeszcze Twoich klipów", "Pojawią się tutaj po wgraniu.", "Sprawdź ponownie".
@@ -249,7 +252,7 @@ It covers the clip, which pauses and stays mounted; coming back continues it if 
 - With `npm run dev`, the fake server, local R2 and generated 1080x1920 H.264 clips with sound, a scripted Chromium run with touch goes through 8 clips by swiping up to the end screen and back down
 - In the same run, one strong flick moves by exactly one clip, only the current clip plays, and the page never has more than three `<video>` elements
 - In the same run, through a connection limited to 10 Mbit/s with 160 ms to answer, the median start of the next clip after 1.5 s on the current one is under 1 second, also for clips without `+faststart`
-- In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them
+- In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them; a page left open on the end screen shows the welcome with them after 5 minutes hidden
 - In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off
 - In the same run, turning sound on applies to the next clip, and pausing by a tap does not carry over to the next clip
 - In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, and the next clip can still be reached
@@ -336,7 +339,7 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 - [ ] 2.2 Tests confirm the start: stopped at 12 of 40 with 10 new clips starts at the first new one; with none new, at 12; the same after leaving at the second new clip starts there
 - [ ] 2.3 Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
 - [ ] 2.4 Tests confirm that a new clip lying in the middle of the pool is where watching starts
-- [ ] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new
+- [ ] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
 - [ ] 2.6 Tests confirm that a list fetched again keeps the current clip when clips were added before it or deleted
 - [ ] 2.7 Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
 - [ ] 2.8 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
@@ -351,7 +354,7 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 - [ ] 3.2 With `npm run dev`, the fake server, local R2 and generated 1080x1920 H.264 clips with sound, a scripted Chromium run with touch goes through 8 clips by swiping up to the end screen and back down
 - [ ] 3.3 In the same run, one strong flick moves by exactly one clip, only the current clip plays, and the page never has more than three `<video>` elements
 - [ ] 3.4 In the same run, through a connection limited to 10 Mbit/s with 160 ms to answer, the median start of the next clip after 1.5 s on the current one is under 1 second, also for clips without `+faststart`
-- [ ] 3.5 In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them
+- [ ] 3.5 In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them; a page left open on the end screen shows the welcome with them after 5 minutes hidden
 - [ ] 3.6 In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off
 - [ ] 3.7 In the same run, turning sound on applies to the next clip, and pausing by a tap does not carry over to the next clip
 - [ ] 3.8 In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, and the next clip can still be reached

@@ -44,7 +44,7 @@ the newest batch first; local R2 has a signed address (`.dev.vars.example`). The
   - Tradeoff: New clips can stay unnoticed for days.
   - Confidence: HIGH.
   - Blind spot: None significant.
-- **Decision**: PENDING
+- **Decision**: FIXED (Fix A, chosen by the user)
 
 ### F2 — A list fetched while watching moves the playing clip to another video element
 
