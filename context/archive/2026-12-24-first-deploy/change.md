@@ -1,10 +1,10 @@
 ---
 change_id: first-deploy
 title: Deploy the skeleton and redeploy on merge
-status: impl_reviewed
+status: archived
 created: 2026-12-24
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28T18:19:06Z
 ---
 
 ## Notes
