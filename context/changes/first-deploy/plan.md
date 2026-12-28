@@ -325,9 +325,9 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 #### Automated
 
-- [ ] 2.1 The workflow run for the push concludes with `success`, including the smoke test: `gh api repos/Sosek1/foot-reel-web-app/actions/runs`
+- [x] 2.1 The workflow run for the push concludes with `success`, including the smoke test: `gh api repos/Sosek1/foot-reel-web-app/actions/runs`
 - [x] 2.2 A push that changes only files under `context/` starts no new run
-- [ ] 2.3 The run's log shows both secrets only as `***`
+- [x] 2.3 The run's log shows both secrets only as `***`
 
 #### Manual
 
