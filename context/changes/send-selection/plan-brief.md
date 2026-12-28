@@ -26,7 +26,7 @@ A tap on the bookmark saves a clip for good, also without a connection. "Zrób r
 | Saving | each tap goes to the server, one at a time, and waits on the phone until confirmed | phone storage alone can be deleted by Safari | Research |
 | Order | one row, ID made on the phone | a repeated send cannot make a second order | Research |
 | Lock | the database key itself cannot update or delete orders | not only the app's promise | Research, Plan |
-| Clips after sending | sent ones stop being saved, the rest stay | as in the prototype | Plan (user) |
+| Clips after sending | all stay saved; sent ones get a badge "W rolce" (changed 2026-12-28; grouping later) | nothing the footballer marked disappears | Implementation (user) |
 | Order that did not go through | waits in "Rolki"; never sent by itself | sending is final, so it stays the footballer's act | Plan (user) |
 | Deleting an ordered clip | refused | an order would lose its clips | Plan (user) |
 | "Obejrzyj od początku" | counts as "Oglądaj" | the same clips are not announced twice | Plan (user) |

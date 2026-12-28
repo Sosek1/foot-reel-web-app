@@ -15,6 +15,8 @@ After the change, whenever convenient: select the clips already in the pool once
 
 Before a real footballer gets an account, outside this change: a staging address and the paid Supabase plan (research, sections 8 and 9). No real footballer is assumed to have an account yet.
 
+**Changed during implementation (user, 2026-12-28): sent clips stay saved.** The plan first un-saved a clip once it was sent, as the prototype does. Now it keeps its bookmark and gets a small badge "W rolce". The API says it for every clip (`inReel`), worked out from the orders, with no change to the tables.
+
 ## Current State Analysis
 
 - `GET /api/clips` gives the logged-in footballer's `{id, url}` in a fixed order (`src/worker/clips/clips.ts:watchableClips`). Its guard covers `/api/clips/*`; `/api/orders` needs its own (`src/worker/index.ts`).
@@ -50,6 +52,7 @@ write what the reel should be like and send. "Rolki" shows what is saved and wha
 - No closing of the narrow gap in which an order arrives while an administrator is deleting one of its clips. The order then shows a plain tile.
 - No draft shared between phones: saved clips are shared, the picks and notes of an unsent order are not.
 - No router: only the phone's Back is handled (Phase 4). No browser test suite.
+- No grouping of saved clips into new ones and ones already in a reel, in "Rolki" or in picking, and no finer design of the badge. **Later**, after the user has thought it through in the design (user, 2026-12-28).
 
 ## Implementation Approach
 
@@ -70,7 +73,7 @@ One thread carries all phases, and each is safe to be live when pushed. By the p
 
 | Route | Success | Errors |
 |---|---|---|
-| `GET /api/clips` | 200 `{clips: [{id, url, picture, marked}]}` | — |
+| `GET /api/clips` | 200 `{clips: [{id, url, picture, marked, inReel}]}` | — |
 | `PUT /api/clips/:id/mark` | 204, also when already saved | 404 `not_found` |
 | `DELETE /api/clips/:id/mark` | 204, also when not saved | 404 for a malformed ID |
 | `GET /api/orders` | 200 `{orders: [{id, clipIds, notes, createdAt}]}`, newest first | — |
@@ -83,18 +86,18 @@ Changed for the administrator: `POST …/clips/uploads` answers 201 `{id, url, p
 - At least one clip, no repeats, every ID a UUID (lower-cased). Notes are text of at most 1000 characters after trimming, counted as `string.length` on the phone and on the server, and may be empty.
 - Every clip must be in the footballer's pool. If one is not, nothing is stored and the answer is `clips_gone`.
 - The first content that reached the server under an ID is the order. A repeat answers with the stored one, whatever the repeat carries.
-- After an order is stored, its clips stop being saved; others stay. A clip can be saved and sent again.
+- Sending changes no saved clip. A clip in any order of the footballer has `inReel`; it can be picked and sent again.
+- "Saved and new" means saved and not `inReel`. The bar, the welcome, the end screen and the dot on "Rolki" count only these, and are as with nothing saved when there are none. Picking shows every saved clip, those in a reel with the badge; "Wszystkie" picks all of them.
 
 ## Critical Implementation Details
 
 - **State sequencing, setup**: a push of Phase 2 before the SQL is run breaks the footballer's list on the live address. Do not push it without the user's confirmation of the three values.
-- **State sequencing, order**: look for the order by ID first. If it is this footballer's, clean up the marks and return it; if someone else's, `id_taken`. Otherwise check the pool, insert, and on `23505` read again.
-  Then remove marks of its clips with `created_at` not later than the order's own, so that a late repeat does not remove a newer save. A failed clean-up is logged and does not fail the answer: the order stands.
+- **State sequencing, order**: look for the order by ID first. If it is this footballer's, return it; if someone else's, `id_taken`. Otherwise check the pool, insert, and on `23505` read again. Saved clips are not touched.
 - **State sequencing, deleting a clip**: ask whether it is in an order before the file is touched. If that cannot be answered, delete nothing.
 - **State sequencing, one request at a time**: marks and the order go through one queue on the phone. The order goes right after the request in progress, ahead of waiting taps and also when the queue is stopped;
-  it is tried once and then leaves the queue. Only taps are repeated by themselves. After a sent order, drop waiting "save" taps for its clips that were made before sending; otherwise they would be saved again.
-- **State sequencing, a late list after an order**: on success the phone un-saves the order's clips at once, and a `GET /api/clips` asked for before that does not bring them back.
-- **State sequencing, an attempted draft**: a draft whose sending got no clear answer may already be an order. Ask `GET /api/orders` before removing any of its clips because they are no longer saved.
+  it is tried once and then leaves the queue. Only taps are repeated by themselves.
+- **State sequencing, a late list after an order**: on success the phone marks the order's clips `inReel` at once, and a `GET /api/clips` asked for before that does not take the badge away.
+- **State sequencing, an attempted draft**: a draft whose sending got no clear answer may already be an order. Ask `GET /api/orders` when the app opens with one.
 - **Debug & observability**: never log notes, file names, keys or links. Notes are the footballer's own words.
 
 ## Phase 1: Pictures of Clips
@@ -210,8 +213,8 @@ select
 
 **Intent**: The only places that talk to the new tables, in the pattern of `createClipsTable`.
 
-**Contract**: Marks: list, insert (`23505` counts as saved, `23503` as `not_found`), delete one, delete many up to a time. Orders: find by ID, list newest first, insert, and "is this clip in any order" through the array's contains filter.
-Lists are read page by page as today. Deleting many goes in groups of at most 100 IDs, because they travel in the address.
+**Contract**: Marks: list, insert (`23505` counts as saved, `23503` as `not_found`), delete one. Orders: find by ID, list newest first, insert, and "is this clip in any order" through the array's contains filter.
+Lists are read page by page as today.
 
 #### 3. Rules and routes
 
@@ -220,7 +223,7 @@ Lists are read page by page as today. Deleting many goes in groups of at most 10
 **Intent**: The API contract and the rules of an order, as above.
 
 **Contract**: `/api/orders` and `/api/orders/*` are behind `requireUser("footballer")`. If saved clips cannot be read, `GET /api/clips` answers 503: a list that shows nothing saved would look like a loss.
-`deleteClip` gives `ordered` when the clip is in any order of that footballer.
+`deleteClip` gives `ordered` when the clip is in any order of that footballer. `GET /api/clips` reads the orders too, for `inReel`, and answers 503 when it cannot.
 
 #### 4. Deleting an ordered clip
 
@@ -247,7 +250,7 @@ README: tables, the second SQL file, orders. `CLAUDE.md`: staging is to be set u
 - Tests cover saving and un-saving, each repeated, a clip of another footballer (404), a malformed ID and `marked` in the list: `npm test`
 - Tests confirm that a repeated order gives the same answer and one row, that a repeat with other content gives the stored order, and that another footballer's ID gives 409 without its content
 - Tests confirm 400 for no clips, a repeated clip, a malformed ID and 1001 characters, that 1000 pass, and 409 `clips_gone` with nothing stored for a clip outside the pool
-- Tests confirm that an order removes only its clips' saves, keeps one made after it when repeated, succeeds when the clean-up fails, and that the same clips can be ordered again
+- Tests confirm that an order leaves every save as it was, that its clips then have `inReel` and others do not, and that the same clips can be ordered again
 - Tests confirm that an ordered clip is not deleted, neither its file, its picture nor its row, also when orders cannot be read, and that a saved but unsent clip can be deleted
 - Tests cover 401, 403 for an administrator and each 503 of every new route, and that no log line holds notes, keys or links
 - Tests confirm that the storage check names `marks_table` and `orders_table`, also when an order could be updated
@@ -303,7 +306,7 @@ The bookmark on each clip, saved at once and never lost.
 **Intent**: The bookmark in the right-hand column, and a swipe that works also when it starts on a button.
 
 **Contract**: The column (bookmark, then sound) lies inside the scrolled area with `position: sticky`, does not move with the clips, and its taps do not reach the pause. The bookmark has `aria-label="Zapisz klip"` and `aria-pressed`, 48x48 px, filled when on.
-It is hidden on the welcome, the end screen and a clip that is gone. While something is not saved yet, a small `role="status"` text at the top says "Zapiszemy, gdy wróci internet", or "Jeszcze nie zapisano. Spróbujemy ponownie." when the server failed;
+A clip that is `inReel` shows a small badge "W rolce" under the column, saved or not. Both are hidden on the welcome, the end screen and a clip that is gone. While something is not saved yet, a small `role="status"` text at the top says "Zapiszemy, gdy wróci internet", or "Jeszcze nie zapisano. Spróbujemy ponownie." when the server failed;
 in Phase 4 it lies below the bar. The column lies above the dark gradient, and the player is its own layer (`isolate`), so nothing of it shows over the other tabs.
 
 #### 4. Welcome, end and restart
@@ -312,7 +315,7 @@ in Phase 4 it lies below the bar. The column lies above the dark gradient, and t
 
 **Intent**: Explain saving, and stop announcing the same clips twice (F8 of the last review).
 
-**Contract**: The welcome adds "Zapisz te, z których chcesz mieć rolkę." and keeps the hint about swiping. When the footballer continues and has saved clips, its title is "Masz 6 zapisanych klipów"; new clips still come first in the title.
+**Contract**: The welcome adds "Zapisz te, z których chcesz mieć rolkę." and keeps the hint about swiping. When the footballer continues and has saved and new clips, its title is "Masz 6 zapisanych klipów"; new clips still come first in the title.
 "Obejrzyj od początku" stores the list it takes in as seen, exactly as "Oglądaj" does.
 
 ### Success Criteria:
@@ -355,7 +358,7 @@ From saved clips to a sent order: the bar, picking, preview, notes, sending.
 **Contract**:
 
 - One draft per account on the phone: `{id, clipIds, notes, attempted}`, stored on every change. Picks start empty. `clipIds` keep the order of the pool.
-- A clip that stops being saved or leaves the pool leaves the draft, except as stated for an attempted draft in Critical Implementation Details.
+- A clip that stops being saved or leaves the pool leaves the draft.
 - Sending stores `attempted` first, then uses the shared one-at-a-time queue, ahead of waiting taps. An unclear answer keeps the draft and its ID; nothing is sent again by itself.
 - Success drops the draft; the next one gets a new ID. If the stored order differs from the draft, because it was changed after an attempt that had in fact arrived, the stored order is shown as sent and the extra picks and changed notes stay as a new draft.
 - `clips_gone`: fetch the list again, drop the missing clips, keep the rest and the notes. `id_taken`: take a new ID and let the footballer send again.
@@ -368,8 +371,8 @@ From saved clips to a sent order: the bar, picking, preview, notes, sending.
 
 **Intent**: Lead to the new reel from where the footballer is.
 
-**Contract**: While something is saved: a bar at the top of the player, inside the scrolled area like the column of buttons, with up to three pictures, "Zapisane: 4" and "Zrób rolkę"; "Zrób rolkę" as the second button of the welcome; and on the end screen the title "Czas na rolkę", up to four pictures and
-"Zrób rolkę" above "Obejrzyj od początku". With nothing saved, the end screen says that nothing is saved and to watch again. The menu is hidden in the new reel, and the player stays mounted and paused under it.
+**Contract**: While something is saved and new: a bar at the top of the player, inside the scrolled area like the column of buttons, with up to three pictures, "Zapisane: 4" and "Zrób rolkę"; "Zrób rolkę" as the second button of the welcome; and on the end screen the title "Czas na rolkę", up to four pictures and
+"Zrób rolkę" above "Obejrzyj od początku". With nothing saved and new, the end screen says so and to watch again. The menu is hidden in the new reel, and the player stays mounted and paused under it.
 
 #### 3. The phone's Back
 
@@ -387,7 +390,7 @@ Tabs add none. While an order is being sent, Back leaves the screen as it is. Th
 **Intent**: Screens "Nowa rolka" and "Podgląd zapisanego klipu".
 
 **Contract**: Three tiles in a row; a tap picks or un-picks (`aria-pressed`), a separate small button opens the preview. "Wszystkie" / "Odznacz" at the top, and "Kontynuuj" once something is picked, otherwise "Wybierz klipy, które chcesz wysłać do montażu".
-A tile without a picture is plain with "Klip 3", its place in the pool. Links older than 50 minutes are fetched again when the screen opens. The preview is a full-screen dialog with one `<video>`, tap to pause, a close button and the bookmark; un-saving there also un-picks. It plays with sound only if sound is on in the player.
+A tile of a clip that is `inReel` has the badge "W rolce", and so has the preview. A tile without a picture is plain with "Klip 3", its place in the pool. Links older than 50 minutes are fetched again when the screen opens. The preview is a full-screen dialog with one `<video>`, tap to pause, a close button and the bookmark; un-saving there also un-picks. It plays with sound only if sound is on in the player.
 With nothing saved: "Nie masz zapisanych klipów" and "Oglądaj klipy".
 
 #### 5. Notes, sending and sent
@@ -404,12 +407,12 @@ After success: "4 klipy poszły do montażu", "Gdy rolka będzie gotowa, dostani
 
 #### Automated Verification:
 
-- Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, saved clips that disappeared because the order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
+- Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, an attempted draft whose order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
 - Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
-- In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, and two clips stay saved
+- In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, all six stay saved, four of them with "W rolce", and the bar counts two
 - In the same run, an answer lost after the server stored the order, followed by "Spróbuj ponownie" and in another case by a reload, leaves exactly one order
-- In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before does not come back after the order; a 401 while sending leads to login and keeps picks and notes
-- In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be saved and sent again
+- In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before still reaches the server after the order; a 401 while sending leads to login and keeps picks and notes
+- In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be sent again
 - In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a swipe started on the top bar moves by one clip and presses nothing; a missing picture shows the plain tile
 - In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching
 - Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
@@ -437,7 +440,7 @@ What waits and what was sent, always at hand.
 
 **Intent**: Screens "Rolki, zapisane i wysłane" and "Rolki, jeszcze żadnej".
 
-**Contract**: A third tab between "Oglądaj" and "Profil", with a dot while something is saved. On top, while something is saved or a draft was attempted: the card "Nowa rolka" with the number of saved clips, up to four pictures, "Oglądaj dalej" and "Zrób rolkę".
+**Contract**: A third tab between "Oglądaj" and "Profil", with a dot while something is saved and new. On top, while something is saved or a draft was attempted: the card "Nowa rolka" with the number of saved and new clips (or "Wszystkie zapisane były już w rolce"), up to four pictures, "Oglądaj dalej" and "Zrób rolkę".
 For an attempted draft the card says "Ta rolka nie została jeszcze wysłana." and its button "Spróbuj ponownie" opens the notes screen. Below, "Wysłane do montażu", newest first: a picture, "4 klipy" and the date, like "27 grudnia, 21:36", in the phone's time.
 With nothing at all: "Nie masz jeszcze rolki" and "Oglądaj klipy". Loading and failure ("Nie udało się pobrać rolek.", "Spróbuj ponownie") do not hide the card. The list is fetched each time the tab opens.
 
@@ -447,7 +450,7 @@ With nothing at all: "Nie masz jeszcze rolki" and "Oglądaj klipy". Loading and 
 
 **Intent**: Screen "Wysłana rolka z historii".
 
-**Contract**: Number of clips and date, the notes, the clips with a read-only preview, and "Zrób kolejną rolkę" with "Możesz użyć też tych samych klipów.", which leads to picking when something is saved and to watching otherwise.
+**Contract**: Number of clips and date, the notes, the clips with a read-only preview, and "Zrób kolejną rolkę" with "Możesz użyć też tych samych klipów.", which leads to picking when something is saved and to watching otherwise. No clip here loses its bookmark.
 Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) open in a new tab with `noopener noreferrer`; everything else is plain text, never HTML. A clip no longer in the pool is a plain tile without a preview. The sent screen gains "Zobacz moje rolki".
 
 #### 3. Documentation
@@ -522,12 +525,12 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [x] 1.1 Tests confirm that a link for a picture is a signed PUT for `image/jpeg` at the clip's own key, and that a repeated file gets 200 `duplicate` with the link of the clip already in the pool: `npm test`
-- [x] 1.2 Tests confirm that the picture is deleted with the clip, with a rejected file and with a real duplicate, and that the row stays when deleting the picture fails
-- [x] 1.3 Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", that a skipped file stays "skipped", and that files without a picture are counted
-- [x] 1.4 Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link
-- [x] 1.5 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again
-- [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 1.1 Tests confirm that a link for a picture is a signed PUT for `image/jpeg` at the clip's own key, and that a repeated file gets 200 `duplicate` with the link of the clip already in the pool: `npm test` — 6765785
+- [x] 1.2 Tests confirm that the picture is deleted with the clip, with a rejected file and with a real duplicate, and that the row stays when deleting the picture fails — 6765785
+- [x] 1.3 Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", that a skipped file stays "skipped", and that files without a picture are counted — 6765785
+- [x] 1.4 Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link — 6765785
+- [x] 1.5 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again — 6765785
+- [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint` — 6765785
 - [ ] 1.7 The deploy run for the push succeeds
 
 #### Manual
@@ -541,7 +544,7 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 - [ ] 2.1 Tests cover saving and un-saving, each repeated, a clip of another footballer (404), a malformed ID and `marked` in the list: `npm test`
 - [ ] 2.2 Tests confirm that a repeated order gives the same answer and one row, that a repeat with other content gives the stored order, and that another footballer's ID gives 409 without its content
 - [ ] 2.3 Tests confirm 400 for no clips, a repeated clip, a malformed ID and 1001 characters, that 1000 pass, and 409 `clips_gone` with nothing stored for a clip outside the pool
-- [ ] 2.4 Tests confirm that an order removes only its clips' saves, keeps one made after it when repeated, succeeds when the clean-up fails, and that the same clips can be ordered again
+- [ ] 2.4 Tests confirm that an order leaves every save as it was, that its clips then have `inReel` and others do not, and that the same clips can be ordered again
 - [ ] 2.5 Tests confirm that an ordered clip is not deleted, neither its file, its picture nor its row, also when orders cannot be read, and that a saved but unsent clip can be deleted
 - [ ] 2.6 Tests cover 401, 403 for an administrator and each 503 of every new route, and that no log line holds notes, keys or links
 - [ ] 2.7 Tests confirm that the storage check names `marks_table` and `orders_table`, also when an order could be updated
@@ -578,12 +581,12 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [ ] 4.1 Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, saved clips that disappeared because the order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
+- [ ] 4.1 Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, an attempted draft whose order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
 - [ ] 4.2 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
-- [ ] 4.3 In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, and two clips stay saved
+- [ ] 4.3 In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, all six stay saved, four of them with "W rolce", and the bar counts two
 - [ ] 4.4 In the same run, an answer lost after the server stored the order, followed by "Spróbuj ponownie" and in another case by a reload, leaves exactly one order
-- [ ] 4.5 In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before does not come back after the order; a 401 while sending leads to login and keeps picks and notes
-- [ ] 4.6 In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be saved and sent again
+- [ ] 4.5 In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before still reaches the server after the order; a 401 while sending leads to login and keeps picks and notes
+- [ ] 4.6 In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be sent again
 - [ ] 4.7 In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a swipe started on the top bar moves by one clip and presses nothing; a missing picture shows the plain tile
 - [ ] 4.8 In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching
 - [ ] 4.9 Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
