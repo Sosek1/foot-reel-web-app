@@ -7,6 +7,7 @@ import {
 	relink,
 	returnStart,
 	returnFetches,
+	seenMemory,
 	startAt,
 	welcomeText,
 	writeMemory,
@@ -141,7 +142,13 @@ describe("coming back to an open page", () => {
 });
 
 describe("a list fetched again while watching", () => {
-	const clip = (id: string, version: number) => ({ id, url: `${id}?${version}` });
+	const clip = (id: string, version: number) => ({
+		id,
+		url: `${id}?${version}`,
+		picture: `${id}.jpg?${version}`,
+		marked: false,
+		inReel: false,
+	});
 	const watched = [clip("a", 1), clip("b", 1), clip("c", 1)];
 
 	it("only gives new links, and names the clips that are gone", () => {
@@ -184,5 +191,33 @@ describe("the welcome's words", () => {
 		expect(welcomeText("first", count)).toBe(first);
 		expect(welcomeText("new", count)).toBe(fresh);
 		expect(welcomeText("continue", count)).toBe(left);
+	});
+});
+
+describe("saved clips in the welcome", () => {
+	it.each([
+		[1, "Masz 1 zapisany klip"],
+		[2, "Masz 2 zapisane klipy"],
+		[6, "Masz 6 zapisanych klipów"],
+		[12, "Masz 12 zapisanych klipów"],
+		[22, "Masz 22 zapisane klipy"],
+		[25, "Masz 25 zapisanych klipów"],
+	])("names %i saved clips when the footballer continues", (saved, text) => {
+		expect(welcomeText("continue", 3, saved)).toBe(text);
+	});
+
+	it("leaves new clips first", () => {
+		expect(welcomeText("new", 3, 6)).toBe("Masz 3 nowe klipy");
+		expect(welcomeText("first", 3, 6)).toBe("Masz 3 klipy do obejrzenia");
+		expect(welcomeText("continue", 3, 0)).toBe("Zostały 3 klipy do obejrzenia");
+	});
+});
+
+describe("starting from the beginning", () => {
+	it("takes the list in as seen, so only later clips are new", () => {
+		const memory = seenMemory(["a", "b", "c"], "a");
+
+		expect(startAt(memory, ["a", "b", "c"]).kind).toBe("continue");
+		expect(startAt(memory, ["d", "a", "b", "c"])).toEqual({ index: 0, kind: "new", count: 1 });
 	});
 });

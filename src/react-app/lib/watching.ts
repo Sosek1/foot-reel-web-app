@@ -1,7 +1,15 @@
 // The rules of watching one's clips, apart from the screen: no React, DOM, storage or clock.
 // A place in the list is an index into the pool; the place after the last clip is the end screen.
 
-export type WatchableClip = { id: string; url: string };
+export type WatchableClip = {
+	id: string;
+	url: string;
+	picture: string;
+	/** Saved, as far as the server knew when it was asked. */
+	marked: boolean;
+	/** In an order that was sent. */
+	inReel: boolean;
+};
 
 /** Kept on the phone. */
 export type Memory = {
@@ -53,6 +61,9 @@ export function startAt(memory: Memory | null, ids: string[]): Start {
 	return end;
 }
 
+/** What is remembered once a list is taken as seen: "Oglądaj" and "Obejrzyj od początku". */
+export const seenMemory = (ids: string[], at: string | null): Memory => ({ ids, at });
+
 export const writeMemory = (memory: Memory) => JSON.stringify(memory);
 
 /** Accepts any text, and gives nothing for a bad one. */
@@ -85,9 +96,12 @@ export function returnStart(memory: Memory | null, shown: string[], fetched: str
  * clips. A clip that is gone keeps its old link and is named.
  */
 export function relink(watched: WatchableClip[], fetched: WatchableClip[]) {
-	const links = new Map(fetched.map(({ id, url }) => [id, url]));
+	const links = new Map(fetched.map((clip) => [clip.id, clip]));
 	return {
-		clips: watched.map(({ id, url }) => ({ id, url: links.get(id) ?? url })),
+		clips: watched.map((clip) => {
+			const fresh = links.get(clip.id);
+			return fresh ? { ...clip, url: fresh.url, picture: fresh.picture } : clip;
+		}),
 		gone: watched.filter(({ id }) => !links.has(id)).map(({ id }) => id),
 	};
 }
@@ -108,7 +122,14 @@ function form(count: number, one: string, few: string, many: string) {
 	return unit >= 2 && unit <= 4 && (pair < 12 || pair > 14) ? few : many;
 }
 
-export function welcomeText(kind: Exclude<StartKind, "end">, count: number) {
+export function savedText(count: number) {
+	return `${count} ${form(count, "zapisany klip", "zapisane klipy", "zapisanych klipów")}`;
+}
+
+/** `saved` counts the saved clips that are not in a reel yet. */
+export function welcomeText(kind: Exclude<StartKind, "end">, count: number, saved = 0) {
+	// New clips still come first.
+	if (kind === "continue" && saved > 0) return `Masz ${savedText(saved)}`;
 	const clips = form(count, "klip", "klipy", "klipów");
 	if (kind === "first") return `Masz ${count} ${clips} do obejrzenia`;
 	if (kind === "new") return `Masz ${count} ${form(count, "nowy", "nowe", "nowych")} ${clips}`;

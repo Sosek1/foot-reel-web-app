@@ -2,8 +2,9 @@
 // always uses element `i % 3`, and no element is ever moved, so a phone keeps its permission for
 // sound. Never log a link: anyone who has one can watch the clip.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LoaderCircle, Play, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, LoaderCircle, Play, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { Trouble } from "@/lib/marks";
 import {
 	afterFailure,
 	elementClips,
@@ -19,7 +20,7 @@ const REFUSED_SOUND_MS = 1000;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const hiddenButton =
-	"sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-4 focus-visible:z-10 focus-visible:rounded-lg focus-visible:bg-secondary focus-visible:px-4 focus-visible:py-3 focus-visible:text-sm";
+	"sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-4 focus-visible:z-30 focus-visible:rounded-lg focus-visible:bg-secondary focus-visible:px-4 focus-visible:py-3 focus-visible:text-sm";
 
 export function Player({
 	clips,
@@ -33,6 +34,10 @@ export function Player({
 	onBegin,
 	onRestart,
 	refresh,
+	saved,
+	inReel,
+	trouble,
+	onSave,
 }: {
 	clips: WatchableClip[];
 	/** `clips.length` is the end screen. */
@@ -46,6 +51,11 @@ export function Player({
 	onBegin: () => void;
 	onRestart: () => void;
 	refresh: () => Promise<WatchableClip[] | null>;
+	saved: ReadonlySet<string>;
+	inReel: ReadonlySet<string>;
+	/** Why a tap on the bookmark is not saved yet. */
+	trouble: Trouble;
+	onSave: (clipId: string, saved: boolean) => void;
 }) {
 	const count = clips.length;
 	const clip = clips[current];
@@ -296,7 +306,7 @@ export function Player({
 	}
 
 	return (
-		<div className="relative h-full bg-black text-white">
+		<div className="relative isolate h-full bg-black text-white">
 			<div
 				ref={scroller}
 				tabIndex={-1}
@@ -305,6 +315,55 @@ export function Player({
 				onClick={toggle}
 				className="relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]"
 			>
+				{/* Inside the scrolled area, so that a swipe which starts on a button moves the clips
+				    too; sticky, so that it does not move with them. */}
+				{current < count && (
+					<div className="sticky top-0 z-10 h-0">
+						<div
+							aria-hidden
+							className="pointer-events-none absolute inset-x-0 top-0 h-dvh bg-[linear-gradient(to_bottom,rgba(0,0,0,.55),rgba(0,0,0,.32)_64px,transparent_150px),linear-gradient(to_top,rgba(0,0,0,.6),rgba(0,0,0,.4)_130px,transparent_280px)]"
+						/>
+						{!welcome && (
+							<div
+								className="absolute top-[calc(100dvh-var(--above-menu))] right-2 flex -translate-y-full flex-col items-center gap-1"
+								onClick={(event) => event.stopPropagation()}
+							>
+								{id !== null && problem !== "gone" && (
+									<button
+										type="button"
+										aria-label="Zapisz klip"
+										aria-pressed={saved.has(id)}
+										onClick={() => onSave(id, !saved.has(id))}
+										className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
+									>
+										<Bookmark
+											aria-hidden
+											className={`size-7 ${saved.has(id) ? "fill-saved text-saved" : ""}`}
+										/>
+									</button>
+								)}
+								<button
+									type="button"
+									aria-label="Dźwięk"
+									aria-pressed={sound}
+									onClick={toggleSound}
+									className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
+								>
+									{sound ? (
+										<Volume2 aria-hidden className="size-7" />
+									) : (
+										<VolumeX aria-hidden className="size-7" />
+									)}
+								</button>
+								{id !== null && problem !== "gone" && inReel.has(id) && (
+									<span className="absolute top-full right-0 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
+										W rolce
+									</span>
+								)}
+							</div>
+						)}
+					</div>
+				)}
 				{clips.map((item, index) => (
 					<div
 						key={item.id}
@@ -371,15 +430,19 @@ export function Player({
 				))}
 			</div>
 
-			{current < count && (
-				<div
-					aria-hidden
-					className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,.55),rgba(0,0,0,.32)_64px,transparent_150px),linear-gradient(to_top,rgba(0,0,0,.6),rgba(0,0,0,.4)_130px,transparent_280px)]"
-				/>
+			{!welcome && trouble && (
+				<p
+					role="status"
+					className="pointer-events-none absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] z-20 mx-auto w-fit rounded-full bg-black/70 px-3 py-1.5 text-center text-sm"
+				>
+					{trouble === "offline"
+						? "Zapiszemy, gdy wróci internet"
+						: "Jeszcze nie zapisano. Spróbujemy ponownie."}
+				</p>
 			)}
 
 			{!welcome && clip && paused && !problem && (
-				<div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+				<div aria-hidden className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
 					<Play data-testid="play-sign" className="size-16 fill-current text-white/75" />
 				</div>
 			)}
@@ -387,7 +450,7 @@ export function Player({
 			{!welcome && clip && problem && (
 				<div
 					role="alert"
-					className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-12 text-center"
+					className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 px-12 text-center"
 				>
 					{problem === "gone" ? (
 						<span className="text-base font-medium">Tego klipu już nie ma.</span>
@@ -417,21 +480,6 @@ export function Player({
 
 			{!welcome && (
 				<>
-					{current < count && (
-						<button
-							type="button"
-							aria-label="Dźwięk"
-							aria-pressed={sound}
-							onClick={toggleSound}
-							className="absolute right-2 bottom-(--above-menu) flex size-12 items-center justify-center rounded-full drop-shadow-md"
-						>
-							{sound ? (
-								<Volume2 aria-hidden className="size-7" />
-							) : (
-								<VolumeX aria-hidden className="size-7" />
-							)}
-						</button>
-					)}
 					{current > 0 && (
 						<button type="button" className={`${hiddenButton} top-4`} onClick={() => go(current - 1)}>
 							Poprzedni klip
@@ -450,7 +498,13 @@ export function Player({
 				</>
 			)}
 
-			{welcome && <Welcome start={welcome} onBegin={begin} />}
+			{welcome && (
+				<Welcome
+					start={welcome}
+					saved={[...saved].filter((clipId) => !inReel.has(clipId)).length}
+					onBegin={begin}
+				/>
+			)}
 		</div>
 	);
 }

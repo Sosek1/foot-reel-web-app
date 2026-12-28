@@ -8,7 +8,13 @@ export type ApiResult<T> =
 /** Longer than the Worker's own limits add up to, so only a dead connection gets here. */
 const TIME_LIMIT_MS = 60_000;
 
-export async function api<T>(path: string, body?: unknown, method = "GET"): Promise<ApiResult<T>> {
+export async function api<T>(
+	path: string,
+	body?: unknown,
+	method = "GET",
+	/** `keepalive` lets a small request finish after the page is closed. */
+	options: { keepalive?: boolean } = {},
+): Promise<ApiResult<T>> {
 	let response: Response;
 	try {
 		response = await fetch(path, {
@@ -16,6 +22,7 @@ export async function api<T>(path: string, body?: unknown, method = "GET"): Prom
 			headers: method === "GET" ? undefined : { "content-type": "application/json" },
 			body: body === undefined ? undefined : JSON.stringify(body),
 			signal: AbortSignal.timeout(TIME_LIMIT_MS),
+			...options,
 		});
 	} catch {
 		return { ok: false, status: 0, error: "network" };

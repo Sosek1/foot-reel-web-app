@@ -5,13 +5,22 @@ import { welcomeText, type Start } from "@/lib/watching";
 const SWIPE_PX = 30;
 
 /** Lies over the first clip to be watched. A swipe up does exactly what the button does. */
-export function Welcome({ start, onBegin }: { start: Start; onBegin: () => void }) {
+export function Welcome({
+	start,
+	saved,
+	onBegin,
+}: {
+	start: Start;
+	/** Saved clips that are not in a reel yet. */
+	saved: number;
+	onBegin: () => void;
+}) {
 	const from = useRef<number | null>(null);
 	if (start.kind === "end") return null;
 
 	return (
 		<div
-			className="absolute inset-0 flex touch-none flex-col justify-end gap-5 bg-linear-to-t from-black/88 via-black/72 via-45% to-black/35 px-5 pt-6 pb-(--above-menu)"
+			className="absolute inset-0 z-30 flex touch-none flex-col justify-end gap-5 bg-linear-to-t from-black/88 via-black/72 via-45% to-black/35 px-5 pt-6 pb-(--above-menu)"
 			onTouchStart={(event) => {
 				from.current = event.changedTouches[0]?.clientY ?? null;
 			}}
@@ -27,9 +36,11 @@ export function Welcome({ start, onBegin }: { start: Start; onBegin: () => void 
 		>
 			<div className="flex flex-col gap-2">
 				<h1 className="text-3xl font-semibold tracking-tight text-balance">
-					{welcomeText(start.kind, start.count)}
+					{welcomeText(start.kind, start.count, saved)}
 				</h1>
-				<p className="text-base text-pretty text-white/80">Kolejne klipy przesuwasz palcem w górę.</p>
+				<p className="text-base text-pretty text-white/80">
+					Zapisz te, z których chcesz mieć rolkę. Kolejne klipy przesuwasz palcem w górę.
+				</p>
 			</div>
 			<Button className="h-12 w-full" onClick={onBegin}>
 				{start.kind === "continue" ? "Oglądaj dalej" : "Oglądaj"}

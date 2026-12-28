@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import type { Marks, Trouble } from "@/lib/marks";
 import {
 	linksAreOld,
 	readMemory,
 	relink,
 	returnFetches,
 	returnStart,
+	seenMemory,
 	startAt,
 	writeMemory,
 	type Memory,
@@ -54,6 +56,11 @@ export function Watch({
 	covered,
 	onWelcome,
 	onRefused,
+	marks,
+	saved,
+	inReel,
+	trouble,
+	onList,
 }: {
 	userId: string;
 	/** Another tab lies over the clips. */
@@ -61,6 +68,12 @@ export function Watch({
 	/** New clips came while the page was away: show the clips again. */
 	onWelcome: () => void;
 	onRefused: (status: 401 | 403) => void;
+	marks: Marks;
+	saved: ReadonlySet<string>;
+	inReel: ReadonlySet<string>;
+	trouble: Trouble;
+	/** Every list the server gives, for the rest of the footballer's screens. */
+	onList: (clips: WatchableClip[]) => void;
 }) {
 	const key = `foot-reel-place:${userId}`;
 	const [pool, setPool] = useState<Pool>({ kind: "loading" });
@@ -81,14 +94,21 @@ export function Watch({
 	/** The list as the server has it now, or null when it could not be had. */
 	const fetchList = useCallback(async () => {
 		const asked = Date.now();
+		const ticket = marks.ticket();
 		const result = await api<{ clips: WatchableClip[] }>("/api/clips");
 		if (result.ok) {
 			fetchedAt.current = Math.max(fetchedAt.current, asked);
-			return result.data.clips;
+			const { clips } = result.data;
+			marks.list(
+				clips.filter((clip) => clip.marked).map((clip) => clip.id),
+				ticket,
+			);
+			onList(clips);
+			return clips;
 		}
 		if (result.status === 401 || result.status === 403) onRefused(result.status);
 		return null;
-	}, [onRefused]);
+	}, [marks, onList, onRefused]);
 
 	const takeIn = useCallback((clips: WatchableClip[], current: number, welcome: Start | null) => {
 		// An empty pool leaves nothing to interrupt, so it does not make other answers late.
@@ -186,11 +206,15 @@ export function Watch({
 		storeMemory(key, memory.current);
 	}, [key, pool]);
 
+	function remember(clips: WatchableClip[], at: string | null) {
+		memory.current = seenMemory(idsOf(clips), at);
+		storeMemory(key, memory.current);
+	}
+
 	/** "Oglądaj": the pool on screen counts as seen from now on. */
 	function begin() {
 		if (pool.kind !== "ready") return;
-		memory.current = { ids: idsOf(pool.clips), at: pool.clips[pool.current]?.id ?? null };
-		storeMemory(key, memory.current);
+		remember(pool.clips, pool.clips[pool.current]?.id ?? null);
 		setPool({ ...pool, welcome: null });
 	}
 
@@ -203,7 +227,9 @@ export function Watch({
 		if (shown.kind !== "ready") return;
 		// They may have swiped back to the clips, or been shown new ones, while the list was coming.
 		if (asked === jumps.current && shown.current === shown.clips.length) {
-			takeIn(fetched ?? shown.clips, 0, null);
+			const clips = fetched ?? shown.clips;
+			remember(clips, clips[0]?.id ?? null);
+			takeIn(clips, 0, null);
 		} else if (fetched) relinked(fetched);
 	}
 
@@ -265,6 +291,10 @@ export function Watch({
 			onBegin={begin}
 			onRestart={() => void restart()}
 			refresh={refresh}
+			saved={saved}
+			inReel={inReel}
+			trouble={trouble}
+			onSave={marks.tap}
 		/>
 	);
 }
