@@ -631,15 +631,15 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 
 #### Automated
 
-- [ ] 4.1 Tests cover every row of the API contract for the three routes: `npm test`
-- [ ] 4.2 Tests confirm that each of the three routes answers 401 without a cookie and 403 for a footballer, with no admin call made to Supabase
-- [ ] 4.3 Tests confirm that setting a password for an administrator's id answers 404 and changes nothing
-- [ ] 4.4 Tests confirm that a `role` sent in the body does not create an administrator
-- [ ] 4.5 Tests confirm the password format and that a password appears only in the response that creates it
-- [ ] 4.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
-- [ ] 4.7 The deploy run succeeds and its smoke test confirms the new live check
-- [ ] 4.8 Tests confirm that each account operation Supabase does not answer gives 503 within 11 seconds
-- [ ] 4.9 The smoke test, logged in as the test footballer, gets 403 from `GET /api/admin/footballers`
+- [x] 4.1 Tests cover every row of the API contract for the three routes: `npm test` — c288b6a
+- [x] 4.2 Tests confirm that each of the three routes answers 401 without a cookie and 403 for a footballer, with no admin call made to Supabase — c288b6a
+- [x] 4.3 Tests confirm that setting a password for an administrator's id answers 404 and changes nothing — c288b6a
+- [x] 4.4 Tests confirm that a `role` sent in the body does not create an administrator — c288b6a
+- [x] 4.5 Tests confirm the password format and that a password appears only in the response that creates it — c288b6a
+- [x] 4.6 Types, build, dry run and lint pass: `npm run check && npm run lint` — c288b6a
+- [x] 4.7 The deploy run succeeds and its smoke test confirms the new live check — c288b6a
+- [x] 4.8 Tests confirm that each account operation Supabase does not answer gives 503 within 11 seconds — c288b6a
+- [x] 4.9 The smoke test, logged in as the test footballer, gets 403 from `GET /api/admin/footballers` — c288b6a
 
 ### Phase 5: Footballers Screen
 
