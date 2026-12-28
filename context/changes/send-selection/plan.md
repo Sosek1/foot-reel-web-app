@@ -381,7 +381,7 @@ From saved clips to a sent order: the bar, picking, preview, notes, sending.
 **Intent**: Back closes the top screen instead of leaving the app in the middle of an order.
 
 **Contract**: Each opened screen (picking, the preview, notes; in Phase 5 a sent reel) adds one entry to the browser's history, without changing the address. Back closes the top one, and the screens' own back and close buttons go the same way.
-Tabs add none. While an order is being sent, Back leaves the screen as it is. The sent screen takes the place of picking and notes, so Back from it leads to watching, never to a sent draft. After a reload the app opens as usual, and entries left from before open nothing.
+Tabs add none. While an order is being sent, Back leaves the screen as it is. The sent screen takes the place of picking and notes, so Back from it leads to watching, or to "Rolki" when the reel was started there (impl review F10), never to a sent draft. After a reload the app opens as usual, and entries left from before open nothing.
 
 #### 4. Picking and preview
 
@@ -501,7 +501,7 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 ## Performance Considerations
 
 - A picture is about 12 KB, so a grid of forty is about 0.5 MB. Pictures outside the screen load lazily.
-- `GET /api/clips` signs two links per clip and reads two tables in parallel. Signing is local; no request to R2 is added.
+- `GET /api/clips` signs two links per clip and reads three tables in parallel. Signing is local; no request to R2 is added.
 - The start of the next clip (under one second on LTE) must not get worse; Phase 3 measures it again.
 
 ## Migration Notes
