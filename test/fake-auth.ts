@@ -13,8 +13,11 @@ export type FakeUser = {
 
 export type FaultTarget = "login" | "refresh" | "logout" | "user" | "jwks" | "admin";
 
-/** A number is the status to answer with. "hang" never answers. */
-export type Fault = number | "network" | "hang";
+/**
+ * A number is the status to answer with. "hang" never answers. "bad_key" is the refusal of the
+ * secret key by the gateway in front of Auth, which carries no error code.
+ */
+export type Fault = number | "network" | "hang" | "bad_key";
 
 export type RecordedRequest = { method: string; path: string; headers: Headers };
 
@@ -238,6 +241,12 @@ export function createFakeAuth() {
 		const fault = faults.get(target);
 		if (fault === "network") throw new TypeError("fetch failed");
 		if (fault === "hang") return new Promise<Response>(() => {});
+		if (fault === "bad_key") {
+			return new Response(JSON.stringify({ message: "Invalid API key" }), {
+				status: 401,
+				headers: { "content-type": "application/json" },
+			});
+		}
 		if (fault !== undefined) {
 			return failure(fault, fault === 429 ? "over_request_rate_limit" : "unexpected_failure");
 		}

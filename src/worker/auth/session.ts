@@ -1,8 +1,8 @@
 // The one place that talks to Supabase about the caller's session and decides what happens to
 // the cookie.
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
-import { isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
 import type { Context } from "hono";
+import { isUnavailable, logUnavailable } from "./errors.ts";
 import { TIMED_OUT, withTimeout } from "./timeout.ts";
 import { toUser, type User } from "./user.ts";
 
@@ -80,16 +80,19 @@ export function expireSession<E extends { Bindings: Env }>(c: AppContext<E>) {
 	}
 }
 
-/** A limit or an outage says nothing about the session, so it must not log anyone out. */
-const isUnavailable = (error: AuthError) =>
-	error.status === 429 || isAuthRetryableFetchError(error);
-
 export async function checkSession<E extends { Bindings: Env }>(c: AppContext<E>): Promise<SessionCheck> {
 	const { client, commit } = connect(c);
 	const result = await withTimeout(client.auth.getClaims(), TIME_LIMIT_MS);
 
-	if (result === TIMED_OUT) return "auth_unavailable";
-	if (result.error && isUnavailable(result.error)) return "auth_unavailable";
+	if (result === TIMED_OUT) {
+		logUnavailable("session");
+		return "auth_unavailable";
+	}
+	// It says nothing about the session, so it must not log anyone out.
+	if (result.error && isUnavailable(result.error)) {
+		logUnavailable("session", result.error);
+		return "auth_unavailable";
+	}
 	if (result.error || !result.data) {
 		// The library keeps a cookie it cannot use, for example a malformed one.
 		if (requestCookies(c).some(({ name }) => isSessionCookie(name))) expireSession(c);
@@ -106,11 +109,17 @@ export async function logIn<E extends { Bindings: Env }>(c: AppContext<E>, email
 		TIME_LIMIT_MS,
 	);
 
-	if (result === TIMED_OUT) return "auth_unavailable";
+	if (result === TIMED_OUT) {
+		logUnavailable("login");
+		return "auth_unavailable";
+	}
 	const { data, error } = result;
 	if (error) {
 		if (error.status === 429) return "too_many_attempts";
-		if (isAuthRetryableFetchError(error) || (error.status ?? 500) >= 500) return "auth_unavailable";
+		if (isUnavailable(error) || (error.status ?? 500) >= 500) {
+			logUnavailable("login", error);
+			return "auth_unavailable";
+		}
 		return "invalid_credentials";
 	}
 	const user = toUser({ ...data.user, sub: data.user.id });

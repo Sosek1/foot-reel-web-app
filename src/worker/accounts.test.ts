@@ -219,7 +219,7 @@ describe("when Supabase cannot help", () => {
 			["POST", `/${footballer.id}/password`, undefined],
 		] as const;
 
-	it.each([429, 502, "network"] as const)("every operation answers 503 on %s", async (fault) => {
+	it.each([429, 502, "network", "bad_key"] as const)("every operation answers 503 on %s", async (fault) => {
 		const cookie = await asAdmin();
 		fake.faults.set("admin", fault);
 

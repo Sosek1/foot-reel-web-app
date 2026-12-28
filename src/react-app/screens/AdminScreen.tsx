@@ -117,7 +117,6 @@ export function AdminScreen({
 					onClose={() => setOpen(null)}
 					onCreated={({ footballer, password }) => {
 						setOpen({ kind: "password", credentials: { email: footballer.email, password } });
-						load();
 					}}
 					onUnclear={() => {
 						setOpen(null);
@@ -138,7 +137,14 @@ export function AdminScreen({
 				/>
 			)}
 			{open?.kind === "password" && (
-				<PasswordDialog credentials={open.credentials} onClose={() => setOpen(null)} />
+				<PasswordDialog
+					credentials={open.credentials}
+					// Not earlier: a refused reload would leave this screen and lose the password.
+					onClose={() => {
+						setOpen(null);
+						load();
+					}}
+				/>
 			)}
 		</Layout>
 	);

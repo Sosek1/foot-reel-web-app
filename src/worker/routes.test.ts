@@ -157,7 +157,7 @@ describe("POST /api/login", () => {
 		expect(await response.json()).toEqual({ error: "too_many_attempts" });
 	});
 
-	it.each([503, "network", "hang"] as const)(
+	it.each([503, "network", "hang", "bad_key"] as const)(
 		"answers 503 within 6 seconds and sets no cookie when Supabase answers %s",
 		SLOW,
 		async (fault) => {
@@ -218,6 +218,7 @@ describe("GET /api/me", () => {
 		["a 5xx", 502],
 		["a network failure", "network"],
 		["no answer", "hang"],
+		["a refused secret key", "bad_key"],
 	] as const)(
 		"answers 503 and leaves the cookie alone when the refresh gets %s",
 		SLOW,
@@ -234,6 +235,18 @@ describe("GET /api/me", () => {
 			expect(Date.now() - started).toBeLessThan(6000);
 		},
 	);
+
+	it("logs why Supabase was unavailable, without the token or the address", async () => {
+		const cookie = await expired();
+		fake.faults.set("refresh", "bad_key");
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+		await me(cookie);
+
+		expect(log).toHaveBeenCalledWith("Supabase Auth failed: session", "AuthApiError", 401, undefined);
+		expect(JSON.stringify(log.mock.calls)).not.toMatch(/eyJ|footballer@example\.com/);
+		log.mockRestore();
+	});
 
 	it("answers 401 and clears the cookie when the refresh is refused", async () => {
 		const cookie = await expired();

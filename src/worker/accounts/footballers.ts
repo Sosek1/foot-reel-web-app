@@ -1,5 +1,6 @@
 // The rules for footballers' accounts, on top of Supabase's admin functions.
-import { createClient, isAuthRetryableFetchError, type AuthError, type User } from "@supabase/supabase-js";
+import { createClient, type AuthError, type User } from "@supabase/supabase-js";
+import { logUnavailable } from "../auth/errors.ts";
 import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
 import { generatePassword } from "./password.ts";
 
@@ -17,18 +18,20 @@ const adminApi = (env: Env) =>
 	}).auth.admin;
 
 function errorOf(error: AuthError): AccountError {
-	if (error.status === 429 || isAuthRetryableFetchError(error)) return "auth_unavailable";
 	if (error.code === "email_exists") return "email_taken";
 	if (error.code === "user_not_found") return "not_found";
 	if (error.code === "validation_failed" || error.code === "email_address_invalid") {
 		return "invalid_input";
 	}
+	logUnavailable("accounts", error);
 	return "auth_unavailable";
 }
 
 async function limited<T>(work: Promise<T>): Promise<T | "auth_unavailable"> {
 	const result = await withTimeout(work, TIME_LIMIT_MS);
-	return result === TIMED_OUT ? "auth_unavailable" : result;
+	if (result !== TIMED_OUT) return result;
+	logUnavailable("accounts");
+	return "auth_unavailable";
 }
 
 const toFootballer = (user: User): Footballer => {
