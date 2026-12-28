@@ -49,7 +49,7 @@ write what the reel should be like and send. "Rolki" shows what is saved and wha
 - No pictures in the administrator's list. No staging, no change of the Supabase plan.
 - No closing of the narrow gap in which an order arrives while an administrator is deleting one of its clips. The order then shows a plain tile.
 - No draft shared between phones: saved clips are shared, the picks and notes of an unsent order are not.
-- No router and no browser test suite.
+- No router: only the phone's Back is handled (Phase 4). No browser test suite.
 
 ## Implementation Approach
 
@@ -80,7 +80,7 @@ Changed for the administrator: `POST …/clips/uploads` answers 201 `{id, url, p
 
 **Rules of an order**
 
-- At least one clip, no repeats, every ID a UUID (lower-cased). Notes are text of at most 1000 characters after trimming, and may be empty.
+- At least one clip, no repeats, every ID a UUID (lower-cased). Notes are text of at most 1000 characters after trimming, counted as `string.length` on the phone and on the server, and may be empty.
 - Every clip must be in the footballer's pool. If one is not, nothing is stored and the answer is `clips_gone`.
 - The first content that reached the server under an ID is the order. A repeat answers with the stored one, whatever the repeat carries.
 - After an order is stored, its clips stop being saved; others stay. A clip can be saved and sent again.
@@ -91,7 +91,9 @@ Changed for the administrator: `POST …/clips/uploads` answers 201 `{id, url, p
 - **State sequencing, order**: look for the order by ID first. If it is this footballer's, clean up the marks and return it; if someone else's, `id_taken`. Otherwise check the pool, insert, and on `23505` read again.
   Then remove marks of its clips with `created_at` not later than the order's own, so that a late repeat does not remove a newer save. A failed clean-up is logged and does not fail the answer: the order stands.
 - **State sequencing, deleting a clip**: ask whether it is in an order before the file is touched. If that cannot be answered, delete nothing.
-- **State sequencing, one request at a time**: marks and the order go through one queue on the phone. After a sent order, drop waiting "save" taps for its clips that were made before sending; otherwise they would be saved again.
+- **State sequencing, one request at a time**: marks and the order go through one queue on the phone. The order goes right after the request in progress, ahead of waiting taps and also when the queue is stopped;
+  it is tried once and then leaves the queue. Only taps are repeated by themselves. After a sent order, drop waiting "save" taps for its clips that were made before sending; otherwise they would be saved again.
+- **State sequencing, a late list after an order**: on success the phone un-saves the order's clips at once, and a `GET /api/clips` asked for before that does not bring them back.
 - **State sequencing, an attempted draft**: a draft whose sending got no clear answer may already be an order. Ask `GET /api/orders` before removing any of its clips because they are no longer saved.
 - **Debug & observability**: never log notes, file names, keys or links. Notes are the footballer's own words.
 
@@ -115,12 +117,13 @@ for a file already in the pool `pictureUrl` belongs to the existing clip. `GET /
 
 #### 2. Upload queue
 
-**File**: `src/react-app/lib/upload.ts`, `src/react-app/lib/upload-steps.ts`
+**File**: `src/react-app/lib/upload.ts`, `src/react-app/lib/upload-steps.ts`, `src/react-app/screens/admin/ClipUpload.tsx`
 
 **Intent**: Send a picture with each clip without ever endangering the upload.
 
 **Contract**: A new step makes and sends the picture, between the file's arrival and its confirmation. For a duplicate it runs too, and the file is still shown as skipped. It is given 15 seconds in all; a failure, a stop or a timeout changes
 no file's result. Making it: a muted `<video>` with the local file, a frame at half of the length, drawn with its proportions kept and the longer side at most 640 px, JPEG quality about 0.7. Object URLs are released.
+The upload's summary adds "bez miniatury: 3" when added or skipped files got no picture, and nothing when all did.
 
 #### 3. Documentation
 
@@ -136,7 +139,7 @@ no file's result. Making it: a muted `<video>` with the local file, a frame at h
 
 - Tests confirm that a link for a picture is a signed PUT for `image/jpeg` at the clip's own key, and that a repeated file gets 200 `duplicate` with the link of the clip already in the pool: `npm test`
 - Tests confirm that the picture is deleted with the clip, with a rejected file and with a real duplicate, and that the row stays when deleting the picture fails
-- Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", and that a skipped file stays "skipped"
+- Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", that a skipped file stays "skipped", and that files without a picture are counted
 - Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link
 - With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again
 - Types, build, dry run and lint pass: `npm run check && npm run lint`
@@ -256,7 +259,7 @@ README: tables, the second SQL file, orders. `CLAUDE.md`: staging is to be set u
 
 - The SQL returned `rls` true, `open_grants` 0 and `orders_grants` `INSERT, SELECT`
 
-**Implementation Note**: The manual row comes before the push. If the user has not answered yet, finish and commit the phase locally, ask once more, and wait.
+**Implementation Note**: The manual row comes before the push. If the user has not answered yet, finish and commit the phase, push it to the thread's own branch, which deploys nothing, ask once more, and wait. Push to `main` after the confirmation.
 
 ---
 
@@ -300,7 +303,8 @@ The bookmark on each clip, saved at once and never lost.
 **Intent**: The bookmark in the right-hand column, and a swipe that works also when it starts on a button.
 
 **Contract**: The column (bookmark, then sound) lies inside the scrolled area with `position: sticky`, does not move with the clips, and its taps do not reach the pause. The bookmark has `aria-label="Zapisz klip"` and `aria-pressed`, 48x48 px, filled when on.
-It is hidden on the welcome, the end screen and a clip that is gone. While something is not saved yet, a small `role="status"` text at the top says "Zapiszemy, gdy wróci internet".
+It is hidden on the welcome, the end screen and a clip that is gone. While something is not saved yet, a small `role="status"` text at the top says "Zapiszemy, gdy wróci internet", or "Jeszcze nie zapisano. Spróbujemy ponownie." when the server failed;
+in Phase 4 it lies below the bar. The column lies above the dark gradient, and the player is its own layer (`isolate`), so nothing of it shows over the other tabs.
 
 #### 4. Welcome, end and restart
 
@@ -322,7 +326,7 @@ It is hidden on the welcome, the end screen and a clip that is gone. While somet
 - In the same run, a swipe started on the bookmark and on the sound button moves by one clip and presses nothing, a tap on them does not pause, and sound still carries over to the next clip
 - In the same run, a 401 while saving leads to login, and after logging in the tap is saved
 - Checks 3.2, 3.3, 3.4, 3.6 and 3.7 of `swipe-browsing` still pass in a scripted run
-- Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered control
+- Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered or dimmed control
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - The deploy run for the push succeeds
 
@@ -352,9 +356,10 @@ From saved clips to a sent order: the bar, picking, preview, notes, sending.
 
 - One draft per account on the phone: `{id, clipIds, notes, attempted}`, stored on every change. Picks start empty. `clipIds` keep the order of the pool.
 - A clip that stops being saved or leaves the pool leaves the draft, except as stated for an attempted draft in Critical Implementation Details.
-- Sending stores `attempted` first, then uses the shared one-at-a-time queue. An unclear answer keeps the draft and its ID; nothing is sent again by itself.
+- Sending stores `attempted` first, then uses the shared one-at-a-time queue, ahead of waiting taps. An unclear answer keeps the draft and its ID; nothing is sent again by itself.
 - Success drops the draft; the next one gets a new ID. If the stored order differs from the draft, because it was changed after an attempt that had in fact arrived, the stored order is shown as sent and the extra picks and changed notes stay as a new draft.
 - `clips_gone`: fetch the list again, drop the missing clips, keep the rest and the notes. `id_taken`: take a new ID and let the footballer send again.
+- 401 and 403 keep the draft and go to `onRefused`; after the next login it waits as an attempted one. 400 keeps it too, with "Nie udało się wysłać.".
 - An attempted draft whose ID is in `GET /api/orders` counts as sent.
 
 #### 2. Entry points
@@ -363,20 +368,29 @@ From saved clips to a sent order: the bar, picking, preview, notes, sending.
 
 **Intent**: Lead to the new reel from where the footballer is.
 
-**Contract**: While something is saved: a bar at the top of the player with up to three pictures, "Zapisane: 4" and "Zrób rolkę"; "Zrób rolkę" as the second button of the welcome; and on the end screen the title "Czas na rolkę", up to four pictures and
+**Contract**: While something is saved: a bar at the top of the player, inside the scrolled area like the column of buttons, with up to three pictures, "Zapisane: 4" and "Zrób rolkę"; "Zrób rolkę" as the second button of the welcome; and on the end screen the title "Czas na rolkę", up to four pictures and
 "Zrób rolkę" above "Obejrzyj od początku". With nothing saved, the end screen says that nothing is saved and to watch again. The menu is hidden in the new reel, and the player stays mounted and paused under it.
 
-#### 3. Picking and preview
+#### 3. The phone's Back
+
+**File**: `src/react-app/lib/back.ts` (new), `src/react-app/screens/FootballerScreen.tsx`
+
+**Intent**: Back closes the top screen instead of leaving the app in the middle of an order.
+
+**Contract**: Each opened screen (picking, the preview, notes; in Phase 5 a sent reel) adds one entry to the browser's history, without changing the address. Back closes the top one, and the screens' own back and close buttons go the same way.
+Tabs add none. While an order is being sent, Back leaves the screen as it is. The sent screen takes the place of picking and notes, so Back from it leads to watching, never to a sent draft. After a reload the app opens as usual, and entries left from before open nothing.
+
+#### 4. Picking and preview
 
 **File**: `src/react-app/screens/footballer/NewReel.tsx`, `ClipTile.tsx`, `ClipPreview.tsx` (new)
 
 **Intent**: Screens "Nowa rolka" and "Podgląd zapisanego klipu".
 
 **Contract**: Three tiles in a row; a tap picks or un-picks (`aria-pressed`), a separate small button opens the preview. "Wszystkie" / "Odznacz" at the top, and "Kontynuuj" once something is picked, otherwise "Wybierz klipy, które chcesz wysłać do montażu".
-A tile without a picture is plain with "Klip 3", its place in the pool. Links older than 50 minutes are fetched again when the screen opens. The preview is a full-screen dialog with one `<video>`, tap to pause, a close button and the bookmark; un-saving there also un-picks.
+A tile without a picture is plain with "Klip 3", its place in the pool. Links older than 50 minutes are fetched again when the screen opens. The preview is a full-screen dialog with one `<video>`, tap to pause, a close button and the bookmark; un-saving there also un-picks. It plays with sound only if sound is on in the player.
 With nothing saved: "Nie masz zapisanych klipów" and "Oglądaj klipy".
 
-#### 4. Notes, sending and sent
+#### 5. Notes, sending and sent
 
 **File**: `src/react-app/screens/footballer/ReelNotes.tsx`, `ReelSent.tsx` (new), `src/react-app/components/ui/textarea.tsx` (shadcn)
 
@@ -390,20 +404,21 @@ After success: "4 klipy poszły do montażu", "Gdy rolka będzie gotowa, dostani
 
 #### Automated Verification:
 
-- Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, and saved clips that disappeared because the order had arrived: `npm test`
+- Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, saved clips that disappeared because the order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
 - Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
 - In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, and two clips stay saved
 - In the same run, an answer lost after the server stored the order, followed by "Spróbuj ponownie" and in another case by a reload, leaves exactly one order
-- In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before does not come back after the order
+- In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before does not come back after the order; a 401 while sending leads to login and keeps picks and notes
 - In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be saved and sent again
-- In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a missing picture shows the plain tile
+- In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a swipe started on the top bar moves by one clip and presses nothing; a missing picture shows the plain tile
+- In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching
 - Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - The deploy run for the push succeeds
 
 #### Manual Verification:
 
-- On an iPhone and on an Android phone, the test footballer sends an order from start to end
+- On an iPhone and on an Android phone, the test footballer sends an order from start to end, and Back closes one screen at a time
 - On both phones, the keyboard does not cover "Wyślij do montażu"
 
 ---
@@ -433,7 +448,7 @@ With nothing at all: "Nie masz jeszcze rolki" and "Oglądaj klipy". Loading and 
 **Intent**: Screen "Wysłana rolka z historii".
 
 **Contract**: Number of clips and date, the notes, the clips with a read-only preview, and "Zrób kolejną rolkę" with "Możesz użyć też tych samych klipów.", which leads to picking when something is saved and to watching otherwise.
-Links in notes (`http` and `https` only) open in a new tab with `noopener noreferrer`; everything else is plain text, never HTML. A clip no longer in the pool is a plain tile without a preview. The sent screen gains "Zobacz moje rolki".
+Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) open in a new tab with `noopener noreferrer`; everything else is plain text, never HTML. A clip no longer in the pool is a plain tile without a preview. The sent screen gains "Zobacz moje rolki".
 
 #### 3. Documentation
 
@@ -509,7 +524,7 @@ Links in notes (`http` and `https` only) open in a new tab with `noopener norefe
 
 - [ ] 1.1 Tests confirm that a link for a picture is a signed PUT for `image/jpeg` at the clip's own key, and that a repeated file gets 200 `duplicate` with the link of the clip already in the pool: `npm test`
 - [ ] 1.2 Tests confirm that the picture is deleted with the clip, with a rejected file and with a real duplicate, and that the row stays when deleting the picture fails
-- [ ] 1.3 Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", and that a skipped file stays "skipped"
+- [ ] 1.3 Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", that a skipped file stays "skipped", and that files without a picture are counted
 - [ ] 1.4 Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link
 - [ ] 1.5 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again
 - [ ] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
@@ -549,7 +564,7 @@ Links in notes (`http` and `https` only) open in a new tab with `noopener norefe
 - [ ] 3.5 In the same run, a swipe started on the bookmark and on the sound button moves by one clip and presses nothing, a tap on them does not pause, and sound still carries over to the next clip
 - [ ] 3.6 In the same run, a 401 while saving leads to login, and after logging in the tap is saved
 - [ ] 3.7 Checks 3.2, 3.3, 3.4, 3.6 and 3.7 of `swipe-browsing` still pass in a scripted run
-- [ ] 3.8 Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered control
+- [ ] 3.8 Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered or dimmed control
 - [ ] 3.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 3.10 The deploy run for the push succeeds
 
@@ -563,21 +578,22 @@ Links in notes (`http` and `https` only) open in a new tab with `noopener norefe
 
 #### Automated
 
-- [ ] 4.1 Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, and saved clips that disappeared because the order had arrived: `npm test`
+- [ ] 4.1 Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, saved clips that disappeared because the order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
 - [ ] 4.2 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
 - [ ] 4.3 In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, and two clips stay saved
 - [ ] 4.4 In the same run, an answer lost after the server stored the order, followed by "Spróbuj ponownie" and in another case by a reload, leaves exactly one order
-- [ ] 4.5 In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before does not come back after the order
+- [ ] 4.5 In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before does not come back after the order; a 401 while sending leads to login and keeps picks and notes
 - [ ] 4.6 In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be saved and sent again
-- [ ] 4.7 In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a missing picture shows the plain tile
-- [ ] 4.8 Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
-- [ ] 4.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 4.10 The deploy run for the push succeeds
+- [ ] 4.7 In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a swipe started on the top bar moves by one clip and presses nothing; a missing picture shows the plain tile
+- [ ] 4.8 In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching
+- [ ] 4.9 Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
+- [ ] 4.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [ ] 4.11 The deploy run for the push succeeds
 
 #### Manual
 
-- [ ] 4.11 On an iPhone and on an Android phone, the test footballer sends an order from start to end
-- [ ] 4.12 On both phones, the keyboard does not cover "Wyślij do montażu"
+- [ ] 4.12 On an iPhone and on an Android phone, the test footballer sends an order from start to end, and Back closes one screen at a time
+- [ ] 4.13 On both phones, the keyboard does not cover "Wyślij do montażu"
 
 ### Phase 5: "Rolki" Tab
 

@@ -31,6 +31,7 @@ A tap on the bookmark saves a clip for good, also without a connection. "Zrób r
 | Deleting an ordered clip | refused | an order would lose its clips | Plan (user) |
 | "Obejrzyj od początku" | counts as "Oglądaj" | the same clips are not announced twice | Plan (user) |
 | End of the clips | stays a screen, with the prototype's content | works today; the drawer is only a different form | Plan (user) |
+| The phone's Back | closes the top screen, no router | otherwise it leaves the app just before sending | Plan review (user) |
 | Staging, paid Supabase plan | before a real footballer, not in this change | nobody real uses the app yet | Plan (user) |
 
 ## Scope
