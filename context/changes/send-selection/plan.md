@@ -531,7 +531,7 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 - [x] 1.4 Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link — 6765785
 - [x] 1.5 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again — 6765785
 - [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint` — 6765785
-- [ ] 1.7 The deploy run for the push succeeds
+- [x] 1.7 The deploy run for the push succeeds — 6765785
 
 #### Manual
 
