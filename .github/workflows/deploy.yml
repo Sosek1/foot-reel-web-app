@@ -71,6 +71,14 @@ jobs:
               [[ "$result" == "200 text/html"* ]]
           }
 
+          # A missing script would also return the page's HTML, so require JavaScript.
+          script_loads() {
+            script=$(curl -sS --fail --max-time 10 "$url/" | grep -oE '/assets/[^"]+\.js' | head -n 1) &&
+              [ -n "$script" ] &&
+              result=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{content_type}' "$url$script") &&
+              [[ "$result" == "200 text/javascript"* ]]
+          }
+
           # Ask the way a browser does when a person opens an address directly.
           navigate_gets() {
             result=$(curl -sS --max-time 10 -H 'Sec-Fetch-Mode: navigate' -o /dev/null -w '%{http_code} %{content_type}' "$url$1") &&
@@ -79,6 +87,7 @@ jobs:
 
           retry api_is_ok
           retry page_is_html
+          retry script_loads
           retry navigate_gets /api/health "200 application/json"
           retry navigate_gets /api/nope "404"
           retry navigate_gets /some/page "200 text/html"

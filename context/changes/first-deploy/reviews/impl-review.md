@@ -86,7 +86,7 @@ Checked on the live address, after the user allowed the host:
 - **Detail**: The page check looks only at status and content type. Because unknown paths fall back to
   the app's HTML, a missing script file also returns 200 HTML, so an app that never starts passes.
 - **Fix**: Take the `/assets/*.js` path from the page and require it to return a JavaScript content type.
-- **Decision**: PENDING
+- **Decision**: FIXED — the smoke test requires the script file; a simulated missing file fails it
 
 ### F4 — A manual run on another branch can displace a waiting deploy
 
