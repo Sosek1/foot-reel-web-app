@@ -77,7 +77,7 @@ Every route also answers 401, 403 and 503 `auth_unavailable` from the guard, and
 |---|---|---|
 | `GET /` | 200 `{clips: [{id, name, size, createdAt}]}` | — |
 | `POST /uploads` `{name, size, sha256}` | 201 `{id, url}` | 400 `invalid_input`, 404 `not_found`, 409 `duplicate` |
-| `PUT /:clipId` `{name, sha256}` | 200 `{clip}` | 400 `invalid_input`, 409 `not_uploaded`, 409 `duplicate`, 422 `file_rejected` |
+| `PUT /:clipId` `{name, sha256, batchId}` | 200 `{clip}` | 400 `invalid_input`, 409 `not_uploaded`, 409 `duplicate`, 422 `file_rejected` |
 | `GET /:clipId/link` | 200 `{url}` | 404 `not_found` |
 | `DELETE /:clipId` | 204, also when the clip is already gone | — |
 
@@ -90,6 +90,8 @@ A malformed `:id` or `:clipId` answers 404. Outside this group: `POST /api/stora
 - The largest file is 104,857,600 bytes (100 x 1024 x 1024), that size included. An empty file is refused.
 - The name must end in `.mp4` in any letter case and have at most 255 characters. It is stored as text and never used in a key.
 - The object key is `footballers/<footballer id>/<clip id>.mp4`, built only by the Worker, so it needs no column.
+- Clips selected together form a batch: the browser gives each selection a random UUID. The pool shows the newest batch first, by its
+  earliest `created_at`, and sorts by name within it. Files repeated with "Ponów nieudane" keep their batch.
 - Links last 1 hour, for upload and for preview.
 
 ## Critical Implementation Details
@@ -151,6 +153,7 @@ create table public.clips (
   original_name text not null,
   size_bytes bigint not null,
   sha256 text not null,
+  batch_id uuid not null,
   created_at timestamptz not null default now(),
   constraint clips_footballer_sha256 unique (footballer_id, sha256)
 );
@@ -267,9 +270,9 @@ rule. Only `POST /uploads` needs it: the other routes find nothing for an ID tha
 **Contract**: Follows "Rules" and "Critical Implementation Details".
 
 - Prepare: checks the input (`sha256` is 64 lower-case hex characters), the footballer and an existing copy, then returns a new random ID and a link. It writes nothing.
-- Confirm: takes the size from `head()`, never from the browser. No object is `not_uploaded`. A size of 0 or above the limit deletes the object and is `file_rejected`.
+- Confirm: `batchId` must be a UUID. Takes the size from `head()`, never from the browser. No object is `not_uploaded`. A size of 0 or above the limit deletes the object and is `file_rejected`.
   Repeating a successful confirmation gives the same 200.
-- List: newest first, then by name in Polish order with numbers compared as numbers; reads all pages.
+- List: newest batch first, then by name in Polish order with numbers compared as numbers; reads all pages before sorting.
 - Link and delete: find the clip by clip ID **and** footballer ID.
 
 #### 3. Routes
@@ -292,6 +295,7 @@ rule. Only `POST /uploads` needs it: the other routes find nothing for an ID tha
 - Tests confirm the limits: 104,857,600 bytes pass, one byte more and an empty file do not, by the declared and by the real size
 - Tests confirm that a link or deletion with another footballer's ID finds nothing and changes nothing
 - Tests confirm that when deleting the row fails after the object is gone, the clip stays listed and a second deletion succeeds
+- Tests confirm that clips of one batch are listed by name whatever order they were confirmed in, and the newest batch comes first
 - Tests confirm that the pool lists more than 1000 clips, and that an R2 or table call that never answers gives 503 within 11 seconds
 - Tests confirm that no log line contains a key, a link or a file name
 - Types, build, dry run and lint pass: `npm run check && npm run lint`
@@ -452,10 +456,11 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 - [ ] 2.6 Tests confirm the limits: 104,857,600 bytes pass, one byte more and an empty file do not, by the declared and by the real size
 - [ ] 2.7 Tests confirm that a link or deletion with another footballer's ID finds nothing and changes nothing
 - [ ] 2.8 Tests confirm that when deleting the row fails after the object is gone, the clip stays listed and a second deletion succeeds
-- [ ] 2.9 Tests confirm that the pool lists more than 1000 clips, and that an R2 or table call that never answers gives 503 within 11 seconds
-- [ ] 2.10 Tests confirm that no log line contains a key, a link or a file name
-- [ ] 2.11 Types, build, dry run and lint pass: `npm run check && npm run lint`
-- [ ] 2.12 The deploy run for the push succeeds
+- [ ] 2.9 Tests confirm that clips of one batch are listed by name whatever order they were confirmed in, and the newest batch comes first
+- [ ] 2.10 Tests confirm that the pool lists more than 1000 clips, and that an R2 or table call that never answers gives 503 within 11 seconds
+- [ ] 2.11 Tests confirm that no log line contains a key, a link or a file name
+- [ ] 2.12 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [ ] 2.13 The deploy run for the push succeeds
 
 ### Phase 3: Pool Screen
 

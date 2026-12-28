@@ -27,6 +27,7 @@ already there are skipped, failed ones are repeated with one button, and any cli
 | Place of files | EU only | footage shows identifiable people; cannot be changed later | Plan (user) |
 | Accepted files | `.mp4`, up to 100 MB, up to 100 at once | that is what the engine makes | Plan (user) |
 | Same file again | skipped, recognised by content (SHA-256) within one pool | exact, and known before sending | Plan (user: skip; method: plan) |
+| Order in the pool | newest selection first, by name within it | names carry the order of the match | Plan review (user) |
 | Real services | the deploy tests R2, the table and CORS by itself | the container cannot reach them | Plan |
 | Navigation | a view in state, no router | a router needs a newer React | Plan |
 

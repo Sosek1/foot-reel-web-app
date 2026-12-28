@@ -69,7 +69,7 @@ Not checked: real R2 and real Supabase, which the container cannot reach.
   - Tradeoff: Two matches uploaded on one day are mixed.
   - Confidence: HIGH — a change in sorting only.
   - Blind spot: None significant.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan via Fix A
 
 ### F3 — The upload's own rules have no lasting test
 
