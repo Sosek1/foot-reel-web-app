@@ -42,7 +42,7 @@ milestone_status: open
 | ID   | Change ID            | Outcome (user can …)                                             | Prerequisites | PRD refs                      | Status   |
 | ---- | -------------------- | ---------------------------------------------------------------- | ------------- | ----------------------------- | -------- |
 | F-01 | first-deploy         | (foundation) the current skeleton is live and redeploys on merge | —             | NFR (iPhone and Android)      | done        |
-| S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | in-progress |
+| S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | done        |
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | proposed |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | proposed |
 | S-04 | send-selection       | (footballer) mark clips, state the number of reels and send      | S-03          | FR-006, FR-007, US-01         | proposed |
@@ -91,7 +91,7 @@ There is no test runner yet.
 - **Unknowns:**
   - None. Login method resolved 2026-12-28: e-mail and password.
 - **Risk:** Every later slice depends on knowing who is asking. Only the first administrator is created by hand. Account screens were planned as S-06 and moved here on 2026-12-28 by the user's decision, which puts them before the north star.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-02: Upload clips to a footballer's pool
 
@@ -180,3 +180,4 @@ From the PRD's `## Open Questions`:
 ## Done
 
 - **F-01: (foundation) the existing skeleton runs on a public HTTPS address and a merge to `main` deploys it.** — Archived 2026-12-28 → `context/archive/2026-12-24-first-deploy/`. Lesson: —.
+- **S-01: user can log in and lands on a screen for their role; a footballer can reach only their own data. An administrator can create a footballer's account and set a new password from the interface.** — Archived 2026-12-28 → `context/archive/2026-12-28-footballer-login/`. Lesson: —.
