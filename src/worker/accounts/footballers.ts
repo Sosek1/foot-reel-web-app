@@ -78,16 +78,35 @@ export function createFootballer(
 	return limited(create());
 }
 
+/** Only footballers: never an administrator or an unknown ID. */
+async function findFootballer(
+	admin: ReturnType<typeof adminApi>,
+	id: string,
+): Promise<User | AccountError> {
+	const { data, error } = await admin.getUserById(id);
+	if (error) return errorOf(error);
+	return isFootballer(data.user) ? data.user : "not_found";
+}
+
+export function checkFootballer(env: Env, id: string): Promise<boolean | "auth_unavailable"> {
+	const admin = adminApi(env);
+	async function check() {
+		const found = await findFootballer(admin, id);
+		if (typeof found !== "string") return true;
+		return found === "auth_unavailable" ? found : false;
+	}
+	return limited(check());
+}
+
 export function setFootballerPassword(
 	env: Env,
 	id: string,
 ): Promise<{ password: string } | AccountError> {
 	const admin = adminApi(env);
 	async function replace() {
-		const found = await admin.getUserById(id);
-		if (found.error) return errorOf(found.error);
-		// Only footballers: this must never change an administrator's password.
-		if (!isFootballer(found.data.user)) return "not_found" as const;
+		// This must never change an administrator's password.
+		const found = await findFootballer(admin, id);
+		if (typeof found === "string") return found;
 		const password = generatePassword();
 		const { error } = await admin.updateUserById(id, { password });
 		return error ? errorOf(error) : { password };

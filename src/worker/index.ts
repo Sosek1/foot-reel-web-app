@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { requireUser } from "./auth/guard.ts";
+import { adminClipRoutes } from "./routes/admin-clips.ts";
 import { adminFootballerRoutes } from "./routes/admin-footballers.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { storageCheckRoutes } from "./routes/storage-check.ts";
@@ -14,5 +15,6 @@ app.route("/api/storage-check", storageCheckRoutes);
 // Everything for administrators is behind the guard, including routes added later.
 app.use("/api/admin/*", requireUser("admin"));
 app.route("/api/admin/footballers", adminFootballerRoutes);
+app.route("/api/admin/footballers/:id/clips", adminClipRoutes);
 
 export default app;

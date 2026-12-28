@@ -54,7 +54,7 @@ async function checkTable(env: Env): Promise<Failed | null> {
 			sha256: "0".repeat(64),
 			batch_id: crypto.randomUUID(),
 		})) === "unknown_footballer" &&
-		(await table.delete(crypto.randomUUID())) === "deleted";
+		(await table.delete(crypto.randomUUID(), crypto.randomUUID())) === "deleted";
 	return ok ? null : "clips_table";
 }
 

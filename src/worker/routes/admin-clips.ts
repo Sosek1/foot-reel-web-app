@@ -1,0 +1,70 @@
+import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
+import {
+	confirmUpload,
+	deleteClip,
+	listClips,
+	prepareUpload,
+	UUID,
+	watchLink,
+	type ClipError,
+} from "../clips/clips.ts";
+
+const STATUS: Record<ClipError, 400 | 404 | 409 | 422 | 503> = {
+	invalid_input: 400,
+	not_found: 404,
+	duplicate: 409,
+	not_uploaded: 409,
+	file_rejected: 422,
+	auth_unavailable: 503,
+	storage_unavailable: 503,
+};
+
+type Ids = { Bindings: Env; Variables: { footballerId: string; clipId: string } };
+
+/** IDs are lower-cased here: the bucket's keys tell letter cases apart, the table does not. */
+const ids = createMiddleware<Ids>(async (c, next) => {
+	const footballerId = c.req.param("id") ?? "";
+	const clipId = c.req.param("clipId");
+	if (!UUID.test(footballerId) || (clipId !== undefined && !UUID.test(clipId))) {
+		return c.json({ error: "not_found" }, 404);
+	}
+	c.set("footballerId", footballerId.toLowerCase());
+	c.set("clipId", clipId?.toLowerCase() ?? "");
+	await next();
+});
+
+/** Anything but an object is treated as an empty one, which every check refuses. */
+async function bodyOf(request: Request): Promise<Record<string, unknown>> {
+	const body: unknown = await request.json().catch(() => null);
+	return typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+}
+
+/** Mounted behind the administrator's guard in `index.ts`. */
+export const adminClipRoutes = new Hono<Ids>()
+	.get("/", ids, async (c) => {
+		const result = await listClips(c.env, c.var.footballerId);
+		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
+		return c.json({ clips: result });
+	})
+	.post("/uploads", ids, async (c) => {
+		const result = await prepareUpload(c.env, c.var.footballerId, await bodyOf(c.req.raw));
+		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
+		return c.json(result, 201);
+	})
+	.put("/:clipId", ids, async (c) => {
+		const { footballerId, clipId } = c.var;
+		const result = await confirmUpload(c.env, footballerId, clipId, await bodyOf(c.req.raw));
+		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
+		return c.json(result);
+	})
+	.get("/:clipId/link", ids, async (c) => {
+		const result = await watchLink(c.env, c.var.footballerId, c.var.clipId);
+		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
+		return c.json(result);
+	})
+	.delete("/:clipId", ids, async (c) => {
+		const result = await deleteClip(c.env, c.var.footballerId, c.var.clipId);
+		if (result !== "deleted") return c.json({ error: result }, STATUS[result]);
+		return c.body(null, 204);
+	});
