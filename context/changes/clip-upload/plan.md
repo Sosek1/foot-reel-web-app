@@ -478,15 +478,15 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 
 #### Automated
 
-- [ ] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 3.2 Tests cover the upload queue: at most three files at a time and one hash at a time, skipping, an unclear confirmation repeated up to 3 times, repeating only the failed files in their batch, a stalled file, and stopping: `npm test`
-- [ ] 3.3 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads 40 generated files at once and all 40 appear in the pool
-- [ ] 3.4 In the same run, selecting the 40 files plus one new one adds only the new one and shows 40 as skipped
-- [ ] 3.5 In the same run, a cut connection marks files as failed and "Ponów nieudane" completes them, without repeats in the pool
-- [ ] 3.6 In the same run, 101 files, a `.mov` file and a file above the limit each show their message
-- [ ] 3.7 In the same run, a generated 1080x1920 clip plays in the preview, and a deleted clip disappears from the list and from local R2
-- [ ] 3.8 In the same run, a 401 during an upload returns to the login screen
-- [ ] 3.9 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button, also during an upload
+- [x] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 412d45e
+- [x] 3.2 Tests cover the upload queue: at most three files at a time and one hash at a time, skipping, an unclear confirmation repeated up to 3 times, repeating only the failed files in their batch, a stalled file, and stopping: `npm test` — 412d45e
+- [x] 3.3 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads 40 generated files at once and all 40 appear in the pool — 412d45e
+- [x] 3.4 In the same run, selecting the 40 files plus one new one adds only the new one and shows 40 as skipped — 412d45e
+- [x] 3.5 In the same run, a cut connection marks files as failed and "Ponów nieudane" completes them, without repeats in the pool — 412d45e
+- [x] 3.6 In the same run, 101 files, a `.mov` file and a file above the limit each show their message — 412d45e
+- [x] 3.7 In the same run, a generated 1080x1920 clip plays in the preview, and a deleted clip disappears from the list and from local R2 — 412d45e
+- [x] 3.8 In the same run, a 401 during an upload returns to the login screen — 412d45e
+- [x] 3.9 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button, also during an upload — 412d45e
 - [ ] 3.10 The deploy run for the push succeeds
 
 #### Manual
