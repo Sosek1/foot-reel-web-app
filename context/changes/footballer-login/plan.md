@@ -645,12 +645,12 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 
 #### Automated
 
-- [ ] 5.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 5.2 With `npm run dev` and the fake Auth server, a scripted Chromium run adds a footballer, logs in as them with the shown password, and logs in again after a new password is set
-- [ ] 5.3 In the same run, a taken e-mail, an empty list and a failed list each show their own state
-- [ ] 5.4 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button
-- [ ] 5.5 The deploy run for the push succeeds
-- [ ] 5.10 In the scripted run, an account creation that answers 503 reloads the list and shows the hint about "Ustaw nowe hasło"
+- [x] 5.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 577fd69
+- [x] 5.2 With `npm run dev` and the fake Auth server, a scripted Chromium run adds a footballer, logs in as them with the shown password, and logs in again after a new password is set — 577fd69
+- [x] 5.3 In the same run, a taken e-mail, an empty list and a failed list each show their own state — 577fd69
+- [x] 5.4 Screenshots at 1280 px and 390 px show no horizontal scrolling and no covered button — 577fd69
+- [x] 5.5 The deploy run for the push succeeds — 577fd69
+- [x] 5.10 In the scripted run, an account creation that answers 503 reloads the list and shows the hint about "Ustaw nowe hasło" — 577fd69
 
 #### Manual
 
