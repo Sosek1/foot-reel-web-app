@@ -341,11 +341,11 @@ replace the GitHub secret; it can write to every Worker and R2 bucket on the acc
 
 #### Automated
 
-- [ ] 3.1 Types, build, dry run and lint pass: `npm run check && npm run lint`
-- [ ] 3.2 The push of the fix starts a run that concludes with `success`
-- [ ] 3.3 The run's smoke test confirms `/api/health` with header `Sec-Fetch-Mode: navigate` returns JSON
-- [ ] 3.4 The run's smoke test confirms `/api/nope` with the same header returns 404
-- [ ] 3.5 The run's smoke test confirms `/some/page` with the same header returns 200 and HTML
+- [x] 3.1 Types, build, dry run and lint pass: `npm run check && npm run lint` — 578886b
+- [x] 3.2 The push of the fix starts a run that concludes with `success` — 578886b
+- [x] 3.3 The run's smoke test confirms `/api/health` with header `Sec-Fetch-Mode: navigate` returns JSON — 578886b
+- [x] 3.4 The run's smoke test confirms `/api/nope` with the same header returns 404 — 578886b
+- [x] 3.5 The run's smoke test confirms `/some/page` with the same header returns 200 and HTML — 578886b
 
 #### Manual
 
