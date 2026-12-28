@@ -32,6 +32,27 @@ SUPABASE_URL="http://127.0.0.1:54321"
 SUPABASE_SECRET_KEY="sb_secret_fake"
 ```
 
+## Accounts
+
+Nobody registers on their own. There are two roles.
+
+- **Footballers** are added by an administrator on the "Piłkarze" screen. The app shows a generated
+  password once. A forgotten password is replaced there with "Ustaw nowe hasło". That ends the
+  footballer's sessions, although a phone already logged in keeps access for up to an hour.
+- **Administrators** are added in the Supabase dashboard: Authentication, Users, Add user with
+  "Auto Confirm User" on, then this in the SQL editor, which must return exactly one row:
+
+  ```sql
+  update auth.users
+  set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+    || jsonb_build_object('role', 'admin', 'name', 'NAME')
+  where email = 'EMAIL'
+  returning email, raw_app_meta_data;
+  ```
+
+One footballer account exists only for the deploy's smoke test, which logs in as it. It shows in the
+list. If you set a new password for it, update the repository secret `SMOKE_PASSWORD`.
+
 ## Deployment
 
 A push to `main` deploys to production through GitHub Actions

@@ -1,10 +1,145 @@
+import { useCallback, useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { api, type ApiResult, type Footballer } from "@/lib/api";
+import { AddFootballerDialog } from "./admin/AddFootballerDialog";
+import { NewPasswordDialog } from "./admin/NewPasswordDialog";
+import { PasswordDialog, type Credentials } from "./admin/PasswordDialog";
 import { Layout, type ScreenProps } from "./Layout";
 
-export function AdminScreen(props: ScreenProps) {
+type List =
+	| { kind: "loading" }
+	| { kind: "failed" }
+	| { kind: "loaded"; footballers: Footballer[] };
+
+type Open =
+	| { kind: "add" }
+	| { kind: "confirm"; footballer: Footballer }
+	| { kind: "password"; credentials: Credentials }
+	| null;
+
+export function AdminScreen({
+	onRefused,
+	...props
+}: ScreenProps & { onRefused: (status: 401 | 403) => void }) {
+	const [list, setList] = useState<List>({ kind: "loading" });
+	const [open, setOpen] = useState<Open>(null);
+	const [unclear, setUnclear] = useState(false);
+
+	/** Leaves the screen if the server no longer lets this person in. */
+	const refused = useCallback(
+		(result: ApiResult<unknown>) => {
+			if (result.ok || (result.status !== 401 && result.status !== 403)) return false;
+			onRefused(result.status);
+			return true;
+		},
+		[onRefused],
+	);
+
+	const load = useCallback(() => {
+		void api<{ footballers: Footballer[] }>("/api/admin/footballers").then((result) => {
+			if (result.ok) setList({ kind: "loaded", footballers: result.data.footballers });
+			else if (!refused(result)) setList({ kind: "failed" });
+		});
+	}, [refused]);
+
+	useEffect(load, [load]);
+
+	const reload = () => {
+		setList({ kind: "loading" });
+		load();
+	};
+
 	return (
 		<Layout {...props}>
-			<h1 className="text-2xl font-semibold">Piłkarze</h1>
-			<p className="text-muted-foreground">Ten ekran jest w przygotowaniu.</p>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h1 className="text-2xl font-semibold">Piłkarze</h1>
+				<Button
+					className="h-11 text-base"
+					onClick={() => {
+						setUnclear(false);
+						setOpen({ kind: "add" });
+					}}
+				>
+					Dodaj piłkarza
+				</Button>
+			</div>
+
+			{unclear && (
+				<Alert>
+					<AlertDescription>
+						Nie wiemy, czy konto powstało. Jeśli piłkarz jest na liście, użyj „Ustaw nowe hasło”,
+						aby dostać dla niego hasło. Jeśli go nie ma, dodaj go jeszcze raz.
+					</AlertDescription>
+				</Alert>
+			)}
+
+			{list.kind === "loading" && <p className="text-muted-foreground">Ładowanie…</p>}
+			{list.kind === "failed" && (
+				<div className="flex flex-col items-start gap-3">
+					<p role="alert">Nie udało się pobrać listy piłkarzy.</p>
+					<Button variant="outline" className="h-11" onClick={reload}>
+						Spróbuj ponownie
+					</Button>
+				</div>
+			)}
+			{list.kind === "loaded" && list.footballers.length === 0 && (
+				<p className="text-muted-foreground">
+					Nie ma jeszcze piłkarzy. Dodaj pierwszego przyciskiem „Dodaj piłkarza”.
+				</p>
+			)}
+			{list.kind === "loaded" && list.footballers.length > 0 && (
+				<ul className="divide-y rounded-xl border">
+					{list.footballers.map((footballer) => (
+						<li
+							key={footballer.id}
+							className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
+						>
+							<div className="min-w-0">
+								<p className="font-medium break-words">{footballer.name}</p>
+								<p className="text-sm break-all text-muted-foreground">{footballer.email}</p>
+							</div>
+							<Button
+								variant="outline"
+								className="h-11 shrink-0"
+								onClick={() => setOpen({ kind: "confirm", footballer })}
+							>
+								Ustaw nowe hasło
+							</Button>
+						</li>
+					))}
+				</ul>
+			)}
+
+			{open?.kind === "add" && (
+				<AddFootballerDialog
+					onRefused={refused}
+					onClose={() => setOpen(null)}
+					onCreated={({ footballer, password }) => {
+						setOpen({ kind: "password", credentials: { email: footballer.email, password } });
+						load();
+					}}
+					onUnclear={() => {
+						setOpen(null);
+						setUnclear(true);
+						reload();
+					}}
+				/>
+			)}
+			{open?.kind === "confirm" && (
+				<NewPasswordDialog
+					footballer={open.footballer}
+					onRefused={refused}
+					onClose={() => setOpen(null)}
+					onReplaced={(password) => {
+						setUnclear(false);
+						setOpen({ kind: "password", credentials: { email: open.footballer.email, password } });
+					}}
+				/>
+			)}
+			{open?.kind === "password" && (
+				<PasswordDialog credentials={open.credentials} onClose={() => setOpen(null)} />
+			)}
 		</Layout>
 	);
 }

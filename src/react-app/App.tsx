@@ -36,6 +36,11 @@ function App() {
 		);
 	}, []);
 
+	const refused = useCallback(
+		(status: 401 | 403) => setState({ kind: status === 401 ? "login" : "no_access" }),
+		[],
+	);
+
 	const retry = () => {
 		setState({ kind: "loading" });
 		check();
@@ -66,7 +71,7 @@ function App() {
 			);
 		case "user":
 			return state.user.role === "admin" ? (
-				<AdminScreen user={state.user} onLogOut={logOut} />
+				<AdminScreen user={state.user} onLogOut={logOut} onRefused={refused} />
 			) : (
 				<FootballerScreen user={state.user} onLogOut={logOut} />
 			);
