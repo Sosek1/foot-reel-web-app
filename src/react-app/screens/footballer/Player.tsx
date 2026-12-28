@@ -1,0 +1,450 @@
+// Swiping and playing. Three video elements live as long as the screen does: the clip at index `i`
+// always uses element `i % 3`, and no element is ever moved, so a phone keeps its permission for
+// sound. Never log a link: anyone who has one can watch the clip.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { LoaderCircle, Play, Volume2, VolumeX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+	afterFailure,
+	elementClips,
+	STALL_LIMIT_MS,
+	type Start,
+	type WatchableClip,
+} from "@/lib/watching";
+import { Welcome } from "./Welcome";
+
+/** A pause this soon after a start with sound means the phone refused the sound. */
+const REFUSED_SOUND_MS = 1000;
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const hiddenButton =
+	"sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-4 focus-visible:z-10 focus-visible:rounded-lg focus-visible:bg-secondary focus-visible:px-4 focus-visible:py-3 focus-visible:text-sm";
+
+export function Player({
+	clips,
+	current,
+	welcome,
+	jump,
+	covered,
+	hidden,
+	restarting,
+	onCurrent,
+	onBegin,
+	onRestart,
+	refresh,
+}: {
+	clips: WatchableClip[];
+	/** `clips.length` is the end screen. */
+	current: number;
+	welcome: Start | null;
+	jump: number;
+	covered: boolean;
+	hidden: boolean;
+	restarting: boolean;
+	onCurrent: (index: number) => void;
+	onBegin: () => void;
+	onRestart: () => void;
+	refresh: () => Promise<WatchableClip[] | null>;
+}) {
+	const count = clips.length;
+	const clip = clips[current];
+	const id = clip?.id ?? null;
+	const places = elementClips(current, count);
+
+	const scroller = useRef<HTMLDivElement>(null);
+	const videos = useRef<(HTMLVideoElement | null)[]>([null, null, null]);
+
+	/** Pausing by a tap belongs to one showing of one clip; the next starts by itself. */
+	const showing = `${jump}:${current}`;
+	const [pause, setPause] = useState<{ showing: string; paused: boolean } | null>(null);
+	const paused = pause?.showing === showing ? pause.paused : reducedMotion();
+	const [sound, setSound] = useState(false);
+	/** Clips that show a message instead. */
+	const [broken, setBroken] = useState<ReadonlyMap<string, "failed" | "gone">>(new Map());
+	const [reloads, setReloads] = useState(0);
+	const failures = useRef(new Map<string, number>());
+	const retrying = useRef(new Set<string>());
+	const soundStartedAt = useRef(-Infinity);
+
+	const problem = id === null ? undefined : broken.get(id);
+	const shouldPlay = id !== null && !paused && !covered && !hidden && !problem;
+
+	/** What is true now, for events that arrive later. */
+	const now = useRef({ id, showing, current, wanted: shouldPlay });
+	useLayoutEffect(() => {
+		now.current = { id, showing, current, wanted: shouldPlay };
+	});
+
+	const elementOf = useCallback(
+		(clipId: string | null) =>
+			videos.current.find((video) => video && video.dataset.clip === clipId) ?? null,
+		[],
+	);
+
+	const setPaused = useCallback((value: boolean) => {
+		now.current.wanted = !value;
+		setPause({ showing: now.current.showing, paused: value });
+	}, []);
+
+	const muteAll = useCallback((muted: boolean) => {
+		for (const video of videos.current) if (video) video.muted = muted;
+	}, []);
+
+	const play = useCallback(
+		function start(video: HTMLVideoElement) {
+			if (!video.muted && video.paused) soundStartedAt.current = performance.now();
+			video.play().catch((error: unknown) => {
+				// Any other refusal is a quick swipe or a broken file, which have their own handling.
+				if ((error as Error).name !== "NotAllowedError") return;
+				if (!video.muted) {
+					muteAll(true);
+					setSound(false);
+					start(video);
+				} else if (video.dataset.clip === now.current.id) {
+					setPaused(true);
+				}
+			});
+		},
+		[muteAll, setPaused],
+	);
+
+	const reload = useCallback(
+		async (clipId: string) => {
+			retrying.current.add(clipId);
+			const fetched = await refresh();
+			retrying.current.delete(clipId);
+			const fresh = fetched?.find((item) => item.id === clipId);
+			if (fetched && !fresh) {
+				setBroken((old) => new Map(old).set(clipId, "gone"));
+				return;
+			}
+			const video = elementOf(clipId);
+			if (!video) return;
+			video.src = fresh?.url ?? video.src;
+			video.load();
+			setReloads((value) => value + 1);
+		},
+		[elementOf, refresh],
+	);
+
+	const fail = useCallback(
+		(clipId: string) => {
+			if (retrying.current.has(clipId)) return;
+			const before = failures.current.get(clipId) ?? 0;
+			failures.current.set(clipId, before + 1);
+			if (afterFailure(before) === "retry") void reload(clipId);
+			else setBroken((old) => new Map(old).set(clipId, "failed"));
+		},
+		[reload],
+	);
+
+	// Which clip each element holds. A new link alone never replaces what an element has loaded.
+	useLayoutEffect(() => {
+		elementClips(current, count).forEach((index, element) => {
+			const video = videos.current[element];
+			const wanted = index === null ? undefined : clips[index];
+			if (!video || video.dataset.clip === wanted?.id) return;
+			const old = video.dataset.clip;
+			if (old) {
+				failures.current.delete(old);
+				setBroken((map) => {
+					if (!map.has(old)) return map;
+					const next = new Map(map);
+					next.delete(old);
+					return next;
+				});
+			}
+			if (wanted) {
+				video.dataset.clip = wanted.id;
+				video.src = wanted.url;
+			} else {
+				delete video.dataset.clip;
+				video.removeAttribute("src");
+				video.load();
+			}
+		});
+	}, [clips, current, count]);
+
+	// Every clip starts from its beginning.
+	useLayoutEffect(() => {
+		for (const video of videos.current) {
+			if (!video) continue;
+			if (video.dataset.clip !== now.current.id) video.pause();
+			if (video.currentTime > 0) video.currentTime = 0;
+		}
+	}, [showing]);
+
+	// Behind a welcome the clip is always muted. Muting needs no action of the footballer's.
+	useLayoutEffect(() => {
+		if (welcome) muteAll(true);
+	}, [welcome, muteAll]);
+
+	useEffect(() => {
+		const video = elementOf(id);
+		if (!video || id === null) return;
+		if (!shouldPlay) video.pause();
+		else if (video.error) fail(id);
+		else play(video);
+	}, [id, showing, shouldPlay, reloads, elementOf, fail, play]);
+
+	// A clip that should play and neither moves nor downloads has failed too.
+	useEffect(() => {
+		if (!shouldPlay || id === null) return;
+		let seen = "";
+		let since = Date.now();
+		const timer = setInterval(() => {
+			const video = elementOf(id);
+			if (!video) return;
+			const { buffered } = video;
+			const progress = `${video.currentTime}:${buffered.length ? buffered.end(buffered.length - 1) : 0}`;
+			if (progress !== seen || retrying.current.has(id)) {
+				seen = progress;
+				since = Date.now();
+			} else if (Date.now() - since >= STALL_LIMIT_MS) {
+				since = Date.now();
+				fail(id);
+			}
+		}, 500);
+		return () => clearInterval(timer);
+	}, [id, shouldPlay, reloads, elementOf, fail]);
+
+	useLayoutEffect(() => {
+		const box = scroller.current;
+		if (box) box.scrollTop = now.current.current * box.clientHeight;
+	}, [jump]);
+
+	// Turning the phone changes the height of every place.
+	useEffect(() => {
+		const box = scroller.current;
+		if (!box) return;
+		const observer = new ResizeObserver(() => {
+			box.scrollTop = now.current.current * box.clientHeight;
+		});
+		observer.observe(box);
+		return () => observer.disconnect();
+	}, []);
+
+	function scrolled() {
+		const box = scroller.current;
+		if (!box || box.clientHeight === 0) return;
+		// More than half of the screen makes a clip current.
+		const index = Math.max(0, Math.min(count, Math.round(box.scrollTop / box.clientHeight)));
+		if (index !== now.current.current) {
+			now.current.current = index;
+			onCurrent(index);
+		}
+	}
+
+	function go(index: number) {
+		const box = scroller.current;
+		box?.scrollTo({
+			top: index * box.clientHeight,
+			behavior: reducedMotion() ? "instant" : "smooth",
+		});
+	}
+
+	// The handlers below call `play` themselves: a phone allows sound only from the tap.
+	function toggle() {
+		const video = elementOf(id);
+		if (!video || problem) return;
+		if (video.paused) {
+			setPaused(false);
+			play(video);
+		} else {
+			setPaused(true);
+			video.pause();
+		}
+	}
+
+	function toggleSound() {
+		const video = elementOf(id);
+		if (!sound && video && !video.paused) soundStartedAt.current = performance.now();
+		muteAll(sound);
+		setSound(!sound);
+	}
+
+	function begin() {
+		const video = elementOf(id);
+		muteAll(!sound);
+		if (video) {
+			if (!video.muted) soundStartedAt.current = performance.now();
+			setPaused(false);
+			play(video);
+		}
+		onBegin();
+	}
+
+	/** A pause we did not ask for: the phone's. */
+	function pausedByPhone(video: HTMLVideoElement) {
+		if (video.dataset.clip !== now.current.id || !video.paused || !now.current.wanted) return;
+		// A call, headphones or a hidden page; a file that broke is handled as a failure.
+		if (document.visibilityState === "hidden" || video.error) return;
+		if (!video.muted && performance.now() - soundStartedAt.current < REFUSED_SOUND_MS) {
+			muteAll(true);
+			setSound(false);
+			play(video);
+		} else {
+			setPaused(true);
+		}
+	}
+
+	return (
+		<div className="relative h-full bg-black text-white">
+			<div
+				ref={scroller}
+				tabIndex={-1}
+				inert={welcome !== null}
+				onScroll={scrolled}
+				onClick={toggle}
+				className="relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]"
+			>
+				{clips.map((item, index) => (
+					<div
+						key={item.id}
+						aria-hidden={index !== current}
+						className="flex h-full snap-start snap-always items-center justify-center"
+					>
+						{!broken.has(item.id) && Math.abs(index - current) <= 1 && (
+							<LoaderCircle aria-hidden className="size-8 animate-spin text-white/70" />
+						)}
+					</div>
+				))}
+				<div
+					inert={current !== count}
+					className="flex h-full snap-start snap-always flex-col bg-background text-foreground"
+				>
+					<div className="flex flex-1 items-center justify-center p-6 text-center">
+						<h1 className="text-2xl font-semibold tracking-tight">To już wszystkie klipy</h1>
+					</div>
+					<div className="px-4 pb-(--above-menu)">
+						<Button
+							className="h-12 w-full"
+							disabled={restarting}
+							onClick={(event) => {
+								event.stopPropagation();
+								onRestart();
+							}}
+						>
+							Obejrzyj od początku
+						</Button>
+					</div>
+				</div>
+				{places.map((index, element) => (
+					<video
+						key={element}
+						ref={(video) => {
+							videos.current[element] = video;
+							if (video && !video.dataset.ready) {
+								// Set on the element: React does not keep `muted` true to the prop.
+								video.muted = true;
+								video.dataset.ready = "true";
+							}
+						}}
+						aria-hidden
+						playsInline
+						loop
+						preload="auto"
+						onError={(event) => {
+							const own = event.currentTarget.dataset.clip;
+							if (own && own === now.current.id) fail(own);
+						}}
+						onPlaying={(event) => {
+							const own = event.currentTarget.dataset.clip;
+							if (own) failures.current.delete(own);
+							if (own === now.current.id && !event.currentTarget.paused) setPaused(false);
+						}}
+						onPause={(event) => pausedByPhone(event.currentTarget)}
+						className="pointer-events-none absolute left-0 size-full object-contain"
+						style={{
+							top: `${(index ?? 0) * 100}%`,
+							visibility:
+								index === null || broken.has(clips[index]?.id ?? "") ? "hidden" : "visible",
+						}}
+					/>
+				))}
+			</div>
+
+			{current < count && (
+				<div
+					aria-hidden
+					className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,.55),rgba(0,0,0,.32)_64px,transparent_150px),linear-gradient(to_top,rgba(0,0,0,.6),rgba(0,0,0,.4)_130px,transparent_280px)]"
+				/>
+			)}
+
+			{!welcome && clip && paused && !problem && (
+				<div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+					<Play data-testid="play-sign" className="size-16 fill-current text-white/75" />
+				</div>
+			)}
+
+			{!welcome && clip && problem && (
+				<div
+					role="alert"
+					className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-12 text-center"
+				>
+					{problem === "gone" ? (
+						<span className="text-base font-medium">Tego klipu już nie ma.</span>
+					) : (
+						<>
+							<span className="text-base font-medium">Nie udało się odtworzyć klipu</span>
+							<Button
+								variant="ghost"
+								className="pointer-events-auto h-11 text-white/75"
+								onClick={() => {
+									setBroken((map) => {
+										const next = new Map(map);
+										next.delete(clip.id);
+										return next;
+									});
+									failures.current.set(clip.id, 1);
+									setPaused(false);
+									void reload(clip.id);
+								}}
+							>
+								Spróbuj ponownie
+							</Button>
+						</>
+					)}
+				</div>
+			)}
+
+			{!welcome && (
+				<>
+					{current < count && (
+						<button
+							type="button"
+							aria-label="Dźwięk"
+							aria-pressed={sound}
+							onClick={toggleSound}
+							className="absolute right-2 bottom-(--above-menu) flex size-12 items-center justify-center rounded-full drop-shadow-md"
+						>
+							{sound ? (
+								<Volume2 aria-hidden className="size-7" />
+							) : (
+								<VolumeX aria-hidden className="size-7" />
+							)}
+						</button>
+					)}
+					{current > 0 && (
+						<button type="button" className={`${hiddenButton} top-4`} onClick={() => go(current - 1)}>
+							Poprzedni klip
+						</button>
+					)}
+					{current < count && (
+						<>
+							<button type="button" className={`${hiddenButton} top-20`} onClick={() => go(current + 1)}>
+								Następny klip
+							</button>
+							<button type="button" className={`${hiddenButton} top-36`} onClick={toggle}>
+								{paused ? "Odtwórz" : "Zatrzymaj"}
+							</button>
+						</>
+					)}
+				</>
+			)}
+
+			{welcome && <Welcome start={welcome} onBegin={begin} />}
+		</div>
+	);
+}

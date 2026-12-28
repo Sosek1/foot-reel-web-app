@@ -338,33 +338,33 @@ No data to migrate and no setup for the user. Clips uploaded before the engine s
 
 #### Automated
 
-- [x] 2.1 Tests confirm that moving by one, either way, changes the clip of exactly one element, and that pools of 0, 1, 2 and 3 clips and both ends work: `npm test`
-- [x] 2.2 Tests confirm the start: stopped at 12 of 40 with 10 new clips starts at the first new one; with none new, at 12; the same after leaving at the second new clip starts there
-- [x] 2.3 Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered
-- [x] 2.4 Tests confirm that a new clip lying in the middle of the pool is where watching starts
-- [x] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips
-- [x] 2.6 Tests confirm that a list fetched again while watching changes only links, also when clips were added before the current one or deleted, and names the clips that are gone
-- [x] 2.7 Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown
-- [x] 2.8 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
-- [x] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 2.1 Tests confirm that moving by one, either way, changes the clip of exactly one element, and that pools of 0, 1, 2 and 3 clips and both ends work: `npm test` — 2c4b0db
+- [x] 2.2 Tests confirm the start: stopped at 12 of 40 with 10 new clips starts at the first new one; with none new, at 12; the same after leaving at the second new clip starts there — 2c4b0db
+- [x] 2.3 Tests confirm the start with a deleted clip, with everything after it deleted, from the end screen with and without new clips, and with nothing or something unreadable remembered — 2c4b0db
+- [x] 2.4 Tests confirm that a new clip lying in the middle of the pool is where watching starts — 2c4b0db
+- [x] 2.5 Tests confirm that closing the app on the welcome leaves the new clips new, and that a return after 5 minutes shows the welcome only when there are new clips — 2c4b0db
+- [x] 2.6 Tests confirm that a list fetched again while watching changes only links, also when clips were added before the current one or deleted, and names the clips that are gone — 2c4b0db
+- [x] 2.7 Tests confirm the limits: links 50 minutes old are kept and older ones are not; the first failure is retried and the second shown — 2c4b0db
+- [x] 2.8 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips — 2c4b0db
+- [x] 2.9 Types, build, dry run and lint pass: `npm run check && npm run lint` — 2c4b0db
 - [ ] 2.10 The deploy run for the push succeeds
 
 ### Phase 3: Watching Screen
 
 #### Automated
 
-- [ ] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 3.2 With `npm run dev`, the fake server, local R2 and generated 1080x1920 H.264 clips with sound, a scripted Chromium run with touch goes through 8 clips by swiping up to the end screen and back down
-- [ ] 3.3 In the same run, one strong flick moves by exactly one clip, only the current clip plays, and the page never has more than three `<video>` elements
-- [ ] 3.4 In the same run, through a connection limited to 10 Mbit/s with 160 ms to answer, the median start of the next clip after 1.5 s on the current one is under 1 second, also for clips without `+faststart`
-- [ ] 3.5 In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them; a page left open on the end screen shows the welcome with them after 5 minutes hidden
-- [ ] 3.6 In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off, and a later pause from outside keeps the sound on and shows the Play sign
-- [ ] 3.7 In the same run, turning sound on applies to the next clip, and pausing by a tap does not carry over to the next clip
-- [ ] 3.8 In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, a deleted one shows that it is gone, and the next clip can still be reached
-- [ ] 3.9 In the same run, a stalled download shows the message after two limits of 15 seconds, and "Spróbuj ponownie" plays the clip once the connection is back
-- [ ] 3.10 In the same run, an empty pool, a failed list, a 401 while watching, logging out from "Profil" and previous and next by keyboard work, and a swipe up on the welcome starts the clip behind it
-- [ ] 3.11 Screenshots of the welcome, a clip, paused, loading, failed, the end, the empty pool and "Profil" at 390x844 and 360x640 show no covered control and no horizontal scrolling, and one at 1280 px shows a centred clip
-- [ ] 3.12 The login and administrator's screens look the same as before in screenshots at 390 px and 1280 px
+- [x] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 3.2 With `npm run dev`, the fake server, local R2 and generated 1080x1920 H.264 clips with sound, a scripted Chromium run with touch goes through 8 clips by swiping up to the end screen and back down
+- [x] 3.3 In the same run, one strong flick moves by exactly one clip, only the current clip plays, and the page never has more than three `<video>` elements
+- [x] 3.4 In the same run, through a connection limited to 10 Mbit/s with 160 ms to answer, the median start of the next clip after 1.5 s on the current one is under 1 second, also for clips without `+faststart`
+- [x] 3.5 In the same run, a second visit starts where the first stopped, and after an administrator uploads two clips it starts at the first of them; a page left open on the end screen shows the welcome with them after 5 minutes hidden
+- [x] 3.6 In the same run, a refused `play()` shows the Play sign and a tap starts the clip; a refused start with sound continues muted with the sound shown as off, and a later pause from outside keeps the sound on and shows the Play sign
+- [x] 3.7 In the same run, turning sound on applies to the next clip, and pausing by a tap does not carry over to the next clip
+- [x] 3.8 In the same run, an expired link is replaced without a message; a clip that keeps failing shows the message, a deleted one shows that it is gone, and the next clip can still be reached
+- [x] 3.9 In the same run, a stalled download shows the message after two limits of 15 seconds, and "Spróbuj ponownie" plays the clip once the connection is back
+- [x] 3.10 In the same run, an empty pool, a failed list, a 401 while watching, logging out from "Profil" and previous and next by keyboard work, and a swipe up on the welcome starts the clip behind it
+- [x] 3.11 Screenshots of the welcome, a clip, paused, loading, failed, the end, the empty pool and "Profil" at 390x844 and 360x640 show no covered control and no horizontal scrolling, and one at 1280 px shows a centred clip
+- [x] 3.12 The login and administrator's screens look the same as before in screenshots at 390 px and 1280 px
 - [ ] 3.13 The deploy run for the push succeeds
 
 #### Manual

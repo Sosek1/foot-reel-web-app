@@ -68,6 +68,17 @@ browser to R2.
   about a footballer, also delete their folder `footballers/<footballer id>/` in the bucket.
 - An account with clips cannot be deleted in Supabase until its clips are.
 
+A footballer sees their own clips one at a time on a dark full screen: swipe up for the next, down
+for the previous.
+
+- Order: as in the administrator's list, the newest batch first.
+- A visit starts at the first clip that is new since "Oglądaj" was last tapped, otherwise where the
+  footballer stopped. Only that phone remembers this.
+- Clips start muted. The sound button applies until the page is closed.
+- Links to clips last one hour; the app fetches new ones by itself.
+- A clip that an administrator deletes leaves an open phone only at the next welcome or start from
+  the beginning.
+
 ## Storage
 
 Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabase says whose they are.

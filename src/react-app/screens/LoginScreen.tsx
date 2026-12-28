@@ -32,7 +32,7 @@ export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 	}
 
 	return (
-		<main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 p-4">
+		<main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 py-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
 			<h1 className="text-center text-3xl font-semibold">Foot Reel</h1>
 			<form className="flex flex-col gap-4" onSubmit={submit}>
 				<div className="flex flex-col gap-2">

@@ -73,7 +73,7 @@ function App() {
 			return state.user.role === "admin" ? (
 				<AdminScreen user={state.user} onLogOut={logOut} onRefused={refused} />
 			) : (
-				<FootballerScreen user={state.user} onLogOut={logOut} />
+				<FootballerScreen user={state.user} onLogOut={logOut} onRefused={refused} />
 			);
 	}
 }
