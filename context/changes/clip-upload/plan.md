@@ -491,7 +491,7 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 
 #### Manual
 
-- [ ] 3.11 On the live address, the administrator uploads several real clips from the engine and all appear in the pool
+- [x] 3.11 On the live address, the administrator uploads several real clips from the engine and all appear in the pool
 - [ ] 3.12 A real clip plays in the preview on a computer and on a phone
 - [ ] 3.13 Selecting the same clips again skips them
-- [ ] 3.14 A clip deleted on the live address disappears from the pool and from the bucket
+- [x] 3.14 A clip deleted on the live address disappears from the pool and from the bucket
