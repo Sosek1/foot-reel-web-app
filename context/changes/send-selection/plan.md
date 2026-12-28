@@ -609,7 +609,7 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 - [x] 5.5 In the same run, moving between the tabs keeps the clip and its place, and the clip is paused meanwhile — 6ae4da7
 - [x] 5.6 Screenshots at 390x844 and 360x640 of the full, empty and failed tab and of a sent reel match the prototype's layout and show no covered control or horizontal scrolling; the administrator's and login screens look as before — 6ae4da7
 - [x] 5.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 6ae4da7
-- [ ] 5.8 The deploy run for the push succeeds
+- [x] 5.8 The deploy run for the push succeeds — 3d0b91c
 
 #### Manual
 
