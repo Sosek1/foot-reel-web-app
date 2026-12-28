@@ -97,6 +97,7 @@ export function ClipUpload({
 
 	const count = (state: UploadItem["state"]) => items.filter((item) => item.state === state).length;
 	const failed = count("failed");
+	const withoutPicture = items.filter((item) => item.noPicture).length;
 
 	return (
 		<section className="flex flex-col gap-3 rounded-xl border p-3">
@@ -126,7 +127,8 @@ export function ClipUpload({
 					<p role="status" className="text-sm font-medium">
 						{running ? "Wgrywanie… " : "Gotowe. "}
 						Dodane: {count("added")}, pominięte: {count("skipped")}, nieudane: {failed}
-						{count("rejected") > 0 && `, odrzucone: ${count("rejected")}`}.
+						{count("rejected") > 0 && `, odrzucone: ${count("rejected")}`}
+						{withoutPicture > 0 && `, bez miniatury: ${withoutPicture}`}.
 					</p>
 					{running && <p className="text-sm text-muted-foreground">Nie zamykaj tej karty.</p>}
 					{!running && failed > 0 && (

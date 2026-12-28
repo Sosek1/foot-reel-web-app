@@ -62,7 +62,10 @@ browser to R2.
 - Accepted: `.mp4` files of up to 100 MB, at most 100 in one selection.
 - A file whose content is already in that footballer's pool is skipped, whatever its name. Selecting
   the same files again therefore uploads only the missing ones.
-- Deleting is permanent: the file and its row are removed.
+- Each clip gets a small picture, made by the browser during the upload. When one cannot be made
+  or sent, the clip is added anyway and the summary counts it under "bez miniatury". Selecting the
+  same files again adds the missing pictures; a clip without one shows a plain tile.
+- Deleting is permanent: the file, its picture and its row are removed.
 - The upload lives in the open tab. Closing it stops what has not arrived yet.
 - A file that was sent but never confirmed can remain in R2, unseen by the app. To remove everything
   about a footballer, also delete their folder `footballers/<footballer id>/` in the bucket.

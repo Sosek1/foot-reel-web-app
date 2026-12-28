@@ -29,7 +29,7 @@ async function checkBucket(env: Env): Promise<Failed | null> {
 	const storage = createStorage(env);
 	const key = `checks/${crypto.randomUUID()}.mp4`;
 	let failed: Failed | null = null;
-	const url = await storage.signPut(key);
+	const url = await storage.signPut(key, CLIP_TYPE);
 	if (url === "storage_unavailable" || !(await sends(url.toString()))) {
 		failed = "r2_keys";
 	} else {

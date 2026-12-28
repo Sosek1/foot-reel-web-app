@@ -1,7 +1,14 @@
 // The rules for a footballer's clips, on top of the bucket and the table. A row is written only
 // once its file is in the bucket, so a broken upload never appears in the pool.
 import { checkFootballer } from "../accounts/footballers.ts";
-import { clipKey, createStorage, type StorageError } from "./storage.ts";
+import {
+	CLIP_TYPE,
+	clipKey,
+	createStorage,
+	PICTURE_TYPE,
+	pictureKey,
+	type StorageError,
+} from "./storage.ts";
 import { createClipsTable, type StoredClipRow } from "./table.ts";
 
 /** 100 MiB, that size included. */
@@ -42,22 +49,38 @@ function validNewClip(body: Record<string, unknown>): NewClip | null {
 const validSize = (size: unknown): size is number =>
 	typeof size === "number" && Number.isInteger(size) && size >= 1 && size <= MAX_SIZE;
 
+/** A link for the file and one for its picture, or only the latter when the file is already here. */
+export type PreparedUpload =
+	| { id: string; url: string; pictureUrl: string }
+	| { duplicate: true; pictureUrl: string };
+
 /** Writes nothing: an upload that never happens leaves no trace. */
 export async function prepareUpload(
 	env: Env,
 	footballerId: string,
 	body: Record<string, unknown>,
-): Promise<{ id: string; url: string } | ClipError> {
+): Promise<PreparedUpload | ClipError> {
 	const input = validNewClip(body);
 	if (!input || !validSize(body.size)) return "invalid_input";
 	const footballer = await checkFootballer(env, footballerId);
 	if (footballer !== true) return footballer === false ? "not_found" : footballer;
 	const existing = await createClipsTable(env).findByHash(footballerId, input.sha256);
-	if (existing) return typeof existing === "string" ? existing : "duplicate";
+	if (typeof existing === "string") return existing;
 
-	const id = crypto.randomUUID();
-	const url = await createStorage(env).signPut(clipKey(footballerId, id));
-	return url === "storage_unavailable" ? url : { id, url: url.toString() };
+	const storage = createStorage(env);
+	const id = existing?.id ?? crypto.randomUUID();
+	const pictureUrl = await storage.signPut(pictureKey(footballerId, id), PICTURE_TYPE);
+	if (pictureUrl === "storage_unavailable") return pictureUrl;
+	if (existing) return { duplicate: true, pictureUrl };
+	const url = await storage.signPut(clipKey(footballerId, id), CLIP_TYPE);
+	return url === "storage_unavailable" ? url : { id, url, pictureUrl };
+}
+
+/** The file, then its picture. Either may be missing already. */
+async function deleteFiles(env: Env, footballerId: string, clipId: string) {
+	const storage = createStorage(env);
+	const file = await storage.delete(clipKey(footballerId, clipId));
+	return file === "deleted" ? storage.delete(pictureKey(footballerId, clipId)) : file;
 }
 
 /** Safe to repeat: the browser does so when an answer is lost. */
@@ -84,7 +107,7 @@ export async function confirmUpload(
 	if (object === "storage_unavailable") return object;
 	// The size comes from the bucket, never from the browser.
 	if (!validSize(object.size)) {
-		const deleted = await storage.delete(key);
+		const deleted = await deleteFiles(env, footballerId, clipId);
 		return deleted === "deleted" ? "file_rejected" : deleted;
 	}
 
@@ -103,7 +126,7 @@ export async function confirmUpload(
 	if (row) return { clip: toClip(row) };
 	if (inserted === "inserted") return "storage_unavailable";
 	// A real duplicate: the same content is already in the pool under another ID.
-	const deleted = await storage.delete(key);
+	const deleted = await deleteFiles(env, footballerId, clipId);
 	return deleted === "deleted" ? "duplicate" : deleted;
 }
 
@@ -127,11 +150,12 @@ export async function listClips(env: Env, footballerId: string): Promise<Clip[] 
 		.map(toClip);
 }
 
-export type WatchableClip = { id: string; url: string };
+export type WatchableClip = { id: string; url: string; picture: string };
 
 /**
  * A footballer's whole pool, each clip with its link, so that none has to be asked for during a
  * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
+ * The link to a picture is signed without asking whether there is one.
  */
 export async function watchableClips(
 	env: Env,
@@ -143,7 +167,10 @@ export async function watchableClips(
 	const signed = await Promise.all(
 		clips.map(async ({ id }) => {
 			const url = await storage.signGet(clipKey(footballerId, id));
-			return url === "storage_unavailable" ? null : { id, url: url.toString() };
+			const picture = await storage.signGet(pictureKey(footballerId, id));
+			return url === "storage_unavailable" || picture === "storage_unavailable"
+				? null
+				: { id, url, picture };
 		}),
 	);
 	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
@@ -174,6 +201,6 @@ export async function deleteClip(
 	const row = await table.findById(footballerId, clipId);
 	if (typeof row === "string") return row;
 	if (!row) return "deleted";
-	const removed = await createStorage(env).delete(clipKey(footballerId, clipId));
+	const removed = await deleteFiles(env, footballerId, clipId);
 	return removed === "deleted" ? table.delete(footballerId, clipId) : removed;
 }

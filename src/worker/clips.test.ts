@@ -90,6 +90,17 @@ function call(method: string, path: string, body?: unknown, cookie = cookies.adm
 
 const hash = (letter: string) => letter.repeat(64);
 const keyOf = (owner: string, id: string) => `footballers/${owner}/${id}.mp4`;
+const pictureOf = (owner: string, id: string) => `footballers/${owner}/${id}.jpg`;
+
+type Prepared = { id: string; url: string; pictureUrl: string };
+
+/** Sends bytes to a signed link, as the browser does. */
+async function put(url: string, type: string, size = 3) {
+	const response = await send(
+		new Request(url, { method: "PUT", headers: { "content-type": type }, body: new Uint8Array(size) }),
+	);
+	expect(response.status).toBe(200);
+}
 
 type File = { name?: string; size?: number; sha256?: string; batchId?: string; owner?: string };
 
@@ -121,15 +132,9 @@ async function sent(file: File = {}) {
 	const { size, owner } = withDefaults(file);
 	const response = await prepare(file);
 	expect(response.status).toBe(201);
-	const { id, url } = (await response.json()) as { id: string; url: string };
-	const put = await send(
-		new Request(url, {
-			method: "PUT",
-			headers: { "content-type": "video/mp4" },
-			body: new Uint8Array(Math.min(size, 10)),
-		}),
-	);
-	expect(put.status).toBe(200);
+	const { id, url, pictureUrl } = (await response.json()) as Prepared;
+	await put(url, "video/mp4", Math.min(size, 10));
+	await put(pictureUrl, "image/jpeg");
 	// The fake keeps only a size, so no test has to move 100 MB.
 	r2.objects.set(keyOf(owner, id), size);
 	return id;
@@ -197,6 +202,21 @@ describe("preparing an upload", () => {
 		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
 		expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("content-type;host");
 		expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
+	});
+
+	it("gives a second link that takes one JPEG at the clip's own picture key", async () => {
+		const response = await prepare();
+
+		const body = (await response.json()) as Prepared;
+		const url = new URL(body.pictureUrl);
+		expect(url.pathname).toBe(`/foot-reel-clips/${pictureOf(footballer, body.id)}`);
+		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
+		expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("content-type;host");
+		// Signed for another type, so the two links are not interchangeable.
+		const asVideo = new URL(body.pictureUrl);
+		expect(asVideo.searchParams.get("X-Amz-Signature")).not.toBe(
+			new URL(body.url).searchParams.get("X-Amz-Signature"),
+		);
 	});
 
 	it("writes no row, so the clip is not listed", async () => {
@@ -304,9 +324,16 @@ describe("confirming an upload", () => {
 });
 
 describe("the same file", () => {
-	it("is refused under another name when preparing", async () => {
-		await uploaded();
-		await expectError(await prepare({ name: "other.mp4" }), 409, "duplicate");
+	it("is not sent again, but gets a link for the picture of the clip already in the pool", async () => {
+		const id = await uploaded();
+
+		const response = await prepare({ name: "other.mp4" });
+
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as { duplicate: boolean; pictureUrl: string };
+		expect(Object.keys(body).sort()).toEqual(["duplicate", "pictureUrl"]);
+		expect(body.duplicate).toBe(true);
+		expect(new URL(body.pictureUrl).pathname).toBe(`/foot-reel-clips/${pictureOf(footballer, id)}`);
 	});
 
 	it("is refused when confirming, and the second object is deleted", async () => {
@@ -316,7 +343,9 @@ describe("the same file", () => {
 
 		await expectError(await confirm(second, { name: "other.mp4" }), 409, "duplicate");
 
-		expect([...r2.objects.keys()]).toEqual([keyOf(footballer, first)]);
+		expect([...r2.objects.keys()].sort()).toEqual(
+			[keyOf(footballer, first), pictureOf(footballer, first)].sort(),
+		);
 		expect(tables.rows).toHaveLength(1);
 	});
 
@@ -392,8 +421,26 @@ describe("watching and deleting", () => {
 		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
 	});
 
-	it("deletes the file and the row, and answers 204 again afterwards", async () => {
+	it("keeps the row when the picture cannot be deleted, and succeeds the next time", async () => {
 		const id = await uploaded();
+		r2.faults.set(`delete ${pictureOf(footballer, id)}`, "error");
+
+		await expectError(
+			await call("DELETE", `${footballer}/clips/${id}`),
+			503,
+			"storage_unavailable",
+		);
+		expect(tables.rows).toHaveLength(1);
+
+		r2.faults.clear();
+		expect((await call("DELETE", `${footballer}/clips/${id}`)).status).toBe(204);
+		expect(r2.objects.size).toBe(0);
+		expect(tables.rows).toEqual([]);
+	});
+
+	it("deletes the file, the picture and the row, and answers 204 again afterwards", async () => {
+		const id = await uploaded();
+		expect(r2.objects.has(pictureOf(footballer, id))).toBe(true);
 
 		expect((await call("DELETE", `${footballer}/clips/${id}`)).status).toBe(204);
 		expect(r2.objects.size).toBe(0);
@@ -457,7 +504,7 @@ describe("a footballer's own clips", () => {
 	const watch = (cookie = cookies.footballer, query = "") =>
 		app.request(`/api/clips${query}`, { headers: { cookie } }, env);
 
-	type Watchable = { id: string; url: string };
+	type Watchable = { id: string; url: string; picture: string };
 
 	async function watchable(cookie = cookies.footballer, query = "") {
 		const response = await watch(cookie, query);
@@ -490,7 +537,7 @@ describe("a footballer's own clips", () => {
 		expect((await app.request(`/api/clips/${other}`, { headers: { cookie: cookies.footballer } }, env)).status).toBe(404);
 	});
 
-	it("keeps the order of the administrator's list and gives only an ID and a link", async () => {
+	it("keeps the order of the administrator's list and gives only an ID and two links", async () => {
 		await uploaded({ name: "2.mp4", sha256: hash("b") });
 		await uploaded({ name: "10.mp4", sha256: hash("c") });
 		await uploaded({ name: "1.mp4", sha256: hash("d") });
@@ -498,7 +545,7 @@ describe("a footballer's own clips", () => {
 		const clips = await watchable();
 
 		expect(clips.map(({ id }) => id)).toEqual((await list()).map(({ id }) => id));
-		for (const clip of clips) expect(Object.keys(clip).sort()).toEqual(["id", "url"]);
+		for (const clip of clips) expect(Object.keys(clip).sort()).toEqual(["id", "picture", "url"]);
 	});
 
 	it("gives hour-long signed links to read the footballer's own objects", async () => {
@@ -511,6 +558,19 @@ describe("a footballer's own clips", () => {
 		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
 		expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
 		expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
+	});
+
+	it("gives a signed link to each picture, also when there is none in the bucket", async () => {
+		const id = await uploaded();
+		r2.objects.delete(pictureOf(footballer, id));
+
+		const [clip] = await watchable();
+
+		const url = new URL(clip!.picture);
+		expect(url.pathname).toBe(`/foot-reel-clips/${pictureOf(footballer, id)}`);
+		expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
+		expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
+		expect(logged.join("\n")).not.toContain("X-Amz");
 	});
 
 	it("answers 503 when the session cannot be checked", async () => {

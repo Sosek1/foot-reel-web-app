@@ -522,12 +522,12 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [ ] 1.1 Tests confirm that a link for a picture is a signed PUT for `image/jpeg` at the clip's own key, and that a repeated file gets 200 `duplicate` with the link of the clip already in the pool: `npm test`
-- [ ] 1.2 Tests confirm that the picture is deleted with the clip, with a rejected file and with a real duplicate, and that the row stays when deleting the picture fails
-- [ ] 1.3 Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", that a skipped file stays "skipped", and that files without a picture are counted
-- [ ] 1.4 Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link
-- [ ] 1.5 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again
-- [ ] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
+- [x] 1.1 Tests confirm that a link for a picture is a signed PUT for `image/jpeg` at the clip's own key, and that a repeated file gets 200 `duplicate` with the link of the clip already in the pool: `npm test`
+- [x] 1.2 Tests confirm that the picture is deleted with the clip, with a rejected file and with a real duplicate, and that the row stays when deleting the picture fails
+- [x] 1.3 Tests confirm that a picture that fails, hangs or is stopped leaves the file "added", that a skipped file stays "skipped", and that files without a picture are counted
+- [x] 1.4 Tests confirm that each item of `GET /api/clips` has a signed `picture`, and that no log line holds a key or a link
+- [x] 1.5 With `npm run dev`, the fake server and local R2, a scripted Chromium run uploads generated 1080x1920 clips, finds a JPEG of at most 640 px and under 100 KB for each, and gives a picture to a clip whose picture was removed by selecting its file again
+- [x] 1.6 Types, build, dry run and lint pass: `npm run check && npm run lint`
 - [ ] 1.7 The deploy run for the push succeeds
 
 #### Manual

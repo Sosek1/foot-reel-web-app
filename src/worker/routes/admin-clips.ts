@@ -50,7 +50,7 @@ export const adminClipRoutes = new Hono<Ids>()
 	.post("/uploads", ids, async (c) => {
 		const result = await prepareUpload(c.env, c.var.footballerId, await bodyOf(c.req.raw));
 		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
-		return c.json(result, 201);
+		return c.json(result, "duplicate" in result ? 200 : 201);
 	})
 	.put("/:clipId", ids, async (c) => {
 		const { footballerId, clipId } = c.var;

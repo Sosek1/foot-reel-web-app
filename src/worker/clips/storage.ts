@@ -6,12 +6,17 @@ import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
 const TIME_LIMIT_MS = 10_000;
 const LINK_LIFETIME_S = 3600;
 export const CLIP_TYPE = "video/mp4";
+export const PICTURE_TYPE = "image/jpeg";
 
 export type StorageError = "storage_unavailable";
 
 /** Built only from IDs, so nothing a user typed ever reaches a key. */
 export const clipKey = (footballerId: string, clipId: string) =>
 	`footballers/${footballerId}/${clipId}.mp4`;
+
+/** The small picture of a clip, beside its file. */
+export const pictureKey = (footballerId: string, clipId: string) =>
+	`footballers/${footballerId}/${clipId}.jpg`;
 
 /** Only the error's name: messages can hold keys and addresses. */
 function failed(operation: string, error?: unknown): StorageError {
@@ -50,9 +55,9 @@ export function createStorage(env: Env) {
 	}
 
 	return {
-		/** A link that takes one MP4 at this key. */
-		signPut: (key: string) =>
-			limited("sign put", () => sign(key, "PUT", { "content-type": CLIP_TYPE })),
+		/** A link that takes one file of this type at this key. */
+		signPut: (key: string, type: typeof CLIP_TYPE | typeof PICTURE_TYPE) =>
+			limited("sign put", () => sign(key, "PUT", { "content-type": type })),
 		signGet: (key: string) => limited("sign get", () => sign(key, "GET", {})),
 		/** The object's size, or null when there is no object. */
 		head: (key: string) =>

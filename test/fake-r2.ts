@@ -7,12 +7,13 @@ export type R2Fault = "error" | "hang";
 export function createFakeR2(accessKeyId = "local-key") {
 	/** Key to size in bytes: no test needs the content. */
 	const objects = new Map<string, number>();
-	const faults = new Map<R2Operation, R2Fault>();
+	/** For every key, or for one: "delete" or "delete <key>". */
+	const faults = new Map<R2Operation | `${R2Operation} ${string}`, R2Fault>();
 	const calls: { operation: R2Operation; key: string }[] = [];
 
 	async function run<T>(operation: R2Operation, key: string, work: () => T): Promise<T> {
 		calls.push({ operation, key });
-		const fault = faults.get(operation);
+		const fault = faults.get(`${operation} ${key}`) ?? faults.get(operation);
 		if (fault === "hang") return new Promise<T>(() => {});
 		if (fault === "error") throw new Error(`R2 ${operation} failed`);
 		return work();

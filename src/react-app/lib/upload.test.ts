@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiResult } from "./api.ts";
-import { createUpload, MAX_SIZE, type UploadItem, type UploadSteps } from "./upload.ts";
+import {
+	createUpload,
+	MAX_SIZE,
+	type PreparedUpload,
+	type UploadItem,
+	type UploadSteps,
+} from "./upload.ts";
 
 type File = { name: string; size: number };
 
@@ -14,9 +20,14 @@ function fakeSteps<R extends Partial<UploadSteps<File>> = {}>(replaced: R = {} a
 	return {
 		hash: vi.fn(async ({ name }: File) => `hash of ${name}`),
 		prepare: vi.fn(async (input: { name: string }) =>
-			ok({ id: `id of ${input.name}`, url: `url of ${input.name}` }),
+			ok({
+				id: `id of ${input.name}`,
+				url: `url of ${input.name}`,
+				pictureUrl: `picture url of ${input.name}`,
+			}),
 		),
 		send: vi.fn<UploadSteps<File>["send"]>(async () => true),
+		picture: vi.fn<UploadSteps<File>["picture"]>(async () => true),
 		confirm: vi.fn<UploadSteps<File>["confirm"]>(async () => ok({})),
 		refused: vi.fn(),
 		...replaced,
@@ -56,7 +67,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("the upload queue", () => {
-	it("takes each file through the four steps and counts it as added", async () => {
+	it("takes each file through the five steps and counts it as added", async () => {
 		const { done, steps, states } = start([file("a.mp4", 5)]);
 		await done;
 
@@ -135,13 +146,13 @@ describe("the upload queue", () => {
 		expect(steps.hash).toHaveBeenCalledTimes(1);
 	});
 
-	it.each(["prepare", "confirm"] as const)("skips a duplicate found at %s", async (step) => {
-		const steps = fakeSteps({ [step]: vi.fn(async () => fail(409, "duplicate")) });
+	it("skips a duplicate found at confirm", async () => {
+		const steps = fakeSteps({ confirm: vi.fn(async () => fail<unknown>(409, "duplicate")) });
 		const { done, states } = start([file("a.mp4")], steps);
 		await done;
 
 		expect(states()).toEqual(["skipped"]);
-		expect(steps.confirm).toHaveBeenCalledTimes(step === "confirm" ? 1 : 0);
+		expect(steps.confirm).toHaveBeenCalledTimes(1);
 	});
 
 	it("repeats an unclear confirmation up to three times, with pauses", async () => {
@@ -253,7 +264,7 @@ describe("the upload queue", () => {
 	});
 
 	it.each([401, 403])("stops and leaves when the server answers %i", async (status) => {
-		const prepare = vi.fn(async () => fail<{ id: string; url: string }>(status, "no"));
+		const prepare = vi.fn(async () => fail<PreparedUpload>(status, "no"));
 		const steps = fakeSteps({ prepare });
 		const { done } = start(names(10), steps);
 		await done;
@@ -261,5 +272,113 @@ describe("the upload queue", () => {
 		expect(steps.refused).toHaveBeenCalledTimes(1);
 		expect(prepare.mock.calls.length).toBeLessThanOrEqual(3);
 		expect(steps.send).not.toHaveBeenCalled();
+	});
+});
+
+describe("pictures of clips", () => {
+	const duplicate = () =>
+		vi.fn(async () => ok<PreparedUpload>({ duplicate: true, pictureUrl: "old picture url" }));
+	const without = (items: UploadItem[]) => items.map(({ noPicture }) => noPicture ?? false);
+
+	it("sends a picture after the file has arrived and before it is confirmed", async () => {
+		const order: string[] = [];
+		const { done, steps, items } = start(
+			[file("a.mp4")],
+			fakeSteps({
+				send: vi.fn(async () => (order.push("send"), true)),
+				picture: vi.fn(async () => (order.push("picture"), true)),
+				confirm: vi.fn(async () => (order.push("confirm"), ok({}))),
+			}),
+		);
+		await done;
+
+		expect(order).toEqual(["send", "picture", "confirm"]);
+		expect(steps.picture.mock.calls).toHaveLength(1);
+		expect(without(items())).toEqual([false]);
+	});
+
+	it("gives a picture to a file already in the pool, which stays skipped", async () => {
+		const picture = vi.fn<UploadSteps<File>["picture"]>(async () => true);
+		const { done, steps, states, items } = start(
+			[file("a.mp4")],
+			fakeSteps({ prepare: duplicate(), picture }),
+		);
+		await done;
+
+		expect(states()).toEqual(["skipped"]);
+		expect(picture.mock.calls[0]?.slice(0, 2)).toEqual(["old picture url", file("a.mp4")]);
+		expect(steps.send).not.toHaveBeenCalled();
+		expect(steps.confirm).not.toHaveBeenCalled();
+		expect(without(items())).toEqual([false]);
+	});
+
+	it.each([
+		["fails", async () => false],
+		["throws", async () => Promise.reject(new Error("no frame"))],
+	])("leaves the file added when the picture %s, and counts it", async (_, step) => {
+		const { done, states, items } = start([file("a.mp4")], fakeSteps({ picture: vi.fn(step) }));
+		await done;
+
+		expect(states()).toEqual(["added"]);
+		expect(without(items())).toEqual([true]);
+	});
+
+	it("counts a skipped file that got no picture", async () => {
+		const { done, states, items } = start(
+			[file("a.mp4")],
+			fakeSteps({ prepare: duplicate(), picture: vi.fn(async () => false) }),
+		);
+		await done;
+
+		expect(states()).toEqual(["skipped"]);
+		expect(without(items())).toEqual([true]);
+	});
+
+	it("gives a picture 15 seconds, then stops it and goes on", async () => {
+		let signal: AbortSignal | undefined;
+		const picture = vi.fn((...[, , given]: Parameters<UploadSteps<File>["picture"]>) => {
+			signal = given;
+			return new Promise<boolean>(() => {});
+		});
+		const { done, steps, states, items } = start([file("a.mp4")], fakeSteps({ picture }));
+		await vi.advanceTimersByTimeAsync(14_999);
+		expect(steps.confirm).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(1);
+		await done;
+
+		expect(signal?.aborted).toBe(true);
+		expect(states()).toEqual(["added"]);
+		expect(without(items())).toEqual([true]);
+	});
+
+	it("stops a picture with the upload, and confirms nothing", async () => {
+		let signal: AbortSignal | undefined;
+		const picture = vi.fn((...[, , given]: Parameters<UploadSteps<File>["picture"]>) => {
+			signal = given;
+			return new Promise<boolean>(() => {});
+		});
+		const { upload, done, steps } = start([file("a.mp4")], fakeSteps({ picture }));
+		await settle();
+
+		upload.stop();
+		await done;
+
+		expect(signal?.aborted).toBe(true);
+		expect(steps.confirm).not.toHaveBeenCalled();
+	});
+
+	it("does not count a failed file as one without a picture", async () => {
+		const { done, states, items } = start(
+			[file("a.mp4")],
+			fakeSteps({
+				picture: vi.fn(async () => false),
+				confirm: vi.fn(async () => fail<unknown>(422, "file_rejected")),
+			}),
+		);
+		await done;
+
+		expect(states()).toEqual(["failed"]);
+		expect(without(items())).toEqual([false]);
 	});
 });

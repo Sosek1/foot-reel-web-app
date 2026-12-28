@@ -8,6 +8,8 @@ export const MAX_SIZE = 100 * 1024 * 1024;
 const MAX_NAME = 255;
 const AT_ONCE = 3;
 const STALL_MS = 60_000;
+/** For making a picture and sending it, both together. */
+const PICTURE_MS = 15_000;
 /** One entry for each repeat of a confirmation. */
 const PAUSES_MS = [1000, 2000, 3000];
 
@@ -21,7 +23,14 @@ export type UploadItem = {
 	/** While sending. */
 	percent: number;
 	reason?: RejectReason;
+	/** Added or skipped, but its picture was not made or did not arrive. */
+	noPicture?: boolean;
 };
+
+/** A new clip, or one already in the pool that only takes a picture. */
+export type PreparedUpload =
+	| { id: string; url: string; pictureUrl: string }
+	| { duplicate: true; pictureUrl: string };
 
 export type UploadSteps<F> = {
 	hash(file: F): Promise<string>;
@@ -29,7 +38,7 @@ export type UploadSteps<F> = {
 		name: string;
 		size: number;
 		sha256: string;
-	}): Promise<ApiResult<{ id: string; url: string }>>;
+	}): Promise<ApiResult<PreparedUpload>>;
 	/** True when the file arrived. */
 	send(
 		url: string,
@@ -37,6 +46,8 @@ export type UploadSteps<F> = {
 		onProgress: (percent: number) => void,
 		signal: AbortSignal,
 	): Promise<boolean>;
+	/** Makes a small picture of the file and sends it. True when it arrived. */
+	picture(url: string, file: F, signal: AbortSignal): Promise<boolean>;
 	confirm(
 		id: string,
 		input: { name: string; sha256: string; batchId: string },
@@ -112,6 +123,25 @@ export function createUpload<F extends { name: string; size: number }>(
 		}
 	}
 
+	/** Never decides a file's outcome: a failure, a stop and a timeout all just mean no picture. */
+	async function sendPicture(url: string, file: F) {
+		const abort = new AbortController();
+		const stop = () => abort.abort();
+		const timer = setTimeout(stop, PICTURE_MS);
+		stopping.signal.addEventListener("abort", stop);
+		const aborted = new Promise<false>((resolve) => {
+			abort.signal.addEventListener("abort", () => resolve(false));
+		});
+		try {
+			return await Promise.race([steps.picture(url, file, abort.signal), aborted]);
+		} catch {
+			return false;
+		} finally {
+			clearTimeout(timer);
+			stopping.signal.removeEventListener("abort", stop);
+		}
+	}
+
 	const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 	function refuse(result: ApiResult<unknown>) {
@@ -130,18 +160,30 @@ export function createUpload<F extends { name: string; size: number }>(
 		if (stopped()) return;
 		if (!prepared.ok) {
 			if (isRefusal(prepared)) return void refuse(prepared);
-			return prepared.error === "duplicate" ? "skipped" : "failed";
+			return "failed";
 		}
-		const sent = await sendWatched(prepared.data.url, file, index);
+		const { data } = prepared;
+		if (!("duplicate" in data)) {
+			const sent = await sendWatched(data.url, file, index);
+			if (stopped()) return;
+			if (!sent) return "failed";
+		}
+		const pictured = await sendPicture(data.pictureUrl, file);
 		if (stopped()) return;
-		if (!sent) return "failed";
+		/** The file is in the pool, with or without a picture. */
+		const inPool = (state: "added" | "skipped") => {
+			if (!pictured) change(index, { noPicture: true });
+			return state;
+		};
+		if ("duplicate" in data) return inPool("skipped");
 
 		const input = { name: file.name, sha256, batchId };
 		for (let repeat = 0; ; repeat++) {
-			const confirmed = await steps.confirm(prepared.data.id, input);
+			const confirmed = await steps.confirm(data.id, input);
 			if (stopped()) return;
-			if (confirmed.ok) return "added";
+			if (confirmed.ok) return inPool("added");
 			if (isRefusal(confirmed)) return void refuse(confirmed);
+			// The same content went in under another ID meanwhile; this picture goes with our copy.
 			if (confirmed.error === "duplicate") return "skipped";
 			const wait = PAUSES_MS[repeat];
 			if (!isUnclear(confirmed) || wait === undefined) return "failed";
