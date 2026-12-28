@@ -9,7 +9,11 @@
 	},
 	"upload_source_maps": true,
 	"vars": {
-		"COMMIT_SHA": "dev"
+		"COMMIT_SHA": "dev",
+		"SUPABASE_URL": "https://exgxempryzwjqpymxwxk.supabase.co"
+	},
+	"secrets": {
+		"required": ["SUPABASE_SECRET_KEY"]
 	},
 	"assets": {
 		"directory": "./dist/client",
