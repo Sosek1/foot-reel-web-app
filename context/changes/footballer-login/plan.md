@@ -585,7 +585,7 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 - [x] 1.1 Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit` — 566bbe1
 - [x] 1.2 Tests pass, including one that logs in against the fake Auth server: `npm test` — 566bbe1
 - [x] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint` — 566bbe1
-- [ ] 1.4 The deploy run for the push succeeds with the tests step in it: `gh api repos/Sosek1/foot-reel-web-app/actions/runs`
+- [x] 1.4 The deploy run for the push succeeds with the tests step in it: `gh api repos/Sosek1/foot-reel-web-app/actions/runs` — 30e40eb
 
 #### Manual
 
@@ -598,17 +598,17 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 
 #### Automated
 
-- [ ] 2.1 Tests cover every row of the API contract for login, logout and the current user: `npm test`
-- [ ] 2.2 Tests confirm the cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and that no response body contains a token
-- [ ] 2.3 Tests confirm that a 429, a 5xx, a network failure and a timeout while refreshing an expired token answer 503 within 6 seconds and leave the cookie unchanged
-- [ ] 2.4 Tests confirm that a refused refresh with an expired token answers 401 and clears the cookie
-- [ ] 2.5 Tests confirm that a role placed only in `user_metadata`, or an unknown role, gives 403
-- [ ] 2.6 Tests confirm that a footballer gets 403 from a route guarded for administrators
-- [ ] 2.7 Types, build, dry run and lint pass: `npm run check && npm run lint`
-- [ ] 2.8 The deploy run succeeds and its smoke test confirms both new live checks
-- [ ] 2.9 Tests confirm that a malformed token and a token refused by `/auth/v1/user` answer 401 and clear the cookie
-- [ ] 2.10 Tests confirm that a login Supabase does not answer gives 503 within 6 seconds and sets no cookie
-- [ ] 2.11 The smoke test logs in as the test footballer on the live address, gets the role `footballer`, and logs out
+- [x] 2.1 Tests cover every row of the API contract for login, logout and the current user: `npm test` — 1fd5eca
+- [x] 2.2 Tests confirm the cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and that no response body contains a token — 1fd5eca
+- [x] 2.3 Tests confirm that a 429, a 5xx, a network failure and a timeout while refreshing an expired token answer 503 within 6 seconds and leave the cookie unchanged — 1fd5eca
+- [x] 2.4 Tests confirm that a refused refresh with an expired token answers 401 and clears the cookie — 1fd5eca
+- [x] 2.5 Tests confirm that a role placed only in `user_metadata`, or an unknown role, gives 403 — 1fd5eca
+- [x] 2.6 Tests confirm that a footballer gets 403 from a route guarded for administrators — 1fd5eca
+- [x] 2.7 Types, build, dry run and lint pass: `npm run check && npm run lint` — 1fd5eca
+- [x] 2.8 The deploy run succeeds and its smoke test confirms both new live checks — 1fd5eca
+- [x] 2.9 Tests confirm that a malformed token and a token refused by `/auth/v1/user` answer 401 and clear the cookie — 1fd5eca
+- [x] 2.10 Tests confirm that a login Supabase does not answer gives 503 within 6 seconds and sets no cookie — 1fd5eca
+- [x] 2.11 The smoke test logs in as the test footballer on the live address, gets the role `footballer`, and logs out — 1fd5eca
 
 ### Phase 3: Login and Role Screens
 
