@@ -8,6 +8,8 @@ import {
 	returnStart,
 	returnFetches,
 	seenMemory,
+	sentText,
+	toSendText,
 	startAt,
 	welcomeText,
 	writeMemory,
@@ -219,5 +221,19 @@ describe("starting from the beginning", () => {
 
 		expect(startAt(memory, ["a", "b", "c"]).kind).toBe("continue");
 		expect(startAt(memory, ["d", "a", "b", "c"])).toEqual({ index: 0, kind: "new", count: 1 });
+	});
+});
+
+describe("the texts of a reel", () => {
+	it.each([
+		[1, "1 klip do montażu", "1 klip poszedł do montażu"],
+		[2, "2 klipy do montażu", "2 klipy poszły do montażu"],
+		[5, "5 klipów do montażu", "5 klipów poszło do montażu"],
+		[12, "12 klipów do montażu", "12 klipów poszło do montażu"],
+		[22, "22 klipy do montażu", "22 klipy poszły do montażu"],
+		[25, "25 klipów do montażu", "25 klipów poszło do montażu"],
+	])("count %i clips", (count, waiting, sent) => {
+		expect(toSendText(count)).toBe(waiting);
+		expect(sentText(count)).toBe(sent);
 	});
 });

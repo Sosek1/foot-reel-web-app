@@ -1,5 +1,5 @@
 // The footballer's pool: fetching the list, where watching starts and what the phone remembers.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -51,6 +51,14 @@ function storeMemory(key: string, memory: Memory) {
 	}
 }
 
+/** What the other screens may ask of the watching one, which owns the list. */
+export type WatchControl = {
+	/** Fetches the list again. */
+	refresh: () => Promise<unknown>;
+	/** The same, only when the links are getting old. */
+	freshen: () => void;
+};
+
 export function Watch({
 	userId,
 	covered,
@@ -61,6 +69,10 @@ export function Watch({
 	inReel,
 	trouble,
 	onList,
+	fresh,
+	onMakeReel,
+	onSound,
+	control,
 }: {
 	userId: string;
 	/** Another tab lies over the clips. */
@@ -74,6 +86,10 @@ export function Watch({
 	trouble: Trouble;
 	/** Every list the server gives, for the rest of the footballer's screens. */
 	onList: (clips: WatchableClip[]) => void;
+	fresh: WatchableClip[];
+	onMakeReel: () => void;
+	onSound: (on: boolean) => void;
+	control: Ref<WatchControl>;
 }) {
 	const key = `foot-reel-place:${userId}`;
 	const [pool, setPool] = useState<Pool>({ kind: "loading" });
@@ -154,6 +170,17 @@ export function Watch({
 				return fetched;
 			}),
 		[fetchList, relinked],
+	);
+
+	useImperativeHandle(
+		control,
+		() => ({
+			refresh,
+			freshen: () => {
+				if (linksAreOld(fetchedAt.current, Date.now())) void refresh();
+			},
+		}),
+		[refresh],
 	);
 
 	const current = pool.kind === "ready" ? pool.current : null;
@@ -295,6 +322,9 @@ export function Watch({
 			inReel={inReel}
 			trouble={trouble}
 			onSave={marks.tap}
+			fresh={fresh}
+			onMakeReel={onMakeReel}
+			onSound={onSound}
 		/>
 	);
 }

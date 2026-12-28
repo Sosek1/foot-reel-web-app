@@ -3,15 +3,22 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 	useSyncExternalStore,
 } from "react";
 import { SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { createBack } from "@/lib/back";
+import { createDraft, type Order } from "@/lib/draft";
 import { createMarks, type MarkStorage } from "@/lib/marks";
 import type { WatchableClip } from "@/lib/watching";
-import { Watch } from "./footballer/Watch";
+import { ClipPreview } from "./footballer/ClipPreview";
+import { NewReel } from "./footballer/NewReel";
+import { ReelNotes } from "./footballer/ReelNotes";
+import { ReelSent } from "./footballer/ReelSent";
+import { Watch, type WatchControl } from "./footballer/Watch";
 import type { ScreenProps } from "./Layout";
 
 /** How often taps that did not go through are tried again while the page is visible. */
@@ -56,6 +63,48 @@ function useMarks(userId: string, onRefused: (status: 401 | 403) => void) {
 	return { marks, ...useSyncExternalStore(marks.subscribe, marks.snapshot) };
 }
 
+type Over =
+	| { kind: "pick" }
+	| { kind: "preview"; clipId: string }
+	| { kind: "notes" }
+	| { kind: "sent"; order: Order };
+
+/** The screens over the tabs, closed by the phone's Back as well as by their own buttons. */
+function useBack() {
+	const [back] = useState(() => createBack<Over>(window.history));
+	useEffect(() => {
+		window.addEventListener("popstate", back.popped);
+		return () => window.removeEventListener("popstate", back.popped);
+	}, [back]);
+	return { back, screens: useSyncExternalStore(back.subscribe, back.snapshot) };
+}
+
+/** The unsent order of one account. */
+function useDraft(
+	userId: string,
+	run: <T>(job: () => Promise<T>) => Promise<T>,
+	onSent: (order: Order) => void,
+	onRefused: (status: 401 | 403) => void,
+) {
+	const [draft] = useState(() =>
+		createDraft({
+			account: userId,
+			storage: storageOrNull(),
+			newId: () => crypto.randomUUID(),
+			send: (id, clipIds, notes) => api(`/api/orders/${id}`, { clipIds, notes }, "PUT"),
+			fetchOrders: () => api("/api/orders"),
+			run,
+			onSent,
+			onRefused,
+		}),
+	);
+
+	// Left by a page that closed before it had an answer.
+	useEffect(() => void draft.check(), [draft]);
+
+	return { draft, unsent: useSyncExternalStore(draft.subscribe, draft.snapshot) };
+}
+
 /** The footballer's own frame: dark, full screen, with the menu floating over its foot. */
 export function FootballerScreen({
 	user,
@@ -65,12 +114,120 @@ export function FootballerScreen({
 	const [tab, setTab] = useState<"watch" | "profile">("watch");
 	const showClips = useCallback(() => setTab("watch"), []);
 	const { marks, saved, trouble } = useMarks(user.id, onRefused);
-	/** The newest list the server gave. */
-	const [latest, setLatest] = useState<WatchableClip[]>([]);
-	const inReel = useMemo(
-		() => new Set(latest.filter((clip) => clip.inReel).map((clip) => clip.id)),
-		[latest],
+	/** The newest list the server gave, or null before the first one. */
+	const [latest, setLatest] = useState<WatchableClip[] | null>(null);
+	/** Sent since that list was asked for, so it may not know yet. */
+	const [sentNow, setSentNow] = useState<readonly string[]>([]);
+	const [gone, setGone] = useState(false);
+	const [sound, setSound] = useState(false);
+	const watch = useRef<WatchControl>(null);
+
+	const onSent = useCallback(
+		(order: Order) => setSentNow((ids) => [...ids, ...order.clipIds]),
+		[],
 	);
+	const { draft, unsent } = useDraft(user.id, marks.run, onSent, onRefused);
+	const { back, screens } = useBack();
+
+	const pool = useMemo(() => latest ?? [], [latest]);
+	const places = useMemo(() => new Map(pool.map((clip, index) => [clip.id, index + 1])), [pool]);
+	const inReel = useMemo(
+		() => new Set([...pool.filter((clip) => clip.inReel).map((clip) => clip.id), ...sentNow]),
+		[pool, sentNow],
+	);
+	const savedClips = useMemo(() => pool.filter((clip) => saved.has(clip.id)), [pool, saved]);
+	const fresh = useMemo(
+		() => savedClips.filter((clip) => !inReel.has(clip.id)),
+		[savedClips, inReel],
+	);
+	const picked = useMemo(() => new Set(unsent.clipIds), [unsent.clipIds]);
+	const pickedClips = savedClips.filter((clip) => picked.has(clip.id));
+
+	// Not before the first list: an empty pool would empty the picks.
+	useEffect(() => {
+		if (latest) {
+			draft.keep(
+				latest.map((clip) => clip.id),
+				saved,
+			);
+		}
+	}, [draft, latest, saved, unsent.clipIds]);
+
+	function makeReel() {
+		setGone(false);
+		watch.current?.freshen();
+		back.open({ kind: "pick" });
+	}
+
+	function toWatching() {
+		setTab("watch");
+		back.clear();
+	}
+
+	async function send() {
+		back.block(true);
+		const outcome = await draft.send();
+		back.block(false);
+		if (outcome.kind === "sent") back.replace({ kind: "sent", order: outcome.order });
+		else if (outcome.kind === "clips_gone") {
+			await watch.current?.refresh();
+			setGone(true);
+			back.close();
+		}
+	}
+
+	/** One screen of the stack. */
+	function screen(over: Over) {
+		switch (over.kind) {
+			case "pick":
+				return (
+					<NewReel
+						clips={savedClips}
+						places={places}
+						picked={picked}
+						inReel={inReel}
+						gone={gone}
+						onToggle={draft.toggle}
+						onPickAll={draft.pick}
+						onPreview={(clipId) => back.open({ kind: "preview", clipId })}
+						onContinue={() => {
+							setGone(false);
+							back.open({ kind: "notes" });
+						}}
+						onBack={back.close}
+						onWatch={toWatching}
+					/>
+				);
+			case "preview": {
+				const clip = pool.find((item) => item.id === over.clipId);
+				return (
+					clip && (
+						<ClipPreview
+							clip={clip}
+							sound={sound}
+							saved={saved.has(clip.id)}
+							inReel={inReel.has(clip.id)}
+							onSave={(on) => marks.tap(clip.id, on)}
+							onClose={back.close}
+						/>
+					)
+				);
+			}
+			case "notes":
+				return (
+					<ReelNotes
+						clips={pickedClips}
+						places={places}
+						draft={unsent}
+						onNotes={draft.setNotes}
+						onSend={() => void send()}
+						onBack={back.close}
+					/>
+				);
+			case "sent":
+				return <ReelSent order={over.order} clips={pool} places={places} onWatch={toWatching} />;
+		}
+	}
 
 	// On <html>, so no white shows at the edges. The page itself never scrolls or reloads by a pull.
 	useLayoutEffect(() => {
@@ -97,11 +254,11 @@ export function FootballerScreen({
 
 	return (
 		<div className="fixed inset-x-0 top-0 mx-auto h-dvh w-full max-w-[430px] overflow-hidden bg-background text-foreground [--above-menu:calc(max(12px,env(safe-area-inset-bottom))+72px)]">
-			<main className="h-full" inert={tab !== "watch"}>
+			<main className="h-full" inert={tab !== "watch" || screens.length > 0}>
 				<h2 className="sr-only">Twoje klipy</h2>
 				<Watch
 					userId={user.id}
-					covered={tab !== "watch"}
+					covered={tab !== "watch" || screens.length > 0}
 					onWelcome={showClips}
 					onRefused={onRefused}
 					marks={marks}
@@ -109,11 +266,16 @@ export function FootballerScreen({
 					inReel={inReel}
 					trouble={trouble}
 					onList={setLatest}
+					fresh={fresh}
+					onMakeReel={makeReel}
+					onSound={setSound}
+					control={watch}
 				/>
 			</main>
 
 			{tab === "profile" && (
 				<section
+					inert={screens.length > 0}
 					aria-label="Profil"
 					className="absolute inset-0 flex flex-col gap-4 overflow-y-auto bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-(--above-menu)"
 				>
@@ -134,34 +296,47 @@ export function FootballerScreen({
 				</section>
 			)}
 
-			<nav
-				aria-label="Menu główne"
-				className="absolute inset-x-5 bottom-[max(12px,env(safe-area-inset-bottom))] flex h-14 rounded-full bg-card/82 px-2 shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
-			>
-				<button
-					type="button"
-					aria-label="Oglądaj"
-					aria-current={tab === "watch" ? "page" : undefined}
-					onClick={showClips}
-					className={tabClass("watch")}
+			{screens.length === 0 && (
+				<nav
+					aria-label="Menu główne"
+					className="absolute inset-x-5 bottom-[max(12px,env(safe-area-inset-bottom))] flex h-14 rounded-full bg-card/82 px-2 shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
 				>
-					<SquarePlay aria-hidden className="size-[26px]" />
-				</button>
-				<button
-					type="button"
-					aria-label="Profil"
-					aria-current={tab === "profile" ? "page" : undefined}
-					onClick={() => setTab("profile")}
-					className={tabClass("profile")}
-				>
-					<span
-						aria-hidden
-						className="flex size-[30px] items-center justify-center rounded-full border-[1.75px] border-current text-xs font-semibold"
+					<button
+						type="button"
+						aria-label="Oglądaj"
+						aria-current={tab === "watch" ? "page" : undefined}
+						onClick={showClips}
+						className={tabClass("watch")}
 					>
-						{initials}
-					</span>
-				</button>
-			</nav>
+						<SquarePlay aria-hidden className="size-[26px]" />
+					</button>
+					<button
+						type="button"
+						aria-label="Profil"
+						aria-current={tab === "profile" ? "page" : undefined}
+						onClick={() => setTab("profile")}
+						className={tabClass("profile")}
+					>
+						<span
+							aria-hidden
+							className="flex size-[30px] items-center justify-center rounded-full border-[1.75px] border-current text-xs font-semibold"
+						>
+							{initials}
+						</span>
+					</button>
+				</nav>
+			)}
+
+			{/* Each stays under the next, so that coming back finds it as it was. */}
+			{screens.map((over, index) => (
+				<div
+					key={index}
+					className="absolute inset-0 bg-background"
+					inert={index < screens.length - 1}
+				>
+					{screen(over)}
+				</div>
+			))}
 		</div>
 	);
 }

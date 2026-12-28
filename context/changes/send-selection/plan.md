@@ -569,7 +569,7 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 - [x] 3.7 Checks 3.2, 3.3, 3.4, 3.6 and 3.7 of `swipe-browsing` still pass in a scripted run — b6e54e2
 - [x] 3.8 Screenshots at 390x844 and 360x640 of a saved clip, an unsaved one, "not saved yet" and the welcome with saved clips show no covered or dimmed control — b6e54e2
 - [x] 3.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — b6e54e2
-- [ ] 3.10 The deploy run for the push succeeds
+- [x] 3.10 The deploy run for the push succeeds — d01f37d
 
 #### Manual
 
@@ -581,16 +581,16 @@ Back leads to the tab, as in Phase 4. Links in notes (`http` and `https` only) o
 
 #### Automated
 
-- [ ] 4.1 Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, an attempted draft whose order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
-- [ ] 4.2 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
-- [ ] 4.3 In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, all six stay saved, four of them with "W rolce", and the bar counts two
-- [ ] 4.4 In the same run, an answer lost after the server stored the order, followed by "Spróbuj ponownie" and in another case by a reload, leaves exactly one order
-- [ ] 4.5 In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before still reaches the server after the order; a 401 while sending leads to login and keeps picks and notes
-- [ ] 4.6 In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be sent again
-- [ ] 4.7 In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a swipe started on the top bar moves by one clip and presses nothing; a missing picture shows the plain tile
-- [ ] 4.8 In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching
-- [ ] 4.9 Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
-- [ ] 4.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 4.1 Tests cover each rule of the draft above, among them a changed draft after a lost answer, a reload during sending, an attempted draft whose order had arrived, an order sent while the queue is stopped, no sending by itself once online, and a late list after an order: `npm test`
+- [x] 4.2 Tests confirm the texts for 1, 2, 5, 12, 22 and 25 clips
+- [x] 4.3 In a scripted Chromium run with touch, a footballer saves six clips, picks four, writes notes with a link and sends; the server has one order with these four and the notes, all six stay saved, four of them with "W rolce", and the bar counts two
+- [x] 4.4 In the same run, an answer lost after the server stored the order, followed by "Spróbuj ponownie" and in another case by a reload, leaves exactly one order
+- [x] 4.5 In the same run, sending offline keeps picks and notes also after a reload, and sending succeeds once online; a tap saved offline just before still reaches the server after the order; a 401 while sending leads to login and keeps picks and notes
+- [x] 4.6 In the same run, a double tap on "Wyślij do montażu" gives one order, a clip deleted meanwhile leads back to picking, and the same clips can be sent again
+- [x] 4.7 In the same run, the preview plays, un-saving in it un-picks, and closing it returns to the same scroll position; a swipe started on the top bar moves by one clip and presses nothing; a missing picture shows the plain tile
+- [x] 4.8 In the same run, Back closes the preview, then notes, then picking, and keeps the picks and notes; during sending it changes nothing, and from the sent screen it leads to watching
+- [x] 4.9 Screenshots at 390x844 and 360x640 of the bar, the welcome, both end screens, picking, the preview, notes, no connection and sent match the prototype's layout and show no covered control or horizontal scrolling
+- [x] 4.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 4.11 The deploy run for the push succeeds
 
 #### Manual

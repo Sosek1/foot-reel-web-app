@@ -12,6 +12,7 @@ import {
 	type Start,
 	type WatchableClip,
 } from "@/lib/watching";
+import { ClipPicture } from "./ClipTile";
 import { Welcome } from "./Welcome";
 
 /** A pause this soon after a start with sound means the phone refused the sound. */
@@ -38,6 +39,9 @@ export function Player({
 	inReel,
 	trouble,
 	onSave,
+	fresh,
+	onMakeReel,
+	onSound,
 }: {
 	clips: WatchableClip[];
 	/** `clips.length` is the end screen. */
@@ -56,6 +60,10 @@ export function Player({
 	/** Why a tap on the bookmark is not saved yet. */
 	trouble: Trouble;
 	onSave: (clipId: string, saved: boolean) => void;
+	/** The saved clips that are not in a reel yet. */
+	fresh: WatchableClip[];
+	onMakeReel: () => void;
+	onSound: (on: boolean) => void;
 }) {
 	const count = clips.length;
 	const clip = clips[current];
@@ -77,6 +85,8 @@ export function Player({
 	const failures = useRef(new Map<string, number>());
 	const retrying = useRef(new Set<string>());
 	const soundStartedAt = useRef(-Infinity);
+
+	useEffect(() => onSound(sound), [sound, onSound]);
 
 	const problem = id === null ? undefined : broken.get(id);
 	const shouldPlay = id !== null && !paused && !covered && !hidden && !problem;
@@ -323,6 +333,33 @@ export function Player({
 							aria-hidden
 							className="pointer-events-none absolute inset-x-0 top-0 h-dvh bg-[linear-gradient(to_bottom,rgba(0,0,0,.55),rgba(0,0,0,.32)_64px,transparent_150px),linear-gradient(to_top,rgba(0,0,0,.6),rgba(0,0,0,.4)_130px,transparent_280px)]"
 						/>
+						{!welcome && fresh.length > 0 && (
+							<button
+								type="button"
+								onClick={(event) => {
+									event.stopPropagation();
+									onMakeReel();
+								}}
+								className="absolute inset-x-5 top-[max(8px,env(safe-area-inset-top))] flex h-13 items-center gap-2.5 rounded-full bg-card/82 pr-1.5 pl-2.5 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
+							>
+								<span aria-hidden className="flex pl-2">
+									{fresh.slice(0, 3).map((item) => (
+										<span
+											key={item.id}
+											className="-ml-2 size-8.5 overflow-hidden rounded-full bg-muted shadow-[0_0_0_2px_var(--card)]"
+										>
+											<ClipPicture src={item.picture} label="" />
+										</span>
+									))}
+								</span>
+								<span className="flex-1 text-left text-sm font-medium tabular-nums">
+									Zapisane: {fresh.length}
+								</span>
+								<span className="flex h-9.5 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground">
+									Zrób rolkę
+								</span>
+							</button>
+						)}
 						{!welcome && (
 							<div
 								className="absolute top-[calc(100dvh-var(--above-menu))] right-2 flex -translate-y-full flex-col items-center gap-1"
@@ -379,11 +416,40 @@ export function Player({
 					inert={current !== count}
 					className="flex h-full snap-start snap-always flex-col bg-background text-foreground"
 				>
-					<div className="flex flex-1 items-center justify-center p-6 text-center">
-						<h1 className="text-2xl font-semibold tracking-tight">To już wszystkie klipy</h1>
+					<div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+						<h1 className="text-2xl font-semibold tracking-tight">
+							{fresh.length > 0 ? "Czas na rolkę" : "To już wszystkie klipy"}
+						</h1>
+						{fresh.length > 0 ? (
+							<div aria-hidden className="flex gap-1">
+								{fresh.slice(0, 4).map((item) => (
+									<span key={item.id} className="h-28 w-16 overflow-hidden rounded-md bg-muted">
+										<ClipPicture src={item.picture} label="" />
+									</span>
+								))}
+							</div>
+						) : (
+							<p className="text-sm text-pretty text-muted-foreground">
+								{clips.some((item) => saved.has(item.id))
+									? "Wszystkie zapisane były już w rolce."
+									: "Nie masz zapisanych klipów. Obejrzyj jeszcze raz i zapisz te, z których chcesz mieć rolkę."}
+							</p>
+						)}
 					</div>
-					<div className="px-4 pb-(--above-menu)">
+					<div className="flex flex-col gap-2 px-4 pb-(--above-menu)">
+						{fresh.length > 0 && (
+							<Button
+								className="h-12 w-full"
+								onClick={(event) => {
+									event.stopPropagation();
+									onMakeReel();
+								}}
+							>
+								Zrób rolkę
+							</Button>
+						)}
 						<Button
+							variant={fresh.length > 0 ? "secondary" : "default"}
 							className="h-12 w-full"
 							disabled={restarting}
 							onClick={(event) => {
@@ -433,7 +499,12 @@ export function Player({
 			{!welcome && trouble && (
 				<p
 					role="status"
-					className="pointer-events-none absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] z-20 mx-auto w-fit rounded-full bg-black/70 px-3 py-1.5 text-center text-sm"
+					className={`pointer-events-none absolute inset-x-4 z-20 mx-auto w-fit rounded-full bg-black/70 px-3 py-1.5 text-center text-sm ${
+						// Below the bar, when there is one.
+						fresh.length > 0 && current < count
+							? "top-[calc(max(8px,env(safe-area-inset-top))+60px)]"
+							: "top-[max(12px,env(safe-area-inset-top))]"
+					}`}
 				>
 					{trouble === "offline"
 						? "Zapiszemy, gdy wróci internet"
@@ -501,8 +572,9 @@ export function Player({
 			{welcome && (
 				<Welcome
 					start={welcome}
-					saved={[...saved].filter((clipId) => !inReel.has(clipId)).length}
+					saved={fresh.length}
 					onBegin={begin}
+					onMakeReel={onMakeReel}
 				/>
 			)}
 		</div>

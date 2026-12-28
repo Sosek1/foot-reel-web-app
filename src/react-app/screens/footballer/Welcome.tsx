@@ -9,11 +9,13 @@ export function Welcome({
 	start,
 	saved,
 	onBegin,
+	onMakeReel,
 }: {
 	start: Start;
 	/** Saved clips that are not in a reel yet. */
 	saved: number;
 	onBegin: () => void;
+	onMakeReel: () => void;
 }) {
 	const from = useRef<number | null>(null);
 	if (start.kind === "end") return null;
@@ -42,9 +44,16 @@ export function Welcome({
 					Zapisz te, z których chcesz mieć rolkę. Kolejne klipy przesuwasz palcem w górę.
 				</p>
 			</div>
-			<Button className="h-12 w-full" onClick={onBegin}>
-				{start.kind === "continue" ? "Oglądaj dalej" : "Oglądaj"}
-			</Button>
+			<div className="flex flex-col gap-2">
+				<Button className="h-12 w-full" onClick={onBegin}>
+					{start.kind === "continue" ? "Oglądaj dalej" : "Oglądaj"}
+				</Button>
+				{saved > 0 && (
+					<Button variant="secondary" className="h-12 w-full" onClick={onMakeReel}>
+						Zrób rolkę
+					</Button>
+				)}
+			</div>
 		</div>
 	);
 }

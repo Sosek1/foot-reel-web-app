@@ -126,6 +126,13 @@ export function savedText(count: number) {
 	return `${count} ${form(count, "zapisany klip", "zapisane klipy", "zapisanych klipów")}`;
 }
 
+export const clipsText = (count: number) => `${count} ${form(count, "klip", "klipy", "klipów")}`;
+
+export const toSendText = (count: number) => `${clipsText(count)} do montażu`;
+
+export const sentText = (count: number) =>
+	`${clipsText(count)} ${form(count, "poszedł", "poszły", "poszło")} do montażu`;
+
 /** `saved` counts the saved clips that are not in a reel yet. */
 export function welcomeText(kind: Exclude<StartKind, "end">, count: number, saved = 0) {
 	// New clips still come first.
