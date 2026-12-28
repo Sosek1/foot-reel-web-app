@@ -443,10 +443,10 @@ Costs: R2 gives 10 GB a month free, shared with the user's other project; 50 GB 
 
 #### Automated
 
-- [ ] 1.1 Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit`
-- [ ] 1.2 Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case, and a table that can be read but not written reported as `clips_table`: `npm test`
-- [ ] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint`
-- [ ] 1.4 With `npm run dev` and the fake server, the storage check answers 200 against local R2
+- [x] 1.1 Clean install passes and `npm audit` reports 0 vulnerabilities: `npm ci && npm audit` — 234d05b
+- [x] 1.2 Tests cover the storage check: success, each value of `failed`, 401 without a cookie, and its object deleted in every case, and a table that can be read but not written reported as `clips_table`: `npm test` — 234d05b
+- [x] 1.3 Types, build, dry run and lint pass: `npm run check && npm run lint` — 234d05b
+- [x] 1.4 With `npm run dev` and the fake server, the storage check answers 200 against local R2 — 234d05b
 - [ ] 1.5 The deploy run succeeds and its smoke test passes the storage check on the real R2 and table
 - [ ] 1.6 The smoke test's preflight request to R2 is accepted for the live address
 
