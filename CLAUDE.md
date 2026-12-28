@@ -84,6 +84,7 @@ Before every commit `npm test`, `npm run check` and `npm run lint` must pass.
 
 - `src/react-app/` — the React app. Import with the `@/` alias.
 - `src/worker/` — the Hono API. Every route lives under `/api/`.
+- `sql/` — the database's SQL files, run by hand in Supabase's SQL editor. There is no migration tool.
 - `wrangler.json` — Worker config and bindings. `worker-configuration.d.ts` is generated; do not edit.
 - `context/` — chain artifacts. Never edit from code or tooling.
 

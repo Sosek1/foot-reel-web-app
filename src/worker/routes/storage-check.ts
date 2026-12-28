@@ -1,0 +1,70 @@
+// Proves to the deploy that the keys, the bucket and the table are right. Returns no data.
+import { Hono } from "hono";
+import { requireUser } from "../auth/guard.ts";
+import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
+import { CLIP_TYPE, createStorage } from "../clips/storage.ts";
+import { createClipsTable } from "../clips/table.ts";
+
+const TIME_LIMIT_MS = 10_000;
+
+type Failed = "r2_keys" | "r2_bucket" | "clips_table";
+
+/** Sends a few bytes through a signed link, as the browser does. */
+async function sends(url: string) {
+	try {
+		const response = await withTimeout(
+			fetch(url, { method: "PUT", headers: { "content-type": CLIP_TYPE }, body: "check" }),
+			TIME_LIMIT_MS,
+		);
+		if (response !== TIMED_OUT && response.ok) return true;
+		console.error("R2 failed: check put", response === TIMED_OUT ? "timeout" : response.status);
+	} catch (error) {
+		console.error("R2 failed: check put", (error as Error).name);
+	}
+	return false;
+}
+
+/** The object must go in with the keys and be found through the binding, so both name one bucket. */
+async function checkBucket(env: Env): Promise<Failed | null> {
+	const storage = createStorage(env);
+	const key = `checks/${crypto.randomUUID()}.mp4`;
+	let failed: Failed | null = null;
+	const url = await storage.signPut(key);
+	if (url === "storage_unavailable" || !(await sends(url.toString()))) {
+		failed = "r2_keys";
+	} else {
+		const found = await storage.head(key);
+		if (found === null || found === "storage_unavailable") failed = "r2_bucket";
+	}
+	// Also after a failure: an upload that seemed to fail may still have arrived.
+	const deleted = await storage.delete(key);
+	return failed ?? (deleted === "deleted" ? null : "r2_bucket");
+}
+
+/** Writing is proved without storing anything: the footballer does not exist. */
+async function checkTable(env: Env): Promise<Failed | null> {
+	const table = createClipsTable(env);
+	const ok =
+		(await table.probe()) === "ok" &&
+		(await table.insert({
+			id: crypto.randomUUID(),
+			footballer_id: crypto.randomUUID(),
+			original_name: "check.mp4",
+			size_bytes: 1,
+			sha256: "0".repeat(64),
+			batch_id: crypto.randomUUID(),
+		})) === "unknown_footballer" &&
+		(await table.delete(crypto.randomUUID())) === "deleted";
+	return ok ? null : "clips_table";
+}
+
+/** Open to any role, because the smoke test logs in as a footballer. */
+export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
+	"/",
+	requireUser(),
+	async (c) => {
+		const failed = (await checkBucket(c.env)) ?? (await checkTable(c.env));
+		if (failed) return c.json({ error: "storage_unavailable", failed }, 503);
+		return c.json({ status: "ok" });
+	},
+);

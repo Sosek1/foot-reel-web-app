@@ -46,6 +46,7 @@ jobs:
           # A test footballer. The log is public, so never print these, a cookie or a response body.
           SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           url=$(jq -r 'select(.type == "deploy") | .targets[]?' "$WRANGLER_OUTPUT" | awk '/workers\.dev/ && !found { print $1; found = 1 }')
           if [ -z "$url" ]; then
@@ -124,6 +125,25 @@ jobs:
           footballer_is_not_an_admin() {
             [ "$(status -b "$jar" -c "$jar" "$url/api/admin/footballers")" = 403 ]
           }
+          # Sends a file through a signed link into the real bucket and reads and writes the real table.
+          # Longer than the Worker's own limits, so a step that hangs can still be named.
+          storage_works() {
+            code=$(curl -sS --max-time 60 -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" \
+              -o "$RUNNER_TEMP/storage-check.json" -w '%{http_code}' "$url/api/storage-check") || return 1
+            [ "$code" = 200 ] && return 0
+            # Only the name of the failed part: r2_keys, r2_bucket or clips_table.
+            echo "Storage check: $code $(jq -r '.failed // empty' "$RUNNER_TEMP/storage-check.json" 2>/dev/null)"
+            return 1
+          }
+          # What a browser asks before an upload. Only R2's CORS policy can allow it.
+          upload_is_allowed_from_app() {
+            origin=$(grep -oE '^https?://[^/]+' <<<"$url") &&
+              headers=$(curl -sS --fail --max-time 10 -X OPTIONS -D - -o /dev/null \
+                -H "Origin: $origin" -H 'Access-Control-Request-Method: PUT' \
+                -H 'Access-Control-Request-Headers: content-type' \
+                "https://$CLOUDFLARE_ACCOUNT_ID.eu.r2.cloudflarestorage.com/foot-reel-clips/check") &&
+              tr -d '\r' <<<"$headers" | grep -qixF "access-control-allow-origin: $origin"
+          }
           footballer_logs_out() {
             [ "$(status -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" "$url/api/logout")" = 204 ]
           }
@@ -145,5 +165,7 @@ jobs:
           retry footballer_has_their_role
           retry footballers_list_is_closed
           retry footballer_is_not_an_admin
+          retry storage_works
+          retry upload_is_allowed_from_app
           retry footballer_logs_out
           echo "Deployed to $url" >>"$GITHUB_STEP_SUMMARY"

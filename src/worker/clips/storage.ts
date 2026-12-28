@@ -1,0 +1,69 @@
+// The one place that signs links to R2 and reaches the bucket through the binding.
+// Never log a key or a link: a signed link works for anyone who has it.
+import { AwsClient } from "aws4fetch";
+import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
+
+const TIME_LIMIT_MS = 10_000;
+const LINK_LIFETIME_S = 3600;
+export const CLIP_TYPE = "video/mp4";
+
+export type StorageError = "storage_unavailable";
+
+/** Built only from IDs, so nothing a user typed ever reaches a key. */
+export const clipKey = (footballerId: string, clipId: string) =>
+	`footballers/${footballerId}/${clipId}.mp4`;
+
+/** Only the error's name: messages can hold keys and addresses. */
+function failed(operation: string, error?: unknown): StorageError {
+	const reason = error === undefined ? "did not answer in time" : (error as Error).name;
+	console.error(`R2 failed: ${operation}`, reason);
+	return "storage_unavailable";
+}
+
+async function limited<T>(operation: string, work: () => Promise<T>): Promise<T | StorageError> {
+	try {
+		const result = await withTimeout(work(), TIME_LIMIT_MS);
+		return result === TIMED_OUT ? failed(operation) : result;
+	} catch (error) {
+		return failed(operation, error);
+	}
+}
+
+export function createStorage(env: Env) {
+	async function sign(key: string, method: "GET" | "PUT", headers: Record<string, string>) {
+		const signer = new AwsClient({
+			accessKeyId: env.R2_ACCESS_KEY_ID,
+			secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+			// Named, because the local address does not look like R2's.
+			service: "s3",
+			region: "auto",
+		});
+		const url = new URL(`${env.R2_S3_URL}/${key}`);
+		url.searchParams.set("X-Amz-Expires", String(LINK_LIFETIME_S));
+		const signed = await signer.sign(url.toString(), {
+			method,
+			headers,
+			// `allHeaders` ties the link to Content-Type, which is otherwise left unsigned.
+			aws: { signQuery: true, allHeaders: true },
+		});
+		return signed.url;
+	}
+
+	return {
+		/** A link that takes one MP4 at this key. */
+		signPut: (key: string) =>
+			limited("sign put", () => sign(key, "PUT", { "content-type": CLIP_TYPE })),
+		signGet: (key: string) => limited("sign get", () => sign(key, "GET", {})),
+		/** The object's size, or null when there is no object. */
+		head: (key: string) =>
+			limited("head", async () => {
+				const object = await env.CLIPS.head(key);
+				return object ? { size: object.size } : null;
+			}),
+		delete: (key: string) =>
+			limited("delete", async () => {
+				await env.CLIPS.delete(key);
+				return "deleted" as const;
+			}),
+	};
+}

@@ -14,11 +14,12 @@ npm run dev
 The app and the API run on http://localhost:5173.
 
 Login needs Supabase. Copy `.dev.vars.example` to `.dev.vars` (ignored by git) and fill in the project
-URL and a secret key. Run the tests with `npm test`.
+URL and a secret key. The `R2_*` values in the example point at the local bucket; keep them as they
+are. Run the tests with `npm test`.
 
 ### Without Supabase
 
-A fake Auth server stands in for the real one, with the accounts `admin@example.com` /
+A fake server stands in for Supabase Auth and the `clips` table, with the accounts `admin@example.com` /
 `admin-password` and `footballer@example.com` / `footballer-password`:
 
 ```bash
@@ -52,6 +53,27 @@ Nobody registers on their own. There are two roles.
 
 One footballer account exists only for the deploy's smoke test, which logs in as it. It shows in the
 list. If you set a new password for it, update the repository secret `SMOKE_PASSWORD`.
+
+## Storage
+
+Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabase says whose they are.
+
+- **Bucket**: created with the European Union jurisdiction (it cannot be changed later), public access
+  off, and this CORS policy under Settings, with the live address:
+
+  ```json
+  [{ "AllowedOrigins": ["https://ADDRESS"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+  ```
+
+- **Worker secrets**: `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` of an R2 account token with "Object
+  Read & Write" on that bucket only, and `R2_S3_URL`, the bucket's S3 API address from its Settings
+  (it ends in `/foot-reel-clips` and contains `.eu.`). To replace leaked keys, create a new token, save
+  its two values on the Worker, then delete the old token.
+- **Table**: [`sql/001-clips.sql`](sql/001-clips.sql), run once in Supabase's SQL editor. It must return
+  `rls` true and `open_grants` 0.
+
+After each deploy the smoke test calls `POST /api/storage-check`, which names the part that does not
+work (`r2_keys`, `r2_bucket` or `clips_table`), and checks that the CORS policy allows the live address.
 
 ## Deployment
 
