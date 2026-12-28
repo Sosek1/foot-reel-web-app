@@ -34,6 +34,7 @@ the same screen. Nobody can register on their own.
 | Session | HttpOnly cookie managed by the Worker | The browser never sees a token | Research |
 | Role and name | Supabase `app_metadata`, no table | Users cannot change it | Research |
 | Limits and outages | Answer 503 and keep the cookie | The library would otherwise log the user out or hang for 25 seconds (tried) | Plan |
+| Real login check | A test footballer logs in after every deploy | Implementation does not wait for the user's own checks | Plan review |
 | Tests | Vitest in Node with a fake Auth server | Tried and works; the Workers test package did not install | Plan |
 
 ## Scope
@@ -67,17 +68,17 @@ functions use a separate client. API phases are built test-first, each followed 
 
 Phases 2 and 4 go through `/10x-tdd`, the rest through `/10x-implement`, in one thread.
 
-**Prerequisites:** a Supabase project, the secret key saved on the Worker and the first administrator,
-all done by the user in Phase 1.
-**Estimated effort:** one implementation thread, with waits for the user in Phases 1, 3 and 5.
+**Prerequisites:** a Supabase project, the secret key saved on the Worker, the first administrator,
+and a test footballer with its login saved in GitHub, all done by the user in Phase 1.
+**Estimated effort:** one implementation thread, with one wait for the user, in Phase 1.
 
 ## Open Risks & Assumptions
 
-- Nothing has been checked against a real Supabase project yet. Live checks after each deploy and the
-  user's manual steps cover it.
+- Nothing has been checked against a real Supabase project yet. From Phase 2 a test footballer
+  logs in on it after each deploy. Adding accounts, setting passwords and real phones stay for the user to try.
 - A free Supabase project may pause after 7 days of low activity; then nobody can log in. The user
   decides on the paid plan before the real footballer gets access.
-- Whether a new password logs out devices that are already logged in is not verified; Phase 5 finds out.
+- A new password ends the footballer's sessions, but a device already logged in keeps access for up to an hour.
 - The password travels to the footballer by the team's own private channel, outside the app.
 - Anyone holding an administrator's unlocked laptop has access until logout. Accepted by the user.
 

@@ -4,7 +4,7 @@
 - **Plan**: `context/changes/footballer-login/plan.md`
 - **Mode**: Deep (checked in this context; the codebase is too small to need a sub-agent)
 - **Date**: 2026-12-28
-- **Verdict**: REVISE
+- **Verdict**: REVISE; SOUND after the fixes
 - **Findings**: 0 critical, 4 warnings, 1 observation
 
 ## Verdicts
@@ -55,7 +55,7 @@ Not checked: anything against a real Supabase project. The container still refus
   - Tradeoff: A fault in real login surfaces only when the user tries it, possibly after S-02 is built on top.
   - Confidence: HIGH — nothing changes.
   - Blind spot: None significant.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan via Fix A
 
 ### F2 — Phases 3 and 5 stop and wait for the user
 
@@ -67,7 +67,7 @@ Not checked: anything against a real Supabase project. The container still refus
   the plan was written: implementation runs without questions and lists what it could not check.
 - **Fix**: Replace both waits with "report the manual rows as not checked, leave them unticked, go on".
   The only wait left is the user's setup in Phase 1.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F3 — Unlisted session errors have no defined outcome
 
@@ -82,7 +82,7 @@ Not checked: anything against a real Supabase project. The container still refus
   fake server also has no `/auth/v1/user`.
 - **Fix**: Any other error means `unauthenticated` and the Worker itself expires the cookie. Add
   `/auth/v1/user` to the fake server and tests for both cases.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F4 — Login and account calls have no time limit
 
@@ -95,7 +95,7 @@ Not checked: anything against a real Supabase project. The container still refus
   may also have succeeded, so the administrator would see an error and then "e-mail taken".
 - **Fix**: Give login a 5-second and account calls a 10-second limit. After a failed creation the screen
   reloads the list, and says that if the footballer is there, "Ustaw nowe hasło" gives a password.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
 
 ### F5 — Whether a new password logs out other devices can be answered now
 
@@ -108,4 +108,4 @@ Not checked: anything against a real Supabase project. The container still refus
   `internal/models/user.go:497-521`, `master` on 2026-12-28). A logged-in phone keeps access until its token
   expires, up to one hour by default.
 - **Fix**: Record this in the plan and the README, and drop the question to the user.
-- **Decision**: PENDING
+- **Decision**: FIXED in plan
