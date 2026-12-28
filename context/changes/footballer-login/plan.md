@@ -614,11 +614,11 @@ The user decides on the paid plan before the real footballer gets access (S-04).
 
 #### Automated
 
-- [ ] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 3.2 With `npm run dev` and the fake Auth server, a scripted Chromium run logs in as each role, reloads and stays logged in, and logs out
-- [ ] 3.3 In the same run, wrong details, a 503 and no network each show their own message, and a 503 does not show the login screen
-- [ ] 3.4 Screenshots at 390 px and 360 px show no horizontal scrolling and no covered button
-- [ ] 3.5 The deploy run for the push succeeds
+- [x] 3.1 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — d2a56a2
+- [x] 3.2 With `npm run dev` and the fake Auth server, a scripted Chromium run logs in as each role, reloads and stays logged in, and logs out — d2a56a2
+- [x] 3.3 In the same run, wrong details, a 503 and no network each show their own message, and a 503 does not show the login screen — d2a56a2
+- [x] 3.4 Screenshots at 390 px and 360 px show no horizontal scrolling and no covered button — d2a56a2
+- [x] 3.5 The deploy run for the push succeeds — d2a56a2
 
 #### Manual
 
