@@ -160,6 +160,16 @@ jobs:
                 "https://$CLOUDFLARE_ACCOUNT_ID.eu.r2.cloudflarestorage.com/foot-reel-clips/check") &&
               tr -d '\r' <<<"$headers" | grep -qixF "access-control-allow-origin: $origin"
           }
+          # What a browser asks before the page reads a reel to share it.
+          reel_may_be_read_by_app() {
+            origin=$(grep -oE '^https?://[^/]+' <<<"$url") &&
+              headers=$(curl -sS --fail --max-time 10 -X OPTIONS -D - -o /dev/null \
+                -H "Origin: $origin" -H 'Access-Control-Request-Method: GET' \
+                "https://$CLOUDFLARE_ACCOUNT_ID.eu.r2.cloudflarestorage.com/foot-reel-clips/check" |
+                tr -d '\r') &&
+              grep -qixF "access-control-allow-origin: $origin" <<<"$headers" &&
+              grep -qiE '^access-control-allow-methods:.*\bGET\b' <<<"$headers"
+          }
           footballer_logs_out() {
             [ "$(status -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" "$url/api/logout")" = 204 ]
           }
@@ -187,5 +197,6 @@ jobs:
           retry footballer_is_not_an_admin
           retry storage_works
           retry upload_is_allowed_from_app
+          retry reel_may_be_read_by_app
           retry footballer_logs_out
           echo "Deployed to $url" >>"$GITHUB_STEP_SUMMARY"

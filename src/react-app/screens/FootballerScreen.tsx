@@ -23,6 +23,7 @@ import { Reel } from "./footballer/Reel";
 import { ReelFullScreen } from "./footballer/ReelFullScreen";
 import { ReelNotes } from "./footballer/ReelNotes";
 import { ReelPlayer } from "./footballer/ReelPlayer";
+import { ReelSaving } from "./footballer/ReelSaving";
 import { Reels } from "./footballer/Reels";
 import { ReelSent } from "./footballer/ReelSent";
 import { Watch, type WatchControl } from "./footballer/Watch";
@@ -323,6 +324,18 @@ export function FootballerScreen({
 									onOpen={(url) =>
 										back.open({ kind: "full", orderId: order.id, reelId: reel.id, url })
 									}
+									onGone={() => onReelGone(reel.id)}
+									onRefused={onRefused}
+								/>
+							)
+						}
+						saving={
+							reel && (
+								<ReelSaving
+									key={reel.id}
+									orderId={order.id}
+									reelId={reel.id}
+									covered={covered}
 									onGone={() => onReelGone(reel.id)}
 									onRefused={onRefused}
 								/>

@@ -90,8 +90,15 @@ for the previous.
 - A clip that was sent cannot be deleted by an administrator.
 - "Rolki" lists what is saved and what was sent. A sent order is "W montażu" until it has a reel,
   then it is under "Gotowe". The reel plays at the top of its order, muted and repeating, and on the
-  full screen with sound after a tap. For now it can only be watched. Web addresses in the notes are
-  links there.
+  full screen with sound after a tap. Web addresses in the notes are links there.
+- Under the reel the footballer saves or shares it. The file is the uploaded one, named
+  `rolka-<day of the order>.mp4`.
+  - iPhone and iPad: one button, "Zapisz lub udostępnij". The film gets to Photos through the share
+    window; a plain download would land in Files.
+  - Android and other devices that can share files: "Udostępnij" and "Pobierz rolkę". A downloaded
+    film shows in the gallery, in the "Download" album.
+  - Browsers that cannot share files: "Pobierz rolkę".
+  - Outside iPhone and iPad a reel above 50 MB can be downloaded but not shared from the page.
 - Kept only on the phone: where watching stopped, taps on the bookmark that the server has not
   confirmed yet, and the picks and notes of an order that was not sent.
 - A clip that an administrator deletes leaves an open phone only at the next welcome or start from
@@ -120,8 +127,11 @@ each one is.
   off, and this CORS policy under Settings, with the live address:
 
   ```json
-  [{ "AllowedOrigins": ["https://ADDRESS"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+  [{ "AllowedOrigins": ["https://ADDRESS"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
   ```
+
+  `PUT` is for uploads. `GET` lets the page read a finished reel, to hand it to the phone's share
+  window.
 
 - **Worker secrets**: `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` of an R2 account token with "Object
   Read & Write" on that bucket only, and `R2_S3_URL`, the bucket's S3 API address from its Settings
@@ -134,7 +144,7 @@ each one is.
   `reels_grants` `DELETE, INSERT, SELECT`.
 
 After each deploy the smoke test calls `POST /api/storage-check`, which names the part that does not
-work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table`, `orders_table` or `reels_table`), and checks that the CORS policy allows the live address.
+work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table`, `orders_table` or `reels_table`), and checks that the CORS policy allows the live address to upload and to read.
 
 ## Deployment
 

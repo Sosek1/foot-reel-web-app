@@ -14,6 +14,7 @@ export function Reel({
 	listed,
 	places,
 	player,
+	saving,
 	onPreview,
 	onAnother,
 	onBack,
@@ -25,6 +26,8 @@ export function Reel({
 	places: ReadonlyMap<string, number>;
 	/** The reel, or null while there is none. */
 	player: ReactNode;
+	/** The buttons that save the reel, or nothing while there is none. */
+	saving: ReactNode;
 	onPreview: (clipId: string) => void;
 	onAnother: () => void;
 	onBack: () => void;
@@ -51,6 +54,7 @@ export function Reel({
 				<div className="flex min-h-full flex-col pb-[max(16px,env(safe-area-inset-bottom))]">
 					<div className="px-4 pt-5 pb-7">
 						{player ?? <ReelInMaking picture={byId.get(order.clipIds[0] ?? "")?.picture} />}
+						{saving && <div className="mt-4">{saving}</div>}
 					</div>
 					<h2 className="px-4 pb-2.5 text-base font-semibold">Z tych klipów</h2>
 					<ul className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-7 [scrollbar-width:none]">

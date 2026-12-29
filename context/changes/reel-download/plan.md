@@ -276,21 +276,21 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 - [x] 1.8 Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, that a share that never settles blocks neither another share nor a download, and that `cancel()` and `stop()` share nothing afterwards — 185a7eb
 - [x] 1.9 Tests confirm that a removed and a replaced reel are reported as gone, and that no log line holds a name or a link — 185a7eb
 - [x] 1.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 185a7eb
-- [ ] 1.11 The deploy run for the push succeeds
+- [x] 1.11 The deploy run for the push succeeds — 185a7eb
 
 ### Phase 2: Buttons under the reel
 
 #### Automated
 
-- [ ] 2.1 In a scripted Chromium run with a stand-in for `navigator.share`, each of the three layouts appears for its device, and an order without a reel has no buttons
-- [ ] 2.2 In the same run, sharing passes exactly one file of type `video/mp4` with the neutral name and the same SHA-256 as the uploaded file, and no other field
-- [ ] 2.3 In the same run, a slow fetch shows a percentage, asks for one more tap and then shares without a new request; "Przerwij" and leaving the order stop the fetch, and nothing opens afterwards
-- [ ] 2.4 In the same run, opening the full screen during a fetch does not open the share window over it
-- [ ] 2.5 In the same run, "Pobierz rolkę" saves a file with the neutral name and the same SHA-256, and the page stays open with the reel playing
-- [ ] 2.6 In the same run, a reel above 50 MB, a cancelled share, a refused one, one that never settles, a failed download on an iPhone, an outage, a removed and a replaced reel show the states above
-- [ ] 2.7 In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before
-- [ ] 2.8 Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype
-- [ ] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 2.1 In a scripted Chromium run with a stand-in for `navigator.share`, each of the three layouts appears for its device, and an order without a reel has no buttons
+- [x] 2.2 In the same run, sharing passes exactly one file of type `video/mp4` with the neutral name and the same SHA-256 as the uploaded file, and no other field
+- [x] 2.3 In the same run, a slow fetch shows a percentage, asks for one more tap and then shares without a new request; "Przerwij" and leaving the order stop the fetch, and nothing opens afterwards
+- [x] 2.4 In the same run, opening the full screen during a fetch does not open the share window over it
+- [x] 2.5 In the same run, "Pobierz rolkę" saves a file with the neutral name and the same SHA-256, and the page stays open with the reel playing
+- [x] 2.6 In the same run, a reel above 50 MB, a cancelled share, a refused one, one that never settles, a failed download on an iPhone, an outage, a removed and a replaced reel show the states above
+- [x] 2.7 In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before
+- [x] 2.8 Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype
+- [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 2.10 The deploy run for the push succeeds, and its new check proves the policy on the real bucket
 
 #### Manual
