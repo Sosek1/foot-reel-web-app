@@ -1,10 +1,10 @@
 ---
 change_id: order-status
 title: Show on the administrator's order list which orders wait for a reel
-status: impl_reviewed
+status: archived
 created: 2026-12-29
 updated: 2026-12-29
-archived_at: null
+archived_at: 2026-12-29T19:48:59Z
 ---
 
 ## Notes

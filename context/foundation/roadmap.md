@@ -56,7 +56,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | ---- | ------------- | --------------------------------------------------------------------------- | ------------- | ---------------------------- | -------- |
 | S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | done        |
 | S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | done        |
-| S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | in-progress |
+| S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | done        |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | ready    |
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | ready    |
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | ready    |
@@ -120,7 +120,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** A state nobody updates misleads, so "ready" should follow from the uploaded reel and not from a separate click.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-10: Login that looks finished
 
@@ -243,3 +243,4 @@ None. The layers this milestone needs exist.
 - **S-05: administrator can see each sent order with the footballer, the chosen clips and the notes, and start the montage from it outside the app.** — Archived 2026-12-29 → `context/archive/2026-12-28-order-review/`. Lesson: —.
 - **S-07: administrator can upload the assembled reel to a sent order, and the footballer can watch it next to that order.** — Archived 2026-12-29 → `context/archive/2026-12-29-reel-delivery/`. Lesson: —.
 - **S-08: footballer can save the finished reel to their phone, or share it with the phone's share window, and post it from there.** — Archived 2026-12-29 → `context/archive/2026-12-29-reel-download/`. Lesson: —.
+- **S-09: footballer can see whether an order is sent, in montage or ready; administrator can mark it as in montage and see which orders still wait.** — Archived 2026-12-29 → `context/archive/2026-12-29-order-status/`. Delivered with two states on the administrator's list; marking by hand was dropped by the user. Lesson: —.
