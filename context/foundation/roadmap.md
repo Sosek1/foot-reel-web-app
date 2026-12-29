@@ -20,10 +20,10 @@ milestone_status: open
 
 ## Milestone
 
-**M-2: Reel handover** — Status: open
+**M-2: Reel handover and the complete footballer side** — Status: open
 
-- **Intent:** The footballer gets the finished reel in the app, which closes the process: today it cannot be handed to them even when the match is processed and the clips are uploaded.
-- **Source materials:** user description (anchors below) and `context/foundation/prd.md` (v1) for FR-010 and FR-011.
+- **Intent:** The footballer gets the finished reel in the app, which closes the process: today it cannot be handed to them even when the match is processed and the clips are uploaded. Every footballer screen of the prototype also works in the app, so that the footballer side is ready while the user designs the administrator's side.
+- **Source materials:** user description (anchors below), `context/foundation/prd.md` (v1) for FR-008, FR-010, FR-011 and FR-012, and the user's prototype, page "Przeglądanie" (https://claude.ai/artifact/4jN6eJ5g7YRtSR6vnir7oV#page-63ec46cedd72).
 - **Done when:** every F-NN and S-NN below is `done`.
 - **Scope anchors:**
   - MS-01: An administrator uploads the assembled reel to an order.
@@ -31,6 +31,14 @@ milestone_status: open
   - MS-03: The footballer saves the reel to their device, in the same quality as it was uploaded.
   - MS-04: The footballer sees where their order stands (FR-011).
   - MS-05: An administrator marks an order as in montage and sees which orders still wait (FR-010).
+  - MS-06: Every footballer screen is ready and looks as in the prototype's "Przeglądanie" page.
+  - MS-07: The footballer has a "Klipy" screen with new, saved and already used clips.
+  - MS-08: The footballer adds a note to a single clip (FR-008).
+  - MS-09: The footballer removes a clip (FR-012).
+  - MS-10: The footballer's profile shows their counts and lets them change their password.
+  - MS-11: The login screen gets a light visual refresh in the shadcn style.
+
+The administrator's screens keep their look: the user is designing that side. Where a slice needs something from the administrator, it is added in the current style.
 
 This milestone brings in scope that PRD v1 left out of the first version (delivery of finished reels), by the user's decision of 2026-12-29.
 
@@ -49,6 +57,14 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | ready    |
 | S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | proposed |
 | S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | proposed |
+| S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | ready    |
+| S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | ready    |
+| S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | ready    |
+| S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | proposed |
+| S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | ready    |
+| S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | proposed |
+
+The recommended order is the order of the rows, one change at a time.
 
 ## Baseline
 
@@ -83,7 +99,7 @@ None. The layers this milestone needs exist.
 
 ### S-08: Save the reel to the phone
 
-- **Outcome:** footballer can save the finished reel to their phone and post it from there.
+- **Outcome:** footballer can save the finished reel to their phone, or share it with the phone's share window, and post it from there.
 - **Change ID:** reel-download
 - **PRD refs:** MS-03, NFR (current iPhone and Android browsers)
 - **Prerequisites:** S-07
@@ -106,6 +122,81 @@ None. The layers this milestone needs exist.
 - **Risk:** A state nobody updates misleads, so "ready" should follow from the uploaded reel and not from a separate click.
 - **Status:** proposed
 
+### S-10: Login that looks finished
+
+- **Outcome:** footballer and administrator can log in on a screen refreshed in the shadcn style.
+- **Change ID:** login-restyle
+- **PRD refs:** MS-11
+- **Prerequisites:** —
+- **Parallel with:** S-11, S-12
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** The screen is shared by both roles. The prototype's registration and e-mail reset links are not copied: there is no open sign-up and the app sends no e-mail.
+- **Status:** ready
+
+### S-11: All clips in one place
+
+- **Outcome:** footballer can see their clips on a "Klipy" screen, split into new, saved and in reels, and can tell that a clip was already used.
+- **Change ID:** clip-library
+- **PRD refs:** MS-07
+- **Prerequisites:** —
+- **Parallel with:** S-10, S-12
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** A new item in the menu; watching and choosing must stay as quick as now.
+- **Status:** ready
+
+### S-12: Note on a single clip
+
+- **Outcome:** footballer can add and change a note on a clip, and the administrator reads it with the order.
+- **Change ID:** clip-notes
+- **PRD refs:** MS-08, FR-008
+- **Prerequisites:** —
+- **Parallel with:** S-10, S-11
+- **Blockers:** A database change is likely, run by the user by hand.
+- **Unknowns:**
+  - Does a note changed after sending reach an order already sent? — Owner: user, at planning. Block: no.
+- **Risk:** A note that the team never sees is worse than none.
+- **Status:** ready
+
+### S-13: Remove a clip
+
+- **Outcome:** footballer can remove a clip they do not want.
+- **Change ID:** clip-removal
+- **PRD refs:** MS-09, FR-012
+- **Prerequisites:** S-11
+- **Parallel with:** —
+- **Blockers:** —
+- **Unknowns:**
+  - The prototype removes for good after a confirmation, while FR-012 asks for undo. Which holds? — Owner: user, at planning. Block: no.
+  - What happens to a clip that is in a sent order? — Owner: user, at planning. Block: no.
+- **Risk:** Losing a clip by accident cannot be repaired if removal is final.
+- **Status:** proposed
+
+### S-14: Footballer's profile
+
+- **Outcome:** footballer can see how many clips they have, saved and sent, and can change their password.
+- **Change ID:** footballer-profile
+- **PRD refs:** MS-10
+- **Prerequisites:** —
+- **Parallel with:** —
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** Changing a password must not lock the footballer out.
+- **Status:** ready
+
+### S-15: Every screen as in the prototype
+
+- **Outcome:** footballer can go through the whole app and find every screen as the prototype shows it.
+- **Change ID:** footballer-look
+- **PRD refs:** MS-06
+- **Prerequisites:** S-08, S-09, S-11, S-12, S-13, S-14
+- **Parallel with:** —
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** Earlier screens followed an older version of the prototype; this closes what the other slices leave.
+- **Status:** proposed
+
 ## Backlog Handoff
 
 | Roadmap ID | Change ID     | Suggested issue title                       | Ready for `/10x-plan` | Notes                                |
@@ -113,6 +204,12 @@ None. The layers this milestone needs exist.
 | S-07       | reel-delivery | Upload a finished reel and watch it         | yes                   | Start with `/10x-new reel-delivery` |
 | S-08       | reel-download | Save the finished reel to the phone         | no                    | Needs S-07                           |
 | S-09       | order-status  | Show and mark the state of an order         | no                    | Needs S-07                           |
+| S-10       | login-restyle | Refresh the login screen                    | yes                   | —                                    |
+| S-11       | clip-library  | All clips on a "Klipy" screen               | yes                   | —                                    |
+| S-12       | clip-notes    | Note on a single clip                       | yes                   | —                                    |
+| S-13       | clip-removal  | Remove a clip                               | no                    | Needs S-11                           |
+| S-14       | footballer-profile | Profile counts and password change     | yes                   | —                                    |
+| S-15       | footballer-look    | Match every screen to the prototype    | no                    | Needs the slices above               |
 
 ## Open Roadmap Questions
 
@@ -125,7 +222,8 @@ None. The layers this milestone needs exist.
 
 ## Parked
 
-- **Easier choosing** (grouping saved clips into new and already in a reel, notes on a single clip, removing clips (FR-012), filtering by match (FR-009), "Wszystkie klipy") — Why parked: the user liked the direction; it is the candidate for the next milestone.
+- **Filtering clips by match (FR-009)** — Why parked: the prototype's footballer screens do not have it and the app has no match data.
+- **Registration and password reset by e-mail (shown on the prototype's login)** — Why parked: PRD §Access Control has no open sign-up, and the app sends no e-mail.
 - **Manual checks of M-1 on phones, in Safari and with a live upload** — Why parked: the user will test later; findings come back as fixes.
 - **Publishing to Instagram from the app** — Why parked: PRD §Non-Goals.
 - **Notifications** — Why parked: PRD §Non-Goals; the team writes to the footballer.
