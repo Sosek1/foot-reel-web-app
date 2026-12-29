@@ -54,7 +54,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 
 | ID   | Change ID     | Outcome (user can …)                                                        | Prerequisites | PRD refs                     | Status   |
 | ---- | ------------- | --------------------------------------------------------------------------- | ------------- | ---------------------------- | -------- |
-| S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | in-progress |
+| S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | done        |
 | S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | proposed |
 | S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | proposed |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | ready    |
@@ -95,7 +95,7 @@ None. The layers this milestone needs exist.
   - How large are real reels, and do they fit the limit that clips have? — Owner: research / plan. Block: no.
   - Can a wrong reel be replaced or removed after the footballer has seen it? — Owner: user, at planning. Block: no.
 - **Risk:** A reel shown to the wrong footballer is the worst failure here, so it is bound to an order and never picked separately from it.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-08: Save the reel to the phone
 
@@ -241,3 +241,4 @@ None. The layers this milestone needs exist.
 - **S-03: footballer can browse their own clips one at a time by swiping and play each on a phone.** — Archived 2026-12-28 → `context/archive/2026-12-28-swipe-browsing/`. Lesson: —.
 - **S-04: footballer can mark clips, pick some, add notes and send them for one reel; the selection is then a locked order, and a new order can be placed from the same clips.** — Archived 2026-12-28 → `context/archive/2026-12-28-send-selection/`. Lesson: —.
 - **S-05: administrator can see each sent order with the footballer, the chosen clips and the notes, and start the montage from it outside the app.** — Archived 2026-12-29 → `context/archive/2026-12-28-order-review/`. Lesson: —.
+- **S-07: administrator can upload the assembled reel to a sent order, and the footballer can watch it next to that order.** — Archived 2026-12-29 → `context/archive/2026-12-29-reel-delivery/`. Lesson: —.
