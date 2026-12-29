@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, type ApiResult, type Footballer } from "@/lib/api";
+import { initials } from "@/lib/initials";
 import { AddFootballerDialog } from "./admin/AddFootballerDialog";
+import { AdminFrame, type AdminTab } from "./admin/AdminFrame";
+import { AdminProfile } from "./admin/AdminProfile";
 import { FootballerClips } from "./admin/FootballerClips";
 import { NewPasswordDialog } from "./admin/NewPasswordDialog";
 import { PasswordDialog, type Credentials } from "./admin/PasswordDialog";
-import { Layout, type ScreenProps } from "./Layout";
+import type { ScreenProps } from "./types";
 
 type List =
 	| { kind: "loading" }
@@ -20,9 +23,11 @@ type Open =
 	| null;
 
 export function AdminScreen({
+	user,
+	onLogOut,
 	onRefused,
-	...props
 }: ScreenProps & { onRefused: (status: 401 | 403) => void }) {
+	const [tab, setTab] = useState<AdminTab>("footballers");
 	const [list, setList] = useState<List>({ kind: "loading" });
 	const [open, setOpen] = useState<Open>(null);
 	const [unclear, setUnclear] = useState(false);
@@ -53,16 +58,31 @@ export function AdminScreen({
 		load();
 	};
 
+	const frame = {
+		tab,
+		onTab: setTab,
+		initials: initials(user.name),
+	};
+
+	// The menu is hidden over a pool, because an upload lives there.
 	if (pool) {
 		return (
-			<Layout {...props}>
+			<AdminFrame {...frame} menu={false} view={pool.id}>
 				<FootballerClips footballer={pool} onRefused={refused} onBack={() => setPool(null)} />
-			</Layout>
+			</AdminFrame>
+		);
+	}
+
+	if (tab === "profile") {
+		return (
+			<AdminFrame {...frame} menu view={tab}>
+				<AdminProfile user={user} onLogOut={onLogOut} />
+			</AdminFrame>
 		);
 	}
 
 	return (
-		<Layout {...props}>
+		<AdminFrame {...frame} menu view={tab}>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h1 className="text-2xl font-semibold">Piłkarze</h1>
 				<Button
@@ -162,6 +182,6 @@ export function AdminScreen({
 					}}
 				/>
 			)}
-		</Layout>
+		</AdminFrame>
 	);
 }

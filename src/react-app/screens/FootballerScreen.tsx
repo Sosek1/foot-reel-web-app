@@ -1,7 +1,6 @@
 import {
 	useCallback,
 	useEffect,
-	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -11,7 +10,9 @@ import { Clapperboard, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { createBack } from "@/lib/back";
+import { useDarkPage } from "@/lib/dark-page";
 import { createDraft, type Order } from "@/lib/draft";
+import { initials } from "@/lib/initials";
 import { createMarks, type MarkStorage } from "@/lib/marks";
 import type { WatchableClip } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
@@ -22,7 +23,7 @@ import { ReelNotes } from "./footballer/ReelNotes";
 import { Reels } from "./footballer/Reels";
 import { ReelSent } from "./footballer/ReelSent";
 import { Watch, type WatchControl } from "./footballer/Watch";
-import type { ScreenProps } from "./Layout";
+import type { ScreenProps } from "./types";
 
 /** How often taps that did not go through are tried again while the page is visible. */
 const RETRY_MS = 30_000;
@@ -129,6 +130,7 @@ export function FootballerScreen({
 	const [gone, setGone] = useState(false);
 	const [sound, setSound] = useState(false);
 	const watch = useRef<WatchControl>(null);
+	useDarkPage();
 
 	const onSent = useCallback((order: Order) => {
 		setSentNow((ids) => [...ids, ...order.clipIds]);
@@ -295,26 +297,6 @@ export function FootballerScreen({
 		}
 	}
 
-	// On <html>, so no white shows at the edges. The page itself never scrolls or reloads by a pull.
-	useLayoutEffect(() => {
-		const root = document.documentElement;
-		root.classList.add("dark");
-		root.style.colorScheme = "dark";
-		root.style.overscrollBehavior = "none";
-		return () => {
-			root.classList.remove("dark");
-			root.style.colorScheme = "";
-			root.style.overscrollBehavior = "";
-		};
-	}, []);
-
-	const initials = user.name
-		.split(/\s+/)
-		.map((part) => part[0])
-		.slice(0, 2)
-		.join("")
-		.toUpperCase();
-
 	const tabClass = (own: typeof tab) =>
 		`flex flex-1 items-center justify-center rounded-full ${tab === own ? "text-foreground" : "text-muted-foreground"}`;
 
@@ -430,7 +412,7 @@ export function FootballerScreen({
 							aria-hidden
 							className="flex size-[30px] items-center justify-center rounded-full border-[1.75px] border-current text-xs font-semibold"
 						>
-							{initials}
+							{initials(user.name)}
 						</span>
 					</button>
 				</nav>

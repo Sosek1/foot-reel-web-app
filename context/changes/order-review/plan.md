@@ -456,23 +456,23 @@ The menu is now always visible, except over a preview.
 
 #### Automated
 
-- [x] 1.1 Tests confirm that the list holds orders of several footballers, newest first, each with its footballer, number of clips, time and a signed picture of its first clip: `npm test`
-- [x] 1.2 Tests confirm that one order gives its notes and its clips with names in the stored order, that a clip gone from the pool has null name and picture, and that an account that is no longer a footballer gives a null name
-- [x] 1.3 Tests cover 401, 403 for a footballer, 404 for an unknown and a malformed ID, and 503 when orders, clips or accounts cannot be read, for every new route
-- [x] 1.4 Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, that the link holds no `+`, and that a missing row or a missing file gives 404
-- [x] 1.5 Tests confirm that no log line holds notes, names, keys or links
-- [x] 1.6 Tests confirm that the storage check names `r2_download` when the header does not come back and when the link is refused, logs the two differently, and deletes its object
-- [x] 1.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 1.8 The deploy run succeeds, and its smoke test proves the download header on the real R2
+- [x] 1.1 Tests confirm that the list holds orders of several footballers, newest first, each with its footballer, number of clips, time and a signed picture of its first clip: `npm test` — 7892094
+- [x] 1.2 Tests confirm that one order gives its notes and its clips with names in the stored order, that a clip gone from the pool has null name and picture, and that an account that is no longer a footballer gives a null name — 7892094
+- [x] 1.3 Tests cover 401, 403 for a footballer, 404 for an unknown and a malformed ID, and 503 when orders, clips or accounts cannot be read, for every new route — 7892094
+- [x] 1.4 Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, that the link holds no `+`, and that a missing row or a missing file gives 404 — 7892094
+- [x] 1.5 Tests confirm that no log line holds notes, names, keys or links — 7892094
+- [x] 1.6 Tests confirm that the storage check names `r2_download` when the header does not come back and when the link is refused, logs the two differently, and deletes its object — 7892094
+- [x] 1.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 7892094
+- [x] 1.8 The deploy run succeeds, and its smoke test proves the download header on the real R2 — 7892094
 
 ### Phase 2: Dark Frame and Menu
 
 #### Automated
 
-- [ ] 2.1 In a scripted Chromium run, every existing function works in the new frame: adding a footballer, a new password, uploading, watching and deleting a clip, and the question before leaving an upload
-- [ ] 2.2 In the same run, "Wyloguj" in "Profil" leads to a light login screen, and a footballer's screens look as before
-- [ ] 2.3 Screenshots at 390x844, 360x640, 768x1024 and 1280x800 of both tabs, an open pool and each dialog show no light surface, covered control or horizontal scrolling
-- [ ] 2.4 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 2.1 In a scripted Chromium run, every existing function works in the new frame: adding a footballer, a new password, uploading, watching and deleting a clip, and the question before leaving an upload
+- [x] 2.2 In the same run, "Wyloguj" in "Profil" leads to a light login screen, and a footballer's screens look as before
+- [x] 2.3 Screenshots at 390x844, 360x640, 768x1024 and 1280x800 of both tabs, an open pool and each dialog show no light surface, covered control or horizontal scrolling
+- [x] 2.4 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 2.5 The deploy run for the push succeeds
 
 ### Phase 3: "Zamówienia"
