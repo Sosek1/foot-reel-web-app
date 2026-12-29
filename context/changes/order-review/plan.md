@@ -469,23 +469,23 @@ The menu is now always visible, except over a preview.
 
 #### Automated
 
-- [x] 2.1 In a scripted Chromium run, every existing function works in the new frame: adding a footballer, a new password, uploading, watching and deleting a clip, and the question before leaving an upload
-- [x] 2.2 In the same run, "Wyloguj" in "Profil" leads to a light login screen, and a footballer's screens look as before
-- [x] 2.3 Screenshots at 390x844, 360x640, 768x1024 and 1280x800 of both tabs, an open pool and each dialog show no light surface, covered control or horizontal scrolling
-- [x] 2.4 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 2.1 In a scripted Chromium run, every existing function works in the new frame: adding a footballer, a new password, uploading, watching and deleting a clip, and the question before leaving an upload — b7c1dc3
+- [x] 2.2 In the same run, "Wyloguj" in "Profil" leads to a light login screen, and a footballer's screens look as before — b7c1dc3
+- [x] 2.3 Screenshots at 390x844, 360x640, 768x1024 and 1280x800 of both tabs, an open pool and each dialog show no light surface, covered control or horizontal scrolling — b7c1dc3
+- [x] 2.4 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — b7c1dc3
 - [ ] 2.5 The deploy run for the push succeeds
 
 ### Phase 3: "Zamówienia"
 
 #### Automated
 
-- [ ] 3.1 In a scripted Chromium run, an order sent by a footballer appears first in "Zamówienia" after the tab is opened again, with its name, number of clips and day
-- [ ] 3.2 In the same run, the order shows its notes with a working link, and every clip with its own name and picture; copying puts exactly that name on the clipboard, and a refused copy shows its message
-- [ ] 3.3 In the same run, with the attachment header added to the local bucket's answer, "Pobierz" saves a file with the clip's bytes under its original name with Polish letters, the page stays, and two clips with one name give two different files
-- [ ] 3.4 In the same run, a deleted file, an outage of each source and an expired session show the states above, and a clip that is gone shows the plain tile
-- [ ] 3.5 In the same run, Back closes the preview, then the order, and keeps the list; choosing a tab from an order closes it
-- [ ] 3.6 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, an order with long names and notes, and the preview match the prototype's layout and show no covered control or horizontal scrolling
-- [ ] 3.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 3.1 In a scripted Chromium run, an order sent by a footballer appears first in "Zamówienia" after the tab is opened again, with its name, number of clips and day
+- [x] 3.2 In the same run, the order shows its notes with a working link, and every clip with its own name and picture; copying puts exactly that name on the clipboard, and a refused copy shows its message
+- [x] 3.3 In the same run, with the attachment header added to the local bucket's answer, "Pobierz" saves a file with the clip's bytes under its original name with Polish letters, the page stays, and two clips with one name give two different files
+- [x] 3.4 In the same run, a deleted file, an outage of each source and an expired session show the states above, and a clip that is gone shows the plain tile
+- [x] 3.5 In the same run, Back closes the preview, then the order, and keeps the list; choosing a tab from an order closes it
+- [x] 3.6 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, an order with long names and notes, and the preview match the prototype's layout and show no covered control or horizontal scrolling
+- [x] 3.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 3.8 The deploy run for the push succeeds
 
 #### Manual

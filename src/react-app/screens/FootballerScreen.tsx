@@ -9,11 +9,11 @@ import {
 import { Clapperboard, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { createBack } from "@/lib/back";
 import { useDarkPage } from "@/lib/dark-page";
 import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
 import { createMarks, type MarkStorage } from "@/lib/marks";
+import { useBack } from "@/lib/use-back";
 import type { WatchableClip } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { NewReel } from "./footballer/NewReel";
@@ -74,17 +74,6 @@ type Over =
 	| { kind: "notes" }
 	| { kind: "sent"; order: Order };
 
-/** The screens over the tabs, closed by the phone's Back as well as by their own buttons. */
-function useBack() {
-	const [back] = useState(() => createBack<Over>(window.history));
-	useEffect(() => {
-		const popped = (event: PopStateEvent) => back.popped(event.state);
-		window.addEventListener("popstate", popped);
-		return () => window.removeEventListener("popstate", popped);
-	}, [back]);
-	return { back, screens: useSyncExternalStore(back.subscribe, back.snapshot) };
-}
-
 /** The unsent order of one account. */
 function useDraft(
 	userId: string,
@@ -137,7 +126,7 @@ export function FootballerScreen({
 		setSentCount((count) => count + 1);
 	}, []);
 	const { draft, unsent } = useDraft(user.id, marks.run, onSent, onRefused);
-	const { back, screens } = useBack();
+	const { back, screens } = useBack<Over>();
 
 	/** An order that had arrived is no longer offered, and is shown as sent where it was open. */
 	const check = useCallback(async () => {

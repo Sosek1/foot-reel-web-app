@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Users } from "lucide-react";
+import { ClipboardList, Users } from "lucide-react";
 import { useDarkPage } from "@/lib/dark-page";
 
-export type AdminTab = "footballers" | "profile";
+export type AdminTab = "footballers" | "orders" | "profile";
 
 /**
  * The administrator's frame: dark, full height, with the content scrolling inside it. On a phone
@@ -14,6 +14,8 @@ export function AdminFrame({
 	menu,
 	initials,
 	view,
+	over,
+	cover,
 	children,
 }: {
 	tab: AdminTab;
@@ -22,9 +24,20 @@ export function AdminFrame({
 	initials: string;
 	/** Changes with the screen shown, so that the next one starts at its top. */
 	view: string;
+	/** A screen over the tab, with the menu still in reach. The tab stays as it was beneath it. */
+	over?: ReactNode;
+	/** A screen over everything, the menu too. */
+	cover?: ReactNode;
 	children: ReactNode;
 }) {
 	useDarkPage();
+
+	const clearance = menu
+		? "pb-[calc(max(12px,env(safe-area-inset-bottom))+72px)] md:pb-4"
+		: "pb-[max(1rem,env(safe-area-inset-bottom))]";
+	const scrolls = `overflow-y-auto ${clearance}`;
+	const column =
+		"mx-auto flex min-h-full w-full max-w-[720px] flex-col gap-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]";
 
 	const item = (own: AdminTab, label: string, icon: ReactNode) => (
 		<button
@@ -41,20 +54,24 @@ export function AdminFrame({
 
 	return (
 		<div className="fixed inset-x-0 top-0 mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background text-foreground md:max-w-none md:flex-row-reverse">
-			<main
-				key={view}
-				className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${menu ? "pb-[calc(max(12px,env(safe-area-inset-bottom))+72px)] md:pb-4" : "pb-[max(1rem,env(safe-area-inset-bottom))]"}`}
-			>
-				<div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col gap-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
-					{children}
-				</div>
-			</main>
+			<div className="relative min-h-0 min-w-0 flex-1" inert={Boolean(cover)}>
+				<main key={view} className={`h-full ${scrolls}`} inert={Boolean(over)}>
+					<div className={column}>{children}</div>
+				</main>
+				{over && (
+					<div className={`absolute inset-0 bg-background ${scrolls}`}>
+						<div className={column}>{over}</div>
+					</div>
+				)}
+			</div>
 			{menu && (
 				<nav
 					aria-label="Menu główne"
+					inert={Boolean(cover)}
 					className="absolute inset-x-5 bottom-[max(12px,env(safe-area-inset-bottom))] flex h-14 rounded-full bg-card/82 px-2 shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150 md:static md:h-auto md:w-[220px] md:shrink-0 md:flex-col md:gap-1 md:rounded-none md:border-r md:bg-transparent md:px-2 md:py-4 md:shadow-none md:backdrop-blur-none"
 				>
 					{item("footballers", "Piłkarze", <Users aria-hidden className="size-[26px]" />)}
+					{item("orders", "Zamówienia", <ClipboardList aria-hidden className="size-[26px]" />)}
 					{item(
 						"profile",
 						"Profil",
@@ -67,6 +84,7 @@ export function AdminFrame({
 					)}
 				</nav>
 			)}
+			{cover}
 		</div>
 	);
 }

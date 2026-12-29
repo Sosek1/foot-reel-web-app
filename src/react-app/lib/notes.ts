@@ -31,6 +31,8 @@ export function linkParts(notes: string): NotePart[] {
 const DAY = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
 const TIME = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit" });
 
+export const sentDay = (createdAt: string) => DAY.format(new Date(createdAt));
+
 export function sentAt(createdAt: string) {
 	const date = new Date(createdAt);
 	return `${DAY.format(date)}, ${TIME.format(date)}`;

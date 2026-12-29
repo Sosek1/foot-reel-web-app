@@ -45,3 +45,24 @@ export const isUnclear = (result: ApiResult<unknown>) =>
 	!result.ok && (result.status === 0 || result.status >= 500);
 
 export type Clip = { id: string; name: string; size: number; createdAt: string };
+
+/** A null name is an account that is no longer a footballer's. */
+export type OrderSender = { id: string; name: string | null };
+
+/** One row of the administrator's list of orders. */
+export type AdminOrderSummary = {
+	id: string;
+	footballer: OrderSender;
+	clipCount: number;
+	createdAt: string;
+	picture: string;
+};
+
+export type AdminOrder = {
+	id: string;
+	footballer: OrderSender;
+	createdAt: string;
+	notes: string;
+	/** Name and picture are null for a clip that is no longer in the pool. */
+	clips: { id: string; name: string | null; picture: string | null }[];
+};

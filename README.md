@@ -92,6 +92,12 @@ for the previous.
 - A clip that an administrator deletes leaves an open phone only at the next welcome or start from
   the beginning.
 
+## Orders
+
+"Zamówienia" lists every order footballers sent, the newest first. An order shows its notes and its
+clips. A picture opens the clip, the button beside a file name copies it, and "Pobierz" saves the
+file under the name it was uploaded with. The app does not record which orders are done.
+
 ## Storage
 
 Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabase says whose they are.

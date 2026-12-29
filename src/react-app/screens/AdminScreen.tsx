@@ -3,8 +3,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, type ApiResult, type Footballer } from "@/lib/api";
 import { initials } from "@/lib/initials";
+import { useBack } from "@/lib/use-back";
 import { AddFootballerDialog } from "./admin/AddFootballerDialog";
+import { AdminClipPreview } from "./admin/AdminClipPreview";
 import { AdminFrame, type AdminTab } from "./admin/AdminFrame";
+import { AdminOrderScreen } from "./admin/AdminOrder";
+import { AdminOrders } from "./admin/AdminOrders";
 import { AdminProfile } from "./admin/AdminProfile";
 import { FootballerClips } from "./admin/FootballerClips";
 import { NewPasswordDialog } from "./admin/NewPasswordDialog";
@@ -15,6 +19,11 @@ type List =
 	| { kind: "loading" }
 	| { kind: "failed" }
 	| { kind: "loaded"; footballers: Footballer[] };
+
+/** The screens over the tabs, in the order they can be opened. */
+type Over =
+	| { kind: "order"; id: string }
+	| { kind: "preview"; footballerId: string; clipId: string; name: string };
 
 type Open =
 	| { kind: "add" }
@@ -33,6 +42,7 @@ export function AdminScreen({
 	const [unclear, setUnclear] = useState(false);
 	/** Whose clips are open, if anyone's. */
 	const [pool, setPool] = useState<Footballer | null>(null);
+	const { back, screens } = useBack<Over>();
 
 	/** Leaves the screen if the server no longer lets this person in. */
 	const refused = useCallback(
@@ -60,7 +70,11 @@ export function AdminScreen({
 
 	const frame = {
 		tab,
-		onTab: setTab,
+		// Also the open one: it closes what is over it.
+		onTab: (next: AdminTab) => {
+			setTab(next);
+			back.clear();
+		},
 		initials: initials(user.name),
 	};
 
@@ -69,6 +83,44 @@ export function AdminScreen({
 		return (
 			<AdminFrame {...frame} menu={false} view={pool.id}>
 				<FootballerClips footballer={pool} onRefused={refused} onBack={() => setPool(null)} />
+			</AdminFrame>
+		);
+	}
+
+	if (tab === "orders") {
+		const order = screens.find((screen) => screen.kind === "order");
+		const preview = screens.find((screen) => screen.kind === "preview");
+		return (
+			<AdminFrame
+				{...frame}
+				menu
+				view={tab}
+				over={
+					order && (
+						<AdminOrderScreen
+							key={order.id}
+							orderId={order.id}
+							onRefused={refused}
+							onPreview={(footballerId, clipId, name) =>
+								back.open({ kind: "preview", footballerId, clipId, name })
+							}
+							onBack={back.close}
+						/>
+					)
+				}
+				cover={
+					preview && (
+						<AdminClipPreview
+							footballerId={preview.footballerId}
+							clipId={preview.clipId}
+							name={preview.name}
+							onRefused={refused}
+							onClose={back.close}
+						/>
+					)
+				}
+			>
+				<AdminOrders onRefused={refused} onOpen={(id) => back.open({ kind: "order", id })} />
 			</AdminFrame>
 		);
 	}

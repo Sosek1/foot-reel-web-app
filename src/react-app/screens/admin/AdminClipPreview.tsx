@@ -1,0 +1,114 @@
+// One clip on the full screen, for an administrator. Never log its link.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { api, type ApiResult } from "@/lib/api";
+
+type State = { kind: "loading" } | { kind: "gone" } | { kind: "failed" } | { kind: "playing"; url: string };
+
+export function AdminClipPreview({
+	footballerId,
+	clipId,
+	name,
+	onRefused,
+	onClose,
+}: {
+	footballerId: string;
+	clipId: string;
+	name: string;
+	/** Leaves the screen on 401 or 403, and then answers true. */
+	onRefused: (result: ApiResult<unknown>) => boolean;
+	onClose: () => void;
+}) {
+	const [state, setState] = useState<State>({ kind: "loading" });
+	const close = useRef<HTMLButtonElement>(null);
+	/** What opened the preview, read before the screen beneath stops taking focus. */
+	const [opener] = useState(() => document.activeElement);
+
+	// A link lasts an hour, so it is asked for at the moment of watching.
+	const load = useCallback(() => {
+		void api<{ url: string }>(`/api/admin/footballers/${footballerId}/clips/${clipId}/link`).then(
+			(result) => {
+				if (result.ok) setState({ kind: "playing", url: result.data.url });
+				else if (result.status === 404) setState({ kind: "gone" });
+				else if (!onRefused(result)) setState({ kind: "failed" });
+			},
+		);
+	}, [footballerId, clipId, onRefused]);
+
+	useEffect(load, [load]);
+
+	useEffect(() => {
+		close.current?.focus();
+		return () => {
+			if (opener instanceof HTMLElement) opener.focus();
+		};
+	}, [opener]);
+
+	useEffect(() => {
+		const escape = (event: KeyboardEvent) => {
+			if (event.key === "Escape") onClose();
+		};
+		window.addEventListener("keydown", escape);
+		return () => window.removeEventListener("keydown", escape);
+	}, [onClose]);
+
+	return (
+		<div
+			role="dialog"
+			aria-modal="true"
+			aria-label="Podgląd klipu"
+			className="absolute inset-0 z-20 bg-background/80"
+		>
+			<div className="mx-auto flex h-full w-full max-w-[430px] flex-col bg-black text-white">
+				<div className="flex items-center gap-1 px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2">
+					<button
+						ref={close}
+						type="button"
+						aria-label="Zamknij"
+						onClick={onClose}
+						className="flex size-12 shrink-0 items-center justify-center"
+					>
+						<X aria-hidden className="size-7" />
+					</button>
+					<p className="min-w-0 flex-1 text-sm font-medium break-all">{name}</p>
+				</div>
+
+				<div className="relative min-h-0 flex-1">
+					{state.kind === "playing" && (
+						<video
+							src={state.url}
+							controls
+							autoPlay
+							playsInline
+							preload="auto"
+							onError={() => setState({ kind: "failed" })}
+							className="size-full object-contain"
+						/>
+					)}
+					{state.kind !== "playing" && (
+						<div className="flex size-full flex-col items-center justify-center gap-1 p-6 text-center">
+							{state.kind === "loading" && <p>Ładowanie…</p>}
+							{state.kind === "gone" && <p role="alert">Tego klipu już nie ma</p>}
+							{state.kind === "failed" && (
+								<>
+									<p role="alert">Nie udało się odtworzyć klipu.</p>
+									<Button
+										variant="ghost"
+										className="h-11 text-white/75"
+										onClick={() => {
+											setState({ kind: "loading" });
+											load();
+										}}
+									>
+										Spróbuj ponownie
+									</Button>
+								</>
+							)}
+						</div>
+					)}
+				</div>
+			</div>
+		</div>
+	);
+}
