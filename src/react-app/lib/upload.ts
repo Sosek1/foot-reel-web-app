@@ -1,18 +1,12 @@
 // The upload queue. It knows neither React nor the network: hashing, the API calls and the PUT are
 // passed in.
 import { isUnclear, type ApiResult } from "./api.ts";
+import { MAX_SIZE, PAUSES_MS, pictured, problemOf, watched, type RejectReason } from "./sending.ts";
+
+export { MAX_SIZE, type RejectReason };
 
 export const MAX_FILES = 100;
-/** 100 MiB, that size included; the API has the same limit. */
-export const MAX_SIZE = 100 * 1024 * 1024;
-const MAX_NAME = 255;
 const AT_ONCE = 3;
-const STALL_MS = 60_000;
-/** For making a picture and sending it, both together. */
-const PICTURE_MS = 15_000;
-/** One entry for each repeat of a confirmation. */
-const PAUSES_MS = [1000, 2000, 3000];
-
 /** "ready" is in the bucket and not yet confirmed, so the footballer does not see it. */
 export type UploadState =
 	| "waiting"
@@ -23,8 +17,6 @@ export type UploadState =
 	| "skipped"
 	| "failed"
 	| "rejected";
-
-export type RejectReason = "type" | "size" | "empty" | "name";
 
 export type UploadItem = {
 	/** The list's own, not the server's. */
@@ -70,13 +62,6 @@ export type UploadSteps<F> = {
 	/** The server no longer lets this person in. */
 	refused(result: ApiResult<unknown>): void;
 };
-
-function problemOf({ name, size }: { name: string; size: number }): RejectReason | undefined {
-	if (!name.toLowerCase().endsWith(".mp4")) return "type";
-	if (name.length > MAX_NAME) return "name";
-	if (size === 0) return "empty";
-	if (size > MAX_SIZE) return "size";
-}
 
 const isRefusal = (result: ApiResult<unknown>) =>
 	!result.ok && (result.status === 401 || result.status === 403);
@@ -174,56 +159,6 @@ export function createUpload<F extends { name: string; size: number }>(
 		return turn;
 	}
 
-	/** Gives up when nothing moves for a minute, or when the whole upload stops. */
-	async function sendWatched(url: string, entry: Entry<F>, signal: AbortSignal) {
-		const abort = new AbortController();
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const watch = () => {
-			clearTimeout(timer);
-			timer = setTimeout(() => abort.abort(), STALL_MS);
-		};
-		const stop = () => abort.abort();
-		signal.addEventListener("abort", stop);
-		const aborted = new Promise<false>((resolve) => {
-			abort.signal.addEventListener("abort", () => resolve(false));
-		});
-		watch();
-		try {
-			const sent = steps.send(
-				url,
-				entry.file,
-				(percent) => {
-					watch();
-					if (!abort.signal.aborted) change(entry, { percent });
-				},
-				abort.signal,
-			);
-			return await Promise.race([sent, aborted]);
-		} finally {
-			clearTimeout(timer);
-			signal.removeEventListener("abort", stop);
-		}
-	}
-
-	/** Never decides a file's outcome: a failure, a stop and a timeout all just mean no picture. */
-	async function sendPicture(url: string, file: F, signal: AbortSignal) {
-		const abort = new AbortController();
-		const stop = () => abort.abort();
-		const timer = setTimeout(stop, PICTURE_MS);
-		signal.addEventListener("abort", stop);
-		const aborted = new Promise<false>((resolve) => {
-			abort.signal.addEventListener("abort", () => resolve(false));
-		});
-		try {
-			return await Promise.race([steps.picture(url, file, abort.signal), aborted]);
-		} catch {
-			return false;
-		} finally {
-			clearTimeout(timer);
-			signal.removeEventListener("abort", stop);
-		}
-	}
-
 	/** The file's outcome, or undefined when it was removed or the upload stopped on the way. */
 	async function upload(entry: Entry<F>, signal: AbortSignal): Promise<UploadState | undefined> {
 		const { file } = entry;
@@ -240,13 +175,17 @@ export function createUpload<F extends { name: string; size: number }>(
 		if (!("duplicate" in data)) {
 			entry.clipId = data.id;
 			entry.sha256 = sha256;
-			const sent = await sendWatched(data.url, entry, signal);
+			const sent = await watched(
+				(onProgress, own) => steps.send(data.url, entry.file, onProgress, own),
+				(percent) => change(entry, { percent }),
+				signal,
+			);
 			if (signal.aborted) return;
 			if (!sent) return "failed";
 		}
-		const pictured = await sendPicture(data.pictureUrl, file, signal);
+		const arrived = await pictured((own) => steps.picture(data.pictureUrl, file, own), signal);
 		if (signal.aborted) return;
-		if (!pictured) change(entry, { noPicture: true });
+		if (!arrived) change(entry, { noPicture: true });
 		return "duplicate" in data ? "skipped" : "ready";
 	}
 

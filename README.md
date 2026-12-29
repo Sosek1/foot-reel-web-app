@@ -101,7 +101,13 @@ for the previous.
 
 "Zamówienia" lists every order footballers sent, the newest first. An order shows its notes and its
 clips. A picture opens the clip, the button beside a file name copies it, and "Pobierz" saves the
-file under the name it was uploaded with. The app does not record which orders are done.
+file under the name it was uploaded with.
+
+"Dodaj gotową rolkę" in an order takes one MP4 of up to 100 MB. It is watched first, beside the
+footballer's name, and reaches the footballer only after "Wyślij"; a file that this browser cannot
+play cannot be sent. "Podmień" replaces the reel and "Usuń" removes it, also after the footballer has
+seen it, and the old file is deleted. One reel is uploaded at a time. A page closed during an upload
+can leave a file in R2 that the app does not see. The list of orders does not say which are done.
 
 ## Storage
 

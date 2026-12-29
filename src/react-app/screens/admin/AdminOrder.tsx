@@ -5,8 +5,10 @@ import { ChevronLeft, Copy, Download, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, type AdminOrder, type ApiResult } from "@/lib/api";
 import { linkParts, sentAt } from "@/lib/notes";
+import type { ReelSending } from "@/lib/use-reel-upload";
 import { clipsText } from "@/lib/watching";
 import { ClipPicture } from "../footballer/ClipTile";
+import { OrderReel } from "./OrderReel";
 
 type State =
 	| { kind: "loading" }
@@ -20,29 +22,46 @@ const COPIED_MS = 1500;
 export function AdminOrderScreen({
 	orderId,
 	uploading,
+	reel,
+	onCheck,
+	onPreviewReel,
 	onRefused,
 	onPreview,
 	onBack,
 }: {
 	orderId: string;
-	/** Files are on their way, which a download could stop. */
-	uploading: boolean;
+	/** What is on its way, which a download could stop. */
+	uploading: "clips" | "reel" | null;
+	reel: ReelSending;
+	onCheck: (order: AdminOrder, file: File) => void;
+	onPreviewReel: (reelId: string, name: string) => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onPreview: (footballerId: string, clipId: string, name: string) => void;
 	onBack: () => void;
 }) {
 	const [state, setState] = useState<State>({ kind: "loading" });
+	const { forget } = reel;
 
 	const load = useCallback(() => {
 		void api<{ order: AdminOrder }>(`/api/admin/orders/${orderId}`).then((result) => {
-			if (result.ok) setState({ kind: "loaded", order: result.data.order });
-			else if (result.status === 404) setState({ kind: "missing" });
-			else if (!onRefused(result)) setState({ kind: "failed" });
+			if (result.ok) {
+				setState({ kind: "loaded", order: result.data.order });
+				// The order now says what arrived.
+				forget();
+			} else if (result.status === 404) setState({ kind: "missing" });
+			else if (!onRefused(result)) {
+				// What is on the screen stays when only a later fetch fails.
+				setState((old) => (old.kind === "loaded" ? old : { kind: "failed" }));
+			}
 		});
-	}, [orderId, onRefused]);
+	}, [orderId, onRefused, forget]);
 
-	useEffect(load, [load]);
+	/** Changes when a reel for this order arrived or was dropped. */
+	const own = reel.current?.orderId === orderId ? reel.current.state : null;
+	const settled = own === "sent" ? "sent" : own === null ? "none" : "on the way";
+	// On opening, and again after each of those changes.
+	useEffect(() => load(), [load, settled]);
 
 	const order = state.kind === "loaded" ? state.order : null;
 	const footballer = order?.footballer.name ?? (order ? "Nieznany piłkarz" : "Zamówienie");
@@ -86,6 +105,15 @@ export function AdminOrderScreen({
 						<p className="text-2xl font-semibold tracking-tight">{clipsText(order.clips.length)}</p>
 						<p className="text-sm text-muted-foreground">{sentAt(order.createdAt)}</p>
 					</div>
+
+					<OrderReel
+						order={order}
+						upload={reel}
+						onCheck={(file) => onCheck(order, file)}
+						onPreview={onPreviewReel}
+						onChanged={load}
+						onRefused={onRefused}
+					/>
 
 					{order.notes && (
 						<div className="flex flex-col gap-1">
@@ -147,7 +175,7 @@ function ClipRow({
 	onRefused,
 	onPreview,
 }: {
-	uploading: boolean;
+	uploading: "clips" | "reel" | null;
 	footballerId: string;
 	clipId: string;
 	name: string;
@@ -232,14 +260,16 @@ function ClipRow({
 				<Button
 					variant="secondary"
 					className="h-11"
-					disabled={fetching || uploading}
+					disabled={fetching || uploading !== null}
 					onClick={() => void download()}
 				>
 					<Download aria-hidden />
 					Pobierz
 				</Button>
 				{uploading && (
-					<p className="text-sm text-muted-foreground">Najpierw dokończ wysyłanie klipów.</p>
+					<p className="text-sm text-muted-foreground">
+						Najpierw dokończ wysyłanie {uploading === "reel" ? "rolki" : "klipów"}.
+					</p>
 				)}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">

@@ -14,7 +14,7 @@ const PICTURE_QUALITY = 0.7;
  * The frame at half of the clip's length, its longer side at most 640 px. Null when this browser
  * cannot make one, or when the upload gave up on it.
  */
-function frameOf(file: File, signal: AbortSignal) {
+export function frameOf(file: File, signal: AbortSignal) {
 	return new Promise<Blob | null>((resolve) => {
 		if (signal.aborted) return resolve(null);
 		const video = document.createElement("video");
@@ -56,7 +56,7 @@ function frameOf(file: File, signal: AbortSignal) {
  * `XMLHttpRequest`, because `fetch` cannot tell how much was sent. The link is signed for one
  * type, whatever the browser thinks the content is.
  */
-function put(
+export function put(
 	url: string,
 	content: Blob,
 	type: "video/mp4" | "image/jpeg",

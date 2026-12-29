@@ -4,18 +4,12 @@ import { ChevronRight, CircleCheck, Upload as UploadIcon, X } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { api, type ApiResult, type Footballer } from "@/lib/api";
 import { initials } from "@/lib/initials";
-import { MAX_FILES, type RejectReason, type UploadItem } from "@/lib/upload";
+import { MAX_FILES, type UploadItem } from "@/lib/upload";
 import type { Upload } from "@/lib/use-upload";
+import { REASONS } from "@/lib/sending";
 import { clipsText } from "@/lib/watching";
 import { AddFootballerDialog } from "./AddFootballerDialog";
 import { PasswordDialog, type Credentials } from "./PasswordDialog";
-
-const REASONS: Record<RejectReason, string> = {
-	type: "To nie jest plik .mp4",
-	size: "Większy niż 100 MB",
-	empty: "Pusty plik",
-	name: "Za długa nazwa",
-};
 
 function stateText({ state, percent, reason }: UploadItem) {
 	switch (state) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ApiResult, Footballer, PoolClip } from "@/lib/api";
 import { initials } from "@/lib/initials";
 import { useBack } from "@/lib/use-back";
+import { useReelUpload } from "@/lib/use-reel-upload";
 import { useUpload } from "@/lib/use-upload";
 import { AdminClipPreview } from "./admin/AdminClipPreview";
 import { AdminFrame, type AdminTab } from "./admin/AdminFrame";
@@ -10,6 +11,8 @@ import { AdminOrders } from "./admin/AdminOrders";
 import { AdminProfile } from "./admin/AdminProfile";
 import { DiscardDialog } from "./admin/DiscardDialog";
 import { FootballerClips } from "./admin/FootballerClips";
+import { CLIP_WORDS, REEL_WORDS } from "./admin/preview-words";
+import { ReelReview } from "./admin/ReelReview";
 import { Footballers } from "./admin/Footballers";
 import { SendClips } from "./admin/SendClips";
 import type { ScreenProps } from "./types";
@@ -25,7 +28,22 @@ type Over =
 			name: string;
 			/** Set when opened from a pool, where the clip can also be deleted. */
 			pooled?: { clip: PoolClip; footballerName: string };
+	  }
+	| { kind: "reel"; orderId: string; reelId: string; name: string }
+	| {
+			kind: "review";
+			orderId: string;
+			file: File;
+			footballerName: string;
+			orderedAt: string;
+			replaces: boolean;
 	  };
+
+/** Whether a question concerns the reel: not at all, only an unfinished one, or a failed one too. */
+type ReelAtStake = "none" | "unfinished" | "any";
+
+/** How long logging out waits for the reel to be taken back. */
+const CANCEL_MS = 5000;
 
 export function AdminScreen({
 	user,
@@ -49,37 +67,87 @@ export function AdminScreen({
 
 	const hold = useCallback((held: boolean) => back.block(held), [back]);
 	const upload = useUpload(refused);
-	/** What to do if the unsent files may go, while that is being asked. */
-	const [discard, setDiscard] = useState<(() => void) | null>(null);
+	const reel = useReelUpload(refused);
+	/** What to do if the unsent may go, while that is being asked. */
+	const [discard, setDiscard] = useState<{ then: () => void; reel: ReelAtStake } | null>(null);
 	const [loggingOut, setLoggingOut] = useState(false);
 	const { unsent, unfinished, publishing, clear } = upload;
+	const reelState = reel.current?.state ?? null;
+	const { cancel, arrived } = reel;
 
-	/** Asks first when there is something to lose, and then takes the files back. */
-	function leaving(then: (cleared: Promise<void>) => void) {
-		const go = () => then(clear());
-		if (unsent) setDiscard(() => go);
+	/** The reel's state when this question concerns it, or null. */
+	const atStake = (asked: ReelAtStake) =>
+		reelState === null || reelState === "sent" || asked === "none"
+			? null
+			: reelState === "failed" && asked === "unfinished"
+				? null
+				: reelState;
+
+	/** Changing the recipient of clips: asks first when there is something to lose. */
+	function leaving(then: () => void) {
+		const go = () => {
+			void clear();
+			then();
+		};
+		if (unsent) setDiscard({ then: go, reel: "none" });
 		else go();
 	}
 
+	/** Logging out takes everything back first, while there is still a session to do it with. */
+	function logOut() {
+		const go = async () => {
+			setLoggingOut(true);
+			const stopped =
+				reelState === null || reelState === "sent"
+					? true
+					: await Promise.race([
+							cancel(),
+							// What was never confirmed cannot reach the footballer, however long this takes.
+							new Promise<boolean>((resolve) =>
+								setTimeout(resolve, CANCEL_MS, reelState !== "unclear"),
+							),
+						]);
+			// Goes on only when the reel was stopped or had arrived already.
+			if (!stopped && !arrived()) return setLoggingOut(false);
+			await clear();
+			onLogOut();
+		};
+		if (unsent || (reelState !== null && reelState !== "sent")) {
+			setDiscard({ then: () => void go(), reel: "any" });
+		} else void go();
+	}
+
 	// Safari on an iPhone does not ask.
+	const anyUnfinished = unfinished || reel.unfinished;
 	useEffect(() => {
-		if (!unfinished) return;
+		if (!anyUnfinished) return;
 		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
 		window.addEventListener("beforeunload", warn);
 		return () => window.removeEventListener("beforeunload", warn);
-	}, [unfinished]);
+	}, [anyUnfinished]);
 
 	// The phone's Back would leave the app with the files.
+	const reelPublishing = reel.publishing;
 	useEffect(() => {
 		back.guard(
-			unfinished
+			anyUnfinished
 				? () => {
 						// Sending lasts seconds, and nothing is taken back in the middle of it.
-						if (!publishing) setDiscard(() => () => void clear());
+						if (publishing || reelPublishing) return;
+						setDiscard({
+							then: () => {
+								void clear();
+								void cancel();
+							},
+							reel: "unfinished",
+						});
 					}
 				: null,
 		);
-	}, [back, unfinished, publishing, clear]);
+	}, [back, anyUnfinished, publishing, reelPublishing, clear, cancel]);
+
+	// The question follows the reel: once it has arrived and nothing else is at stake, it goes.
+	if (discard && discard.reel !== "none" && !atStake(discard.reel) && !unsent) setDiscard(null);
 
 	// A file dropped anywhere in the panel is never opened by the browser.
 	const { add, done } = upload;
@@ -117,6 +185,8 @@ export function AdminScreen({
 	const page = screens.find((screen) => screen.kind === "footballer");
 	const order = screens.find((screen) => screen.kind === "order");
 	const preview = screens.find((screen) => screen.kind === "preview");
+	const reelPreview = screens.find((screen) => screen.kind === "reel");
+	const review = screens.find((screen) => screen.kind === "review");
 
 	return (
 		<AdminFrame
@@ -161,7 +231,21 @@ export function AdminScreen({
 						<AdminOrderScreen
 							key={order.id}
 							orderId={order.id}
-							uploading={unfinished}
+							uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
+							reel={reel}
+							onCheck={(sent, file) =>
+								back.open({
+									kind: "review",
+									orderId: sent.id,
+									file,
+									footballerName: sent.footballer.name ?? "Nieznany piłkarz",
+									orderedAt: sent.createdAt,
+									replaces: sent.reel !== null,
+								})
+							}
+							onPreviewReel={(reelId, name) =>
+								back.open({ kind: "reel", orderId: order.id, reelId, name })
+							}
 							onRefused={refused}
 							onPreview={(footballerId, clipId, name) =>
 								back.open({ kind: "preview", footballerId, clipId, name })
@@ -172,20 +256,44 @@ export function AdminScreen({
 				)
 			}
 			cover={
-				preview && (
+				preview ? (
 					<AdminClipPreview
-						footballerId={preview.footballerId}
-						clipId={preview.clipId}
+						linkPath={`/api/admin/footballers/${preview.footballerId}/clips/${preview.clipId}/link`}
+						words={CLIP_WORDS}
 						name={preview.name}
 						pool={
 							preview.pooled && {
 								...preview.pooled,
+								footballerId: preview.footballerId,
 								onChanged: () => setPoolVersion((version) => version + 1),
 							}
 						}
 						onRefused={refused}
 						onClose={back.close}
 					/>
+				) : reelPreview ? (
+					<AdminClipPreview
+						linkPath={`/api/admin/orders/${reelPreview.orderId}/reel/${reelPreview.reelId}/link`}
+						words={REEL_WORDS}
+						name={reelPreview.name}
+						onRefused={refused}
+						onClose={back.close}
+					/>
+				) : (
+					review && (
+						<ReelReview
+							file={review.file}
+							footballerName={review.footballerName}
+							orderedAt={review.orderedAt}
+							replaces={review.replaces}
+							busy={reel.unfinished}
+							onSend={() => {
+								reel.start(review.orderId, review.file);
+								back.close();
+							}}
+							onClose={back.close}
+						/>
+					)
 				)
 			}
 		>
@@ -213,23 +321,19 @@ export function AdminScreen({
 			{tab === "profile" && (
 				<AdminProfile
 					user={user}
-					busy={publishing || loggingOut}
-					// Logging out waits, because taking the files back needs the session.
-					onLogOut={() =>
-						leaving((cleared) => {
-							setLoggingOut(true);
-							void cleared.then(onLogOut);
-						})
-					}
+					busy={publishing || reel.publishing || loggingOut}
+					onLogOut={logOut}
 				/>
 			)}
 			{discard && (
 				<DiscardDialog
+					clips={unsent}
 					unclear={upload.unclear}
+					reel={atStake(discard.reel)}
 					onClose={() => setDiscard(null)}
 					onDiscard={() => {
 						setDiscard(null);
-						discard();
+						discard.then();
 					}}
 				/>
 			)}

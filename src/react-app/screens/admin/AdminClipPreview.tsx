@@ -1,9 +1,10 @@
-// One clip on the full screen, for an administrator. Never log its link.
+// One clip or reel on the full screen, for an administrator. Never log its link.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, type ApiResult, type PoolClip } from "@/lib/api";
 import { DeleteClipDialog } from "./DeleteClipDialog";
+import type { PreviewWords } from "./preview-words";
 
 type State = { kind: "loading" } | { kind: "gone" } | { kind: "failed" } | { kind: "playing"; url: string };
 
@@ -19,18 +20,19 @@ export type FromPool = {
 };
 
 export function AdminClipPreview({
-	footballerId,
-	clipId,
+	linkPath,
+	words,
 	name,
 	pool,
 	onRefused,
 	onClose,
 }: {
-	footballerId: string;
-	clipId: string;
+	/** Where the link is asked for. */
+	linkPath: string;
+	words: PreviewWords;
 	name: string;
-	/** Missing from an order, where nothing can be deleted. */
-	pool?: FromPool;
+	/** Only from a pool, where the clip can be deleted. */
+	pool?: FromPool & { footballerId: string };
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onClose: () => void;
@@ -43,14 +45,14 @@ export function AdminClipPreview({
 
 	// A link lasts an hour, so it is asked for at the moment of watching.
 	const load = useCallback(() => {
-		void api<{ url: string }>(`/api/admin/footballers/${footballerId}/clips/${clipId}/link`).then(
+		void api<{ url: string }>(linkPath).then(
 			(result) => {
 				if (result.ok) setState({ kind: "playing", url: result.data.url });
 				else if (result.status === 404) setState({ kind: "gone" });
 				else if (!onRefused(result)) setState({ kind: "failed" });
 			},
 		);
-	}, [footballerId, clipId, onRefused]);
+	}, [linkPath, onRefused]);
 
 	useEffect(load, [load]);
 
@@ -74,7 +76,7 @@ export function AdminClipPreview({
 		<div
 			role="dialog"
 			aria-modal="true"
-			aria-label="Podgląd klipu"
+			aria-label={words.label}
 			className="absolute inset-0 z-20 bg-background/80"
 		>
 			<div className="mx-auto flex h-full w-full max-w-[430px] flex-col bg-black text-white">
@@ -106,10 +108,10 @@ export function AdminClipPreview({
 					{state.kind !== "playing" && (
 						<div className="flex size-full flex-col items-center justify-center gap-1 p-6 text-center">
 							{state.kind === "loading" && <p>Ładowanie…</p>}
-							{state.kind === "gone" && <p role="alert">Tego klipu już nie ma</p>}
+							{state.kind === "gone" && <p role="alert">{words.gone}</p>}
 							{state.kind === "failed" && (
 								<>
-									<p role="alert">Nie udało się odtworzyć klipu.</p>
+									<p role="alert">{words.failed}</p>
 									<Button
 										variant="ghost"
 										className="h-11 text-white/75"
@@ -142,7 +144,7 @@ export function AdminClipPreview({
 				<DeleteClipDialog
 					clip={pool.clip}
 					footballerName={pool.footballerName}
-					clipsPath={`/api/admin/footballers/${footballerId}/clips`}
+					clipsPath={`/api/admin/footballers/${pool.footballerId}/clips`}
 					onRefused={onRefused}
 					// Also after a failed attempt: the list shows what is really left.
 					onClose={() => {
