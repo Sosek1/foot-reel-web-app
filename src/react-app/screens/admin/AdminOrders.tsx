@@ -31,6 +31,8 @@ export function AdminOrders({
 
 	/** The last fetch over a shown list failed, so what is on the screen may be old. */
 	const [stale, setStale] = useState(false);
+	/** "Spróbuj ponownie" in that notice was pressed and has no answer yet. */
+	const [retrying, setRetrying] = useState(false);
 	/** Answers can come out of order, and an older one must not replace a newer list. */
 	const newest = useRef(0);
 
@@ -38,6 +40,7 @@ export function AdminOrders({
 		const own = ++newest.current;
 		void api<{ orders: AdminOrderSummary[] }>("/api/admin/orders").then((result) => {
 			if (own !== newest.current) return;
+			setRetrying(false);
 			if (result.ok) {
 				setStale(false);
 				setList({ kind: "loaded", orders: result.data.orders });
@@ -81,8 +84,16 @@ export function AdminOrders({
 					<p role="alert">
 						Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne.
 					</p>
-					<Button variant="outline" className="h-11" onClick={load}>
-						Spróbuj ponownie
+					<Button
+						variant="outline"
+						className="h-11"
+						disabled={retrying}
+						onClick={() => {
+							setRetrying(true);
+							load();
+						}}
+					>
+						{retrying ? "Odświeżam…" : "Spróbuj ponownie"}
 					</Button>
 				</div>
 			)}
