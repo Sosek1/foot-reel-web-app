@@ -56,7 +56,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | ---- | ------------- | --------------------------------------------------------------------------- | ------------- | ---------------------------- | -------- |
 | S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | done        |
 | S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | done        |
-| S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | proposed |
+| S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | planning |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | ready    |
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | ready    |
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | ready    |
@@ -120,7 +120,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** A state nobody updates misleads, so "ready" should follow from the uploaded reel and not from a separate click.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-10: Login that looks finished
 
