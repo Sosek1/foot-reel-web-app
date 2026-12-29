@@ -4,7 +4,7 @@
 - **Plan**: `context/changes/reel-download/plan.md`
 - **Mode**: Deep (verified in the thread itself, without a sub-agent)
 - **Date**: 2026-12-29
-- **Verdict**: REVISE
+- **Verdict**: REVISE, SOUND after the fixes
 - **Findings**: 0 critical, 3 warnings, 0 observations
 
 ## Verdicts
@@ -35,7 +35,7 @@ Existing paths ✓, symbols (`ownReelLink`, `signDownload`, `attachment`, `downl
   - Tradeoff: on a computer whose window does not cover the page, a second tap shows a failure while the first window is open.
   - Confidence: MEDIUM — the fault is documented for images, not for videos.
   - Blind spot: not tried on a real iPhone.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-29)
 
 ### F2 — The kind of device is missing where the texts need it, and a Mac gets the iPhone's text
 
@@ -45,7 +45,7 @@ Existing paths ✓, symbols (`ownReelLink`, `signDownload`, `attachment`, `downl
 - **Location**: Phase 1, "Which way for which device"; Phase 2, table of texts
 - **Detail**: Only `download` says whether the device is an Apple one, another phone or a computer. The `both` layout needs it too: `too_big` and `started` have separate texts for a phone and a computer. "Apple" is also not defined for a Mac, which would be told to look in "aplikacja Pliki", an app a Mac does not have.
 - **Fix**: The function always gives the way and, separately, the device: `apple` (iPhone, iPod, iPad), `phone` (other phones and tablets) or `computer` (a Mac included). The texts follow the device.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-29)
 
 ### F3 — Two states leave a button that does nothing or no button to retry
 
@@ -55,4 +55,4 @@ Existing paths ✓, symbols (`ownReelLink`, `signDownload`, `attachment`, `downl
 - **Location**: Phase 2, table of states
 - **Detail**: (a) While the file is fetched for sharing, `download()` does nothing, but the table disables buttons only in `sharing` and `asking`, so "Pobierz rolkę" looks active and is dead. (b) On an iPhone "Pobierz do Plików" is shown only after a failed share. When that download fails, the text says "Spróbuj ponownie", but the button is gone.
 - **Fix**: Both buttons are disabled in `fetching`, with "Przerwij" active; on an iPhone "Pobierz do Plików" stays in both kinds of `failed`.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-29)

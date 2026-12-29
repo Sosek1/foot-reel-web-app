@@ -52,6 +52,7 @@ The Worker gives the owner a signed link with a name and the size. "Pobierz rolk
 
 - Nothing was tried on a real phone. That the film reaches Photos on iPhone and the gallery on Android has to be checked by hand after the deploy.
 - An older iPhone may not manage a 100 MB file in memory; it can still download to Files.
+- On iOS 15 and 16 the share window was reported not to tell the page that it closed after saving an image; the buttons therefore stay active.
 - Inside Messenger or Instagram a download may not work, and the app cannot detect it.
 - The hint does not quote the name of iPhone's save action until it is seen on a Polish phone.
 

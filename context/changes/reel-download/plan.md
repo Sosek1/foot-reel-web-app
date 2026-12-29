@@ -64,6 +64,7 @@ The prototype is `/mnt/project-files/prototyp/order-review/Main.dc.html`, lines 
 
 - **Timing & lifecycle**: when the file is already in the page, `navigator.share` has to be called directly in the tap's handler, with nothing awaited before it. After a fetch it is called by itself only if the tap still counts and no other screen covers the order; otherwise the footballer is asked for one more tap.
 - **State sequencing**: `NotAllowedError` right after a fetch means "one more tap". The same error from a fresh tap with the file at hand means a failure, or the footballer would tap for ever.
+- **A share that never ends**: on iOS 15 and 16 the promise of `navigator.share` was reported never to settle after "Save Image", and later shares threw until a refresh (WebKit bug 231995). So `sharing` must not lock the buttons, and nothing may wait for that promise alone.
 - **Logs**: the link and the file's name never reach a log.
 
 ## Phase 1: API and rules of saving
@@ -100,11 +101,15 @@ The route with the download link, and the logic that decides what each phone get
 
 **Intent**: One tested place that decides what the screen offers.
 
-**Contract**: A pure function of the user agent, the number of touch points and whether files can be shared. It gives:
+**Contract**: A pure function of the user agent, the number of touch points and whether files can be shared. It always gives two things, the way and the device.
+
+The device, which the texts follow: `apple` (iPhone, iPod, iPad), `phone` (any other phone or tablet) or `computer` (a Mac included).
+
+The way:
 
 - `apple`: iPhone, iPod, iPad, also an iPad that presents itself as a Mac (`Macintosh` with more than one touch point), and files can be shared.
 - `both`: any other device that can share files.
-- `download`: no sharing of files. It also says whether the device is an Apple one, another phone or a computer, because the line about where the film is differs.
+- `download`: no sharing of files, on any device.
 
 Whether files can be shared is asked with `navigator.canShare({ files: [an empty .mp4 File of type video/mp4] })`; a missing function or an exception means no.
 
@@ -124,7 +129,8 @@ States: `idle`, `fetching` with a percentage, `ready` (one more tap needed), `sh
 - `download()`: asks for the link and hands it to the browser, then `started`. It never fetches the file, and works also from `too_big`, `ready` and `failed`.
 - `cancel()`: stops a fetch, back to `idle`, with nothing kept.
 - `stop()`: for leaving the order. Stops everything, drops the file, and nothing is shared or said afterwards.
-- While `fetching`, `sharing` or `asking`, `share()` and `download()` do nothing.
+- While `fetching` or `asking`, `share()` and `download()` do nothing.
+- While `sharing`, both work, because a tap on the page means that the window is closed. `share()` shares the file at hand again, `download()` goes its usual way, and whatever the earlier share still answers is ignored. `InvalidStateError` from the new try gives `failed`.
 - A link that answers 404, or that is for a reel with another ID, reports the reel as gone. 401 and 403 are reported as elsewhere. An unclear answer or a 5xx gives `failed`; nothing is repeated by itself.
 
 ### Success Criteria:
@@ -135,10 +141,10 @@ States: `idle`, `fetching` with a percentage, `ready` (one more tap needed), `sh
 - Tests confirm the name for an order sent shortly after midnight in Poland, in summer and in winter time
 - Tests confirm 404 for another footballer's order, an unknown order, a malformed ID, an order without a reel and a missing file, 401 and 403 for the wrong role, and 503 for each source that cannot be asked
 - Tests confirm that clips are still saved under their own names with the same header
-- Tests confirm the offered way for iPhone, iPad, an iPad presenting itself as a Mac, a Mac, Android with and without sharing, and an in-app browser without sharing
+- Tests confirm the offered way and the device for iPhone, iPad, an iPad presenting itself as a Mac, a Mac, Android with and without sharing, and an in-app browser without sharing
 - Tests confirm that a file is fetched only after a tap, that a fetched file is shared without the network, and that a tap that no longer counts leads to `ready` and then to sharing
 - Tests confirm 50 MiB shared and one byte more refused before any fetch outside Apple devices, and shared on them
-- Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, and that `cancel()` and `stop()` share nothing afterwards
+- Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, that a share that never settles blocks neither another share nor a download, and that `cancel()` and `stop()` share nothing afterwards
 - Tests confirm that a removed and a replaced reel are reported as gone, and that no log line holds a name or a link
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - The deploy run for the push succeeds
@@ -172,17 +178,18 @@ The footballer gets the buttons. Through `/10x-implement`.
 | State | Text |
 |---|---|
 | `apple`, always under the button | "Aby film trafił do Zdjęć, wybierz w oknie zapisanie wideo." |
-| `fetching` | the pressed button reads "Pobieranie… 42%"; "Przerwij" under the buttons |
+| `fetching` | the pressed button reads "Pobieranie… 42%"; both buttons disabled; "Przerwij" under them, active |
 | `ready` | "Rolka jest gotowa. Stuknij jeszcze raz." and the button's own name again |
-| `sharing`, `asking` | buttons disabled |
-| `too_big` | "Ta rolka jest za duża, żeby ją stąd udostępnić. Pobierz ją i wyślij z galerii." On a computer: "… Pobierz ją i wyślij z pobranych plików." |
-| `started`, phone other than Apple | "Pobieranie rozpoczęte. Film znajdziesz w galerii, w albumie „Pobrane” lub „Download”." |
-| `started`, Apple | "Pobieranie rozpoczęte. Film znajdziesz w aplikacji Pliki." |
-| `started`, computer | "Pobieranie rozpoczęte. Film znajdziesz w pobranych plikach." |
-| `started`, phone without sharing | additionally "Nie widzisz filmu? Otwórz tę stronę w przeglądarce telefonu." |
+| `sharing` | as in `idle`, buttons active |
+| `asking` | buttons disabled |
+| `too_big` | "Ta rolka jest za duża, żeby ją stąd udostępnić. Pobierz ją i wyślij z galerii." On a `computer`: "… Pobierz ją i wyślij z pobranych plików." |
+| `started`, device `phone` | "Pobieranie rozpoczęte. Film znajdziesz w galerii, w albumie „Pobrane” lub „Download”." |
+| `started`, device `apple` | "Pobieranie rozpoczęte. Film znajdziesz w aplikacji Pliki." |
+| `started`, device `computer` | "Pobieranie rozpoczęte. Film znajdziesz w pobranych plikach." |
+| `started`, way `download` on `apple` or `phone` | additionally "Nie widzisz filmu? Otwórz tę stronę w przeglądarce telefonu." |
 | `failed` while sharing, `apple` | "Nie udało się przygotować rolki. Spróbuj ponownie." and a button "Pobierz do Plików", which calls `download()` |
 | `failed` while sharing, `both` | "Nie udało się udostępnić rolki. Spróbuj ponownie albo ją pobierz." |
-| `failed` while downloading | "Nie udało się pobrać rolki. Spróbuj ponownie." |
+| `failed` while downloading | "Nie udało się pobrać rolki. Spróbuj ponownie."; in the way `apple` the button "Pobierz do Plików" stays |
 
 Failures use `role="alert"`, the rest `role="status"`; the percentage is not read out at each step. The Polish name of iPhone's save action is not quoted, because it was not seen on a Polish phone.
 
@@ -203,7 +210,7 @@ Failures use `role="alert"`, the rest `role="status"`; the percentage is not rea
 - In the same run, a slow fetch shows a percentage, asks for one more tap and then shares without a new request; "Przerwij" and leaving the order stop the fetch, and nothing opens afterwards
 - In the same run, opening the full screen during a fetch does not open the share window over it
 - In the same run, "Pobierz rolkę" saves a file with the neutral name and the same SHA-256, and the page stays open with the reel playing
-- In the same run, a reel above 50 MB, a cancelled share, a refused one, an outage, a removed and a replaced reel show the states above
+- In the same run, a reel above 50 MB, a cancelled share, a refused one, one that never settles, a failed download on an iPhone, an outage, a removed and a replaced reel show the states above
 - In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before
 - Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
@@ -263,10 +270,10 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 - [ ] 1.2 Tests confirm the name for an order sent shortly after midnight in Poland, in summer and in winter time
 - [ ] 1.3 Tests confirm 404 for another footballer's order, an unknown order, a malformed ID, an order without a reel and a missing file, 401 and 403 for the wrong role, and 503 for each source that cannot be asked
 - [ ] 1.4 Tests confirm that clips are still saved under their own names with the same header
-- [ ] 1.5 Tests confirm the offered way for iPhone, iPad, an iPad presenting itself as a Mac, a Mac, Android with and without sharing, and an in-app browser without sharing
+- [ ] 1.5 Tests confirm the offered way and the device for iPhone, iPad, an iPad presenting itself as a Mac, a Mac, Android with and without sharing, and an in-app browser without sharing
 - [ ] 1.6 Tests confirm that a file is fetched only after a tap, that a fetched file is shared without the network, and that a tap that no longer counts leads to `ready` and then to sharing
 - [ ] 1.7 Tests confirm 50 MiB shared and one byte more refused before any fetch outside Apple devices, and shared on them
-- [ ] 1.8 Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, and that `cancel()` and `stop()` share nothing afterwards
+- [ ] 1.8 Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, that a share that never settles blocks neither another share nor a download, and that `cancel()` and `stop()` share nothing afterwards
 - [ ] 1.9 Tests confirm that a removed and a replaced reel are reported as gone, and that no log line holds a name or a link
 - [ ] 1.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 1.11 The deploy run for the push succeeds
@@ -280,7 +287,7 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 - [ ] 2.3 In the same run, a slow fetch shows a percentage, asks for one more tap and then shares without a new request; "Przerwij" and leaving the order stop the fetch, and nothing opens afterwards
 - [ ] 2.4 In the same run, opening the full screen during a fetch does not open the share window over it
 - [ ] 2.5 In the same run, "Pobierz rolkę" saves a file with the neutral name and the same SHA-256, and the page stays open with the reel playing
-- [ ] 2.6 In the same run, a reel above 50 MB, a cancelled share, a refused one, an outage, a removed and a replaced reel show the states above
+- [ ] 2.6 In the same run, a reel above 50 MB, a cancelled share, a refused one, one that never settles, a failed download on an iPhone, an outage, a removed and a replaced reel show the states above
 - [ ] 2.7 In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before
 - [ ] 2.8 Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype
 - [ ] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
