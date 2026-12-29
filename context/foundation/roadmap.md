@@ -3,7 +3,7 @@ project: "Foot Reel"
 version: 1
 status: draft
 created: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -46,7 +46,7 @@ milestone_status: open
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | done     |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | done     |
 | S-04 | send-selection       | (footballer) mark clips and send them as an order for one reel   | S-03          | FR-006, FR-007, US-01         | done     |
-| S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | proposed |
+| S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | planning |
 
 ## Baseline
 
@@ -141,7 +141,7 @@ There is no test runner yet.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Small, and the step that closes the flow: without it the team does not know what was chosen.
-- **Status:** proposed
+- **Status:** planning
 
 ## Backlog Handoff
 

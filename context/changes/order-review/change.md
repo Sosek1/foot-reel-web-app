@@ -1,9 +1,9 @@
 ---
 change_id: order-review
 title: Show sent orders to the administrator
-status: preparing
+status: planned
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 archived_at: null
 ---
 
@@ -22,3 +22,6 @@ Topics for research and planning:
   notes that S-05 can use the same table.
 - Stages of an order (FR-010, FR-011) and notes on a single clip (part of FR-008) are parked in the
   roadmap.
+
+Scope added by the user on 2026-12-29, while planning: the prototype's dark look in the whole
+administrator's panel, and clips that reach a footballer only after "Wyślij". See `plan-brief.md`.
