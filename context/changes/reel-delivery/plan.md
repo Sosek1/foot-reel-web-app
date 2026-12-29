@@ -55,7 +55,7 @@ The prototype is `/mnt/project-files/prototyp/order-review/Main.dc.html`, lines 
 
 ## Critical Implementation Details
 
-- **State sequencing**: on confirmation the new row goes in first, then older reels are cleaned up. On removal the older reels go first, oldest to newest, and the chosen one last; for each, the file, then the picture, then the row. Any other order can show an old reel again or leave a file nobody can see.
+- **State sequencing**: on confirmation the new row goes in first, then its file is looked for once more, then older reels are cleaned up. On removal the older reels go first, oldest to newest, and the chosen one last; for each, the file, then the picture, then the row. Any other order can show an old reel again or leave a file nobody can see.
 - **Starting with sound**: the full screen gets the link the order already has, and does not ask for one between the tap and the start, because Safari may refuse sound after waiting.
 - **Logs**: names, notes, keys and links never reach a log.
 
@@ -123,14 +123,14 @@ select
 - Keys: `footballers/<footballer>/reels/<order>/<reel>.mp4` and `.jpg`. The order is in the key, so a file uploaded for one order cannot be confirmed for another.
 - Input: a name ending in `.mp4` of at most 255 characters, and a size from 1 byte to `MAX_SIZE`, the clips' 100 MiB, shared and not copied.
 - Prepare writes nothing and gives `{ id, url, pictureUrl }`.
-- Confirm is safe to repeat. A row already there under the ID and for this order is the answer; one for another order gives `not_found`. Otherwise `head` decides: no file gives `not_uploaded`, a size outside the limits deletes the file and gives `file_rejected`. The size stored comes from the bucket. After the row is in, or is found, older reels of the order are cleaned up; a failure there is logged and does not change the answer.
+- Confirm is safe to repeat. A row already there under the ID and for this order is the answer; one for another order gives `not_found`. Otherwise `head` decides: no file gives `not_uploaded`, a size outside the limits deletes the file and gives `file_rejected`. The size stored comes from the bucket. After the row is in, `head` is asked again before anything older is touched: a file taken back meanwhile means that the new row is deleted, the answer is `not_uploaded` and the older reels stay; when this `head` cannot be answered, the answer is 503, nothing is cleaned up, and a repeat finishes. Then, or when the row was found, older reels of the order are cleaned up; a failure there is logged and does not change the answer. "Older" means the rows after this one in the table's order, never all the others.
 - Take back removes an unconfirmed file and picture; for a confirmed reel it answers `in_use` and removes nothing. A row that a late confirmation added meanwhile is deleted too, as in `discardUpload`.
 - Remove deletes the named reel and every older one of that order. A newer one stays. Without a row it answers as deleted. After a failure, repeating finishes the job.
 - The order's reel is the newest one.
 
 #### 4. Routes for the administrator
 
-**File**: `src/worker/routes/admin-orders.ts`, `src/worker/orders/admin-orders.ts`
+**File**: `src/worker/routes/admin-orders.ts`, `src/worker/orders/admin-orders.ts`, `src/worker/admin-orders.test.ts`, `src/react-app/lib/api.ts`
 
 **Intent**: Serve the rules behind the present guard, and show the reel in one order.
 
@@ -144,15 +144,15 @@ select
 | `GET /:id/reel/:reelId/link` | 200 `{ url }` | 404, 503 |
 | `DELETE /:id/reel/:reelId` | 204 | 404 for an unknown order, 503 |
 
-IDs are checked and lower-cased first; a malformed one gives 404. One order gains `reel: { id, name, size, createdAt, picture } | null`. The list of orders does not change.
+IDs are checked and lower-cased first; a malformed one gives 404. One order gains `reel: { id, name, size, createdAt, picture } | null`. The app's `AdminOrder` type gains it too, and the present test that compares a whole order expects it. The list of orders does not change.
 
 #### 5. Routes for the footballer
 
-**File**: `src/worker/orders/orders.ts`, `src/worker/routes/orders.ts`, `src/react-app/lib/draft.ts`
+**File**: `src/worker/orders/orders.ts`, `src/worker/routes/orders.ts`, `src/react-app/lib/draft.ts`, `src/react-app/lib/draft.test.ts`, `src/worker/orders.test.ts`
 
 **Intent**: Tell which orders have a reel, and give a link to it only to its owner.
 
-**Contract**: `GET /api/orders` gives each order `reel: { id, picture } | null`; when `reels` cannot be read the whole answer is 503. `PUT /api/orders/:id` always answers `reel: null`: it confirms the order and does not look for a reel. `GET /api/orders/:id/reel/link` gives `{ url }` of the newest reel, found by the session's footballer **and** the order; another footballer's order, an unknown one, a malformed ID and an order without a reel all give the same 404. The app's `Order` type gains `reel`.
+**Contract**: `GET /api/orders` gives each order `reel: { id, picture } | null`; when `reels` cannot be read the whole answer is 503. `PUT /api/orders/:id` always answers `reel: null`: it confirms the order and does not look for a reel. `GET /api/orders/:id/reel/link` gives `{ url }` of the newest reel, found by the session's footballer **and** the order; another footballer's order, an unknown one, a malformed ID and an order without a reel all give the same 404. The app's `Order` type gains `reel`, so the orders made in `draft.test.ts` and the whole orders compared in `orders.test.ts` do too.
 
 #### 6. Check after the deploy, documentation
 
@@ -170,7 +170,7 @@ IDs are checked and lower-cased first; a malformed one gives 404. One order gain
 - Tests confirm that another footballer gets 404 for the link and never sees the reel in the list, and that a reel uploaded for one order cannot be confirmed, watched or removed through another, also of the same footballer
 - Tests cover 401 and 403 for the wrong role, 404 for unknown and malformed IDs, 400 for a wrong name or size, exactly 100 MiB accepted and one byte more refused, and 503 for each source that cannot be read, for every new route
 - Tests confirm that a repeated confirmation gives the same reel, and that one repeated after a replacement or a removal gives `not_uploaded` and changes nothing
-- Tests confirm that a replacement shows only the new reel and deletes the old file, picture and row, and that with a failed cleanup the new one is still shown
+- Tests confirm that a replacement shows only the new reel and deletes the old file, picture and row, that with a failed cleanup the new one is still shown, and that a file taken back during the confirmation leaves the old reel in place and no row for the new one
 - Tests confirm that removing a reel with a leftover older one brings neither back, that a failure half-way never shows the older one, and that repeating finishes
 - Tests confirm that taking back an unconfirmed file deletes it, and that a confirmed reel is left alone with `in_use`
 - Tests confirm that the storage check names `reels_table` for a missing table and a missing grant, and that no log line holds names, notes, keys or links
@@ -195,7 +195,7 @@ IDs are checked and lower-cased first; a malformed one gives 404. One order gain
 
 #### 1. "Rolki"
 
-**File**: `src/react-app/screens/footballer/Reels.tsx`, `src/react-app/screens/footballer/ClipTile.tsx`
+**File**: `src/react-app/screens/footballer/Reels.tsx`, `src/react-app/screens/footballer/ClipTile.tsx`, `src/react-app/screens/FootballerScreen.tsx`
 
 **Intent**: Separate what waits from what is ready, and learn of a new reel without a restart.
 
@@ -203,7 +203,7 @@ IDs are checked and lower-cased first; a malformed one gives 404. One order gain
 
 - "W montażu": orders without a reel, as today's rows. "Gotowe": orders with one, as a gallery of three tiles in a row, 9:16, 8 px apart, rounded, with a play icon and the day the **order** was sent on a dark gradient at the foot; `aria-label` "Rolka z <dzień>". Each section is shown only when it has orders, in this sequence, newest order first. Section headings are larger, as drawn.
 - A tile shows the reel's picture; if that is missing, the first clip's; if that is missing too, a plain tile.
-- The list is fetched also when the page becomes visible again while the tab is open: the footballer is likely to come back from the message saying that the reel is ready. If only that fetch fails, the list on the screen stays.
+- `FootballerScreen` holds the orders and fetches them, and "Rolki" and the opened order read them from there: the tab can change to "Oglądaj" beneath an open order (`Watch.tsx:233-237`). They are fetched when "Rolki" opens, after an order was sent, when a reel's link answers 404, and when the page becomes visible again with "Rolki" or an order open: the footballer is likely to come back from the message saying that the reel is ready. If only that fetch fails, the list on the screen stays.
 
 #### 2. The opened order
 
@@ -227,9 +227,9 @@ IDs are checked and lower-cased first; a malformed one gives 404. One order gain
 
 **Contract**:
 
-- In place: 9:16, height `min(54dvh, 480px)`, rounded, the whole picture visible. The link is asked for when the order opens. It starts muted and repeats; with reduced motion it does not start by itself. A sound button (`aria-pressed`, "Włącz dźwięk" / "Wyłącz dźwięk") lies in the corner. A tap elsewhere opens the full screen. It stops while any screen lies over it, and with it its sound.
-- Full screen: a new kind in the stack of screens, closed by its button and by Back; it takes the link and the sound setting with it, starts from the beginning and repeats; a tap pauses and resumes. The sound setting is shared by both and lasts until the page is closed. When sound is refused, it plays muted and the button shows it.
-- Loading: a spinner over the reel's picture. A video that fails gets one new link by itself, then "Nie udało się odtworzyć rolki" with "Spróbuj ponownie". When the link answers 404, the reel was removed: the frame turns to "W montażu" and an open full screen says "Tej rolki już nie ma". 401 and 403 leave the app as elsewhere.
+- In place: 9:16, height `min(54dvh, 480px)`, rounded, the whole picture visible. The link is asked for when the order opens. It starts muted and repeats; with reduced motion it does not start by itself. A sound button (`aria-pressed`, "Włącz dźwięk" / "Wyłącz dźwięk") lies in the corner. A tap elsewhere opens the full screen. It stops while any screen lies over it or the page is hidden, and with it its sound, and goes on by itself afterwards, unless reduced motion is on. Whenever it stands still for another reason (a refused start, as on an iPhone saving its battery, reduced motion, a call), a play sign lies over the frame or the picture instead of the spinner; the tap then opens the full screen, which starts it.
+- Full screen: a new kind in the stack of screens, closed by its button and by Back; it takes the link and the sound setting with it, starts from the beginning and repeats; a tap pauses and resumes. The reels' sound setting is shared by both, is held in `FootballerScreen` and lasts until the page is closed. It is separate from the clips' setting, which `Player.tsx` owns, so the clips' player does not change. When sound is refused, it plays muted and the button shows it.
+- Loading: a spinner over the reel's picture. A video that fails, or loads for 15 s without progress as in `Player.tsx`, gets one new link by itself, then "Nie udało się odtworzyć rolki" with "Spróbuj ponownie". When the link answers 404, the reel was removed: the frame turns to "W montażu" and an open full screen says "Tej rolki już nie ma". 401 and 403 leave the app as elsewhere.
 - A replaced reel (another ID) loads anew.
 
 #### 4. The promise after sending
@@ -245,7 +245,7 @@ IDs are checked and lower-cased first; a malformed one gives 404. One order gain
 #### Automated Verification:
 
 - In a scripted Chromium run, an order without a reel is under "W montażu" and shows the frame with its text, and after a reel is added it moves to "Gotowe" once the page becomes visible again, without a reload
-- In the same run, the reel plays in place muted, the sound button turns sound on, a tap opens the full screen with the same setting, Back closes it, and nothing plays under an open screen
+- In the same run, the reel plays in place muted, the sound button turns sound on, a tap opens the full screen with the same setting, Back closes it, nothing plays under an open screen, and a refused start and reduced motion show the play sign
 - In the same run, another footballer sees no trace of that reel
 - In the same run, a removed reel, a replaced one, a link that expired, an outage and a missing picture show the states above
 - In the same run, making and sending a reel, the preview of clips and "Zrób kolejną rolkę" work as before
@@ -279,9 +279,9 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 **Contract**: At most one upload at a time in the whole panel, bound to its order's ID. States: `sending` with a percentage, `publishing`, `unclear`, `failed`, `sent`.
 
-- `start(orderId, file)`: prepares, sends the file, then the picture, then confirms. A missing picture changes nothing. Nothing is hashed. It does nothing while another upload is unfinished.
+- `start(orderId, file)`: prepares, sends the file, then the picture, then confirms. A missing picture changes nothing. Nothing is hashed. It does nothing while another upload is unfinished. What a `failed` upload left, also for another order, is taken back first.
 - An unclear confirmation is repeated with the clips' pauses, then becomes `unclear`; `retry()` from there repeats only the confirmation. `retry()` from `failed` takes back what arrived and starts again under a new ID.
-- `cancel()`: stops, takes back what arrived and ends when that has. It does nothing while `publishing`. From `unclear` the answer `in_use` means that the reel had arrived: the state becomes `sent`.
+- `cancel()`: stops, takes back what arrived and ends when that has, and answers whether the reel was stopped. It does nothing while `publishing`, and then answers that it was not. From `unclear` the answer `in_use` means that the reel had arrived: the state becomes `sent`.
 - 401 and 403 stop it and leave the panel, as for clips.
 
 #### 3. The upload above the tabs
@@ -290,7 +290,7 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 **Intent**: Looking elsewhere in the panel neither stops nor forgets the reel, and leaving asks first.
 
-**Contract**: `sending`, `publishing` and `unclear` count as unfinished: closing the page asks, Back with no screen open asks, "Pobierz" on clips is disabled with "Najpierw dokończ wysyłanie rolki.". While `publishing`, Back with no screen open does nothing and "Wyloguj" is disabled. Logging out asks also for a `failed` reel, and waits for the taking back at most 5 seconds. Changing the recipient of clips concerns only clips. With only a reel at stake the question is "Porzucić wgrywanie rolki?" and "Nie trafi do piłkarza."; for `unclear`: "Jeśli już dotarła do piłkarza, zostanie u niego.". With clips and a reel, one question covers both and drops both.
+**Contract**: `sending`, `publishing` and `unclear` count as unfinished: closing the page asks, Back with no screen open asks, "Pobierz" on clips is disabled with "Najpierw dokończ wysyłanie rolki.". While `publishing`, Back with no screen open does nothing and "Wyloguj" is disabled. Logging out asks also for a `failed` reel, and waits for the taking back at most 5 seconds. Changing the recipient of clips concerns only clips. With only a reel at stake the question is "Porzucić wgrywanie rolki?" and "Nie trafi do piłkarza."; for `unclear`: "Jeśli już dotarła do piłkarza, zostanie u niego.". With clips and a reel, one question covers both and drops both. The question follows the upload while it is open, because a reel starts `publishing` by itself: then "Porzuć" is disabled and the text is "Rolka jest właśnie wysyłana do piłkarza."; on `unclear` it shows that state's text; on `sent` it closes when nothing else is at stake, without leaving, and otherwise asks only about the clips. Logging out goes on only when `cancel()` stopped the reel or the reel had already arrived.
 
 #### 4. The reel on the order's screen
 
@@ -298,7 +298,7 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 **Intent**: One component with a narrow interface, so that the user's coming design of this side replaces only it.
 
-**Contract**: It lies under the number of clips and the time, above the notes, and gets the order, the upload and callbacks. The order is fetched again after a reel was sent or removed. It shows:
+**Contract**: It lies under the number of clips and the time, above the notes, and gets the order, the upload and callbacks. The order is fetched again after a reel was sent or removed, and after an upload was cancelled. It shows:
 
 - No reel: "Dodaj gotową rolkę", which opens the choice of one MP4. For an account that is no longer a footballer's it is not offered.
 - A wrong file: "To nie jest plik .mp4", "Większy niż 100 MB", "Pusty plik" or "Za długa nazwa", in the wording the clips use, and nothing else changes.
@@ -313,7 +313,7 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 **Intent**: Catch a wrong file, a wrong footballer and a file that does not play, before anything leaves the computer.
 
-**Contract**: A full screen over the panel, in the stack of screens, so Back closes it. It shows the chosen file from the disk with the browser's controls, "Dla: <imię i nazwisko>", the day of the order, the file's name and size, and when replacing "Zastąpi obecną rolkę.". "Wyślij" works only once a frame has loaded with a width above 0. Otherwise: "Tego pliku nie da się tu odtworzyć, więc piłkarz też może go nie zobaczyć. Zapisz rolkę jako MP4 z kodekiem H.264.", and "Wyślij" stays disabled. "Wyślij" closes the screen and starts the upload. The address of the local file is released on closing.
+**Contract**: A full screen over the panel, in the stack of screens, so Back closes it. It shows the chosen file from the disk with the browser's controls, "Dla: <imię i nazwisko>", the day and time of the order (`sentAt`), because one footballer can send two on one day, the file's name and size, and when replacing "Zastąpi obecną rolkę.". "Wyślij" works only once a frame has loaded with a width above 0. Otherwise: "Tego pliku nie da się tu odtworzyć, więc piłkarz też może go nie zobaczyć. Zapisz rolkę jako MP4 z kodekiem H.264.", and "Wyślij" stays disabled. "Wyślij" closes the screen and starts the upload. The address of the local file is released on closing.
 
 #### 6. Preview and removal
 
@@ -329,11 +329,11 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 - The clips' upload tests pass unchanged after the shared parts move out: `npm test`
 - Tests confirm that a reel is confirmed only after its file arrived, that a missing picture does not stop it, and that a second upload does not start while one is unfinished
-- Tests confirm that an unclear confirmation is repeated and then waits as `unclear`, that `retry()` then only confirms, that after a failure it starts anew under a new ID, and that `cancel()` takes the file back, does nothing while publishing, and turns `in_use` into `sent`
+- Tests confirm that an unclear confirmation is repeated and then waits as `unclear`, that `retry()` then only confirms, that after a failure it starts anew under a new ID, that `start()` for another order takes back what a failed upload left, and that `cancel()` takes the file back, does nothing while publishing and says so, and turns `in_use` into `sent`
 - In a scripted Chromium run, a reel is chosen, watched beside the right name and sent; the footballer sees nothing before "Wyślij" and the reel after it, in that order only
 - In the same run, a replaced reel is the only one the footballer sees, a removed one is gone and the order is "W montażu" again, and the bucket holds neither old file
 - In the same run, a file that is not MP4, is too large, empty or cannot be played is not sent and says why
-- In the same run, the upload goes on while other tabs and orders are open, another order offers no second one, and closing the page, Back and logging out ask first
+- In the same run, the upload goes on while other tabs and orders are open, another order offers no second one, closing the page, Back and logging out ask first, and an open question cannot drop or log out once the reel is being published
 - In the same run, "Przerwij" leaves no file in the bucket, and a failed upload succeeds after "Spróbuj ponownie"
 - In the same run, sending, watching, downloading and deleting clips work as before
 - Screenshots at 390x844, 360x640 and 1280x800 of every state of the reel, the check, the preview and the dialogs show no covered control or horizontal scrolling
@@ -396,7 +396,7 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 - [ ] 1.2 Tests confirm that another footballer gets 404 for the link and never sees the reel in the list, and that a reel uploaded for one order cannot be confirmed, watched or removed through another, also of the same footballer
 - [ ] 1.3 Tests cover 401 and 403 for the wrong role, 404 for unknown and malformed IDs, 400 for a wrong name or size, exactly 100 MiB accepted and one byte more refused, and 503 for each source that cannot be read, for every new route
 - [ ] 1.4 Tests confirm that a repeated confirmation gives the same reel, and that one repeated after a replacement or a removal gives `not_uploaded` and changes nothing
-- [ ] 1.5 Tests confirm that a replacement shows only the new reel and deletes the old file, picture and row, and that with a failed cleanup the new one is still shown
+- [ ] 1.5 Tests confirm that a replacement shows only the new reel and deletes the old file, picture and row, that with a failed cleanup the new one is still shown, and that a file taken back during the confirmation leaves the old reel in place and no row for the new one
 - [ ] 1.6 Tests confirm that removing a reel with a leftover older one brings neither back, that a failure half-way never shows the older one, and that repeating finishes
 - [ ] 1.7 Tests confirm that taking back an unconfirmed file deletes it, and that a confirmed reel is left alone with `in_use`
 - [ ] 1.8 Tests confirm that the storage check names `reels_table` for a missing table and a missing grant, and that no log line holds names, notes, keys or links
@@ -412,7 +412,7 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 #### Automated
 
 - [ ] 2.1 In a scripted Chromium run, an order without a reel is under "W montażu" and shows the frame with its text, and after a reel is added it moves to "Gotowe" once the page becomes visible again, without a reload
-- [ ] 2.2 In the same run, the reel plays in place muted, the sound button turns sound on, a tap opens the full screen with the same setting, Back closes it, and nothing plays under an open screen
+- [ ] 2.2 In the same run, the reel plays in place muted, the sound button turns sound on, a tap opens the full screen with the same setting, Back closes it, nothing plays under an open screen, and a refused start and reduced motion show the play sign
 - [ ] 2.3 In the same run, another footballer sees no trace of that reel
 - [ ] 2.4 In the same run, a removed reel, a replaced one, a link that expired, an outage and a missing picture show the states above
 - [ ] 2.5 In the same run, making and sending a reel, the preview of clips and "Zrób kolejną rolkę" work as before
@@ -426,11 +426,11 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 - [ ] 3.1 The clips' upload tests pass unchanged after the shared parts move out: `npm test`
 - [ ] 3.2 Tests confirm that a reel is confirmed only after its file arrived, that a missing picture does not stop it, and that a second upload does not start while one is unfinished
-- [ ] 3.3 Tests confirm that an unclear confirmation is repeated and then waits as `unclear`, that `retry()` then only confirms, that after a failure it starts anew under a new ID, and that `cancel()` takes the file back, does nothing while publishing, and turns `in_use` into `sent`
+- [ ] 3.3 Tests confirm that an unclear confirmation is repeated and then waits as `unclear`, that `retry()` then only confirms, that after a failure it starts anew under a new ID, that `start()` for another order takes back what a failed upload left, and that `cancel()` takes the file back, does nothing while publishing and says so, and turns `in_use` into `sent`
 - [ ] 3.4 In a scripted Chromium run, a reel is chosen, watched beside the right name and sent; the footballer sees nothing before "Wyślij" and the reel after it, in that order only
 - [ ] 3.5 In the same run, a replaced reel is the only one the footballer sees, a removed one is gone and the order is "W montażu" again, and the bucket holds neither old file
 - [ ] 3.6 In the same run, a file that is not MP4, is too large, empty or cannot be played is not sent and says why
-- [ ] 3.7 In the same run, the upload goes on while other tabs and orders are open, another order offers no second one, and closing the page, Back and logging out ask first
+- [ ] 3.7 In the same run, the upload goes on while other tabs and orders are open, another order offers no second one, closing the page, Back and logging out ask first, and an open question cannot drop or log out once the reel is being published
 - [ ] 3.8 In the same run, "Przerwij" leaves no file in the bucket, and a failed upload succeeds after "Spróbuj ponownie"
 - [ ] 3.9 In the same run, sending, watching, downloading and deleting clips work as before
 - [ ] 3.10 Screenshots at 390x844, 360x640 and 1280x800 of every state of the reel, the check, the preview and the dialogs show no covered control or horizontal scrolling
