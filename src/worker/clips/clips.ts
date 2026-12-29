@@ -219,6 +219,27 @@ export async function watchLink(
 }
 
 /**
+ * A link that saves the clip under the name it was uploaded with. The file is looked for first,
+ * because following a link to nothing would take the page to the bucket's error.
+ */
+export async function downloadLink(
+	env: Env,
+	footballerId: string,
+	clipId: string,
+): Promise<{ url: string } | ClipError> {
+	const row = await createClipsTable(env).findById(footballerId, clipId);
+	if (typeof row === "string") return row;
+	if (!row) return "not_found";
+	const storage = createStorage(env);
+	const key = clipKey(footballerId, clipId);
+	const object = await storage.head(key);
+	if (object === null) return "not_found";
+	if (object === "storage_unavailable") return object;
+	const url = await storage.signDownload(key, row.original_name);
+	return url === "storage_unavailable" ? url : { url };
+}
+
+/**
  * A clip the footballer sent stays, and when that cannot be asked, nothing is deleted. Otherwise
  * the file first, then the row. If the second step fails the clip stays listed and deleting again
  * finishes the job; the other order could leave footage that nobody can see or remove.

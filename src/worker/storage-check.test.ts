@@ -173,6 +173,30 @@ describe("POST /api/storage-check", () => {
 		expectCleanedUp();
 	});
 
+	it("downloads under a name before it deletes the object", async () => {
+		expect((await check()).status).toBe(200);
+		expect(r2.calls.map(({ operation }) => operation)).toEqual([
+			"upload",
+			"head",
+			"download",
+			"delete",
+		]);
+	});
+
+	it.each([
+		["no_header", "header"],
+		["refused", "403"],
+	] as const)("names r2_download for %s, and logs which", async (fault, reason) => {
+		r2.faults.set("download", fault);
+
+		await expectFailed("r2_download");
+
+		expectCleanedUp();
+		const lines = vi.mocked(console.error).mock.calls.map((parts) => parts.join(" "));
+		expect(lines).toEqual([expect.stringContaining(reason)]);
+		expect(lines[0]).not.toMatch(/X-Amz|checks\/|http/);
+	});
+
 	it("names orders_table when an order could be updated", async () => {
 		// The fake's answer to an allowed update: nothing matched, nothing refused.
 		tables.faults.set("update orders", 200);

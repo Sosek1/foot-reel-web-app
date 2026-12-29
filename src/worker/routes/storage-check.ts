@@ -2,13 +2,22 @@
 import { Hono } from "hono";
 import { requireUser } from "../auth/guard.ts";
 import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
-import { CLIP_TYPE, createStorage } from "../clips/storage.ts";
+import { attachment, CLIP_TYPE, createStorage } from "../clips/storage.ts";
 import { createClipsTable, createMarksTable } from "../clips/table.ts";
 import { createOrdersTable } from "../orders/table.ts";
 
 const TIME_LIMIT_MS = 10_000;
 
-type Failed = "r2_keys" | "r2_bucket" | "clips_table" | "marks_table" | "orders_table";
+/** Holds what is hardest to carry in a header. */
+const CHECK_NAME = 'sprawdzenie "łąka" (żółć): 1.mp4';
+
+type Failed =
+	| "r2_keys"
+	| "r2_bucket"
+	| "r2_download"
+	| "clips_table"
+	| "marks_table"
+	| "orders_table";
 
 /** Sends a few bytes through a signed link, as the browser does. */
 async function sends(url: string) {
@@ -25,6 +34,29 @@ async function sends(url: string) {
 	return false;
 }
 
+/** A download link must be taken, and the bucket must name the file as the link asks. */
+async function downloads(url: string) {
+	try {
+		const response = await withTimeout(fetch(url), TIME_LIMIT_MS);
+		if (response === TIMED_OUT) {
+			console.error("R2 failed: check download", "timeout");
+			return false;
+		}
+		await response.body?.cancel();
+		// A refused link is a fault in our signing. A header that is not there is the bucket's.
+		if (response.status !== 200) {
+			console.error("R2 failed: check download", response.status);
+			return false;
+		}
+		const header = response.headers.get("content-disposition");
+		if (header === attachment(CHECK_NAME)) return true;
+		console.error("R2 failed: check download", header === null ? "no header" : "other header");
+	} catch (error) {
+		console.error("R2 failed: check download", (error as Error).name);
+	}
+	return false;
+}
+
 /** The object must go in with the keys and be found through the binding, so both name one bucket. */
 async function checkBucket(env: Env): Promise<Failed | null> {
 	const storage = createStorage(env);
@@ -35,7 +67,12 @@ async function checkBucket(env: Env): Promise<Failed | null> {
 		failed = "r2_keys";
 	} else {
 		const found = await storage.head(key);
-		if (found === null || found === "storage_unavailable") failed = "r2_bucket";
+		if (found === null || found === "storage_unavailable") {
+			failed = "r2_bucket";
+		} else {
+			const link = await storage.signDownload(key, CHECK_NAME);
+			if (link === "storage_unavailable" || !(await downloads(link))) failed = "r2_download";
+		}
 	}
 	// Also after a failure: an upload that seemed to fail may still have arrived.
 	const deleted = await storage.delete(key);

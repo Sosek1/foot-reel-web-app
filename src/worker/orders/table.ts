@@ -45,6 +45,15 @@ export function createOrdersTable(env: Env) {
 					.order("id")
 					.range(from, to),
 			),
+		/** Every footballer's orders, newest first. */
+		listAll: () =>
+			readAll<StoredOrderRow>("list all orders", (from, to) =>
+				orders()
+					.select("*")
+					.order("created_at", { ascending: false })
+					.order("id")
+					.range(from, to),
+			),
 		async insert(row: OrderRow): Promise<"inserted" | "taken" | "unknown_footballer" | TableError> {
 			const result = await limited("insert order", orders().insert(row));
 			if (typeof result === "string") return result;

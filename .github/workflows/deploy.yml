@@ -146,8 +146,8 @@ jobs:
             code=$(curl -sS --max-time 60 -X POST -H 'content-type: application/json' -b "$jar" -c "$jar" \
               -o "$RUNNER_TEMP/storage-check.json" -w '%{http_code}' "$url/api/storage-check") || return 1
             [ "$code" = 200 ] && return 0
-            # Only the name of the failed part: r2_keys, r2_bucket, clips_table, marks_table or
-            # orders_table.
+            # Only the name of the failed part: r2_keys, r2_bucket, r2_download, clips_table,
+            # marks_table or orders_table.
             echo "Storage check: $code $(jq -r '.failed // empty' "$RUNNER_TEMP/storage-check.json" 2>/dev/null)"
             return 1
           }

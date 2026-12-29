@@ -3,6 +3,7 @@ import { csrf } from "hono/csrf";
 import { requireUser } from "./auth/guard.ts";
 import { adminClipRoutes } from "./routes/admin-clips.ts";
 import { adminFootballerRoutes } from "./routes/admin-footballers.ts";
+import { adminOrderRoutes } from "./routes/admin-orders.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { clipRoutes } from "./routes/clips.ts";
 import { orderRoutes } from "./routes/orders.ts";
@@ -18,6 +19,7 @@ app.route("/api/storage-check", storageCheckRoutes);
 app.use("/api/admin/*", requireUser("admin"));
 app.route("/api/admin/footballers", adminFootballerRoutes);
 app.route("/api/admin/footballers/:id/clips", adminClipRoutes);
+app.route("/api/admin/orders", adminOrderRoutes);
 // The same for a footballer's own clips.
 app.use("/api/clips/*", requireUser("footballer"));
 app.route("/api/clips", clipRoutes);

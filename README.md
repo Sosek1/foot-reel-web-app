@@ -113,7 +113,7 @@ Saved clips are in `clip_marks` and sent orders in `orders`.
   must return `rls` true and `open_grants` 0, the second also `orders_grants` `INSERT, SELECT`.
 
 After each deploy the smoke test calls `POST /api/storage-check`, which names the part that does not
-work (`r2_keys`, `r2_bucket`, `clips_table`, `marks_table` or `orders_table`), and checks that the CORS policy allows the live address.
+work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table` or `orders_table`), and checks that the CORS policy allows the live address.
 
 ## Deployment
 

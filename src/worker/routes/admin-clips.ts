@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import {
 	confirmUpload,
 	deleteClip,
+	downloadLink,
 	listClips,
 	prepareUpload,
 	UUID,
@@ -56,6 +57,11 @@ export const adminClipRoutes = new Hono<Ids>()
 	})
 	.get("/:clipId/link", ids, async (c) => {
 		const result = await watchLink(c.env, c.var.footballerId, c.var.clipId);
+		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
+		return c.json(result);
+	})
+	.get("/:clipId/download", ids, async (c) => {
+		const result = await downloadLink(c.env, c.var.footballerId, c.var.clipId);
 		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
 		return c.json(result);
 	})

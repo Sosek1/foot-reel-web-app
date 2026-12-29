@@ -456,13 +456,13 @@ The menu is now always visible, except over a preview.
 
 #### Automated
 
-- [ ] 1.1 Tests confirm that the list holds orders of several footballers, newest first, each with its footballer, number of clips, time and a signed picture of its first clip: `npm test`
-- [ ] 1.2 Tests confirm that one order gives its notes and its clips with names in the stored order, that a clip gone from the pool has null name and picture, and that an account that is no longer a footballer gives a null name
-- [ ] 1.3 Tests cover 401, 403 for a footballer, 404 for an unknown and a malformed ID, and 503 when orders, clips or accounts cannot be read, for every new route
-- [ ] 1.4 Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, that the link holds no `+`, and that a missing row or a missing file gives 404
-- [ ] 1.5 Tests confirm that no log line holds notes, names, keys or links
-- [ ] 1.6 Tests confirm that the storage check names `r2_download` when the header does not come back and when the link is refused, logs the two differently, and deletes its object
-- [ ] 1.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 1.1 Tests confirm that the list holds orders of several footballers, newest first, each with its footballer, number of clips, time and a signed picture of its first clip: `npm test`
+- [x] 1.2 Tests confirm that one order gives its notes and its clips with names in the stored order, that a clip gone from the pool has null name and picture, and that an account that is no longer a footballer gives a null name
+- [x] 1.3 Tests cover 401, 403 for a footballer, 404 for an unknown and a malformed ID, and 503 when orders, clips or accounts cannot be read, for every new route
+- [x] 1.4 Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, that the link holds no `+`, and that a missing row or a missing file gives 404
+- [x] 1.5 Tests confirm that no log line holds notes, names, keys or links
+- [x] 1.6 Tests confirm that the storage check names `r2_download` when the header does not come back and when the link is refused, logs the two differently, and deletes its object
+- [x] 1.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 1.8 The deploy run succeeds, and its smoke test proves the download header on the real R2
 
 ### Phase 2: Dark Frame and Menu
