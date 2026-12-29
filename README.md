@@ -72,8 +72,8 @@ browser to R2. The footballer sees them only after "Wyślij", all at once.
 - A file left behind by a closed page can remain in R2, unseen by the app. To remove everything
   about a footballer, also delete their folder `footballers/<footballer id>/` in the bucket.
 - An account cannot be deleted in Supabase while it has clips or orders. The app does not delete
-  orders, nor clips that are in one: first delete that footballer's rows of `orders` in Supabase's
-  dashboard, then the clips in the app, then the account.
+  orders, nor clips that are in one. First remove the reels of that footballer's orders, then delete
+  their rows of `orders` in Supabase's dashboard, then the clips in the app, then the account.
 
 A footballer sees their own clips one at a time on a dark full screen: swipe up for the next, down
 for the previous.
@@ -103,7 +103,9 @@ file under the name it was uploaded with. The app does not record which orders a
 ## Storage
 
 Clips are files in the R2 bucket `foot-reel-clips`; the `clips` table in Supabase says whose they are.
-Saved clips are in `clip_marks` and sent orders in `orders`.
+Saved clips are in `clip_marks` and sent orders in `orders`. Finished reels are in the same bucket,
+under `footballers/<footballer id>/reels/<order id>/`, and the `reels` table says for which order
+each one is.
 
 - **Bucket**: created with the European Union jurisdiction (it cannot be changed later), public access
   off, and this CORS policy under Settings, with the live address:
@@ -117,11 +119,13 @@ Saved clips are in `clip_marks` and sent orders in `orders`.
   (it ends in `/foot-reel-clips` and contains `.eu.`). To replace leaked keys, create a new token, save
   its two values on the Worker, then delete the old token.
 - **Tables**: [`sql/001-clips.sql`](sql/001-clips.sql), then
-  [`sql/002-marks-orders.sql`](sql/002-marks-orders.sql), each run once in Supabase's SQL editor. Both
-  must return `rls` true and `open_grants` 0, the second also `orders_grants` `INSERT, SELECT`.
+  [`sql/002-marks-orders.sql`](sql/002-marks-orders.sql), then
+  [`sql/003-reels.sql`](sql/003-reels.sql), each run once in Supabase's SQL editor. All must return
+  `rls` true and `open_grants` 0, the second also `orders_grants` `INSERT, SELECT`, the third
+  `reels_grants` `DELETE, INSERT, SELECT`.
 
 After each deploy the smoke test calls `POST /api/storage-check`, which names the part that does not
-work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table` or `orders_table`), and checks that the CORS policy allows the live address.
+work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table`, `orders_table` or `reels_table`), and checks that the CORS policy allows the live address.
 
 ## Deployment
 

@@ -91,6 +91,7 @@ describe("POST /api/storage-check", () => {
 		expect(tables.rows).toEqual([]);
 		expect(tables.marks).toEqual([]);
 		expect(tables.orders).toEqual([]);
+		expect(tables.reels).toEqual([]);
 		expect(tables.requests.map(({ table, operation }) => `${operation} ${table}`)).toEqual([
 			"select clips",
 			"insert clips",
@@ -101,6 +102,9 @@ describe("POST /api/storage-check", () => {
 			"select orders",
 			"insert orders",
 			"update orders",
+			"select reels",
+			"insert reels",
+			"delete reels",
 		]);
 	});
 
@@ -167,6 +171,9 @@ describe("POST /api/storage-check", () => {
 		["marks_table", "delete clip_marks"],
 		["orders_table", "select orders"],
 		["orders_table", "insert orders"],
+		["reels_table", "select reels"],
+		["reels_table", "insert reels"],
+		["reels_table", "delete reels"],
 	] as const)("names %s when %s is refused", async (failed, fault) => {
 		tables.faults.set(fault, "denied");
 		await expectFailed(failed);
@@ -195,6 +202,11 @@ describe("POST /api/storage-check", () => {
 		const lines = vi.mocked(console.error).mock.calls.map((parts) => parts.join(" "));
 		expect(lines).toEqual([expect.stringContaining(reason)]);
 		expect(lines[0]).not.toMatch(/X-Amz|checks\/|http/);
+	});
+
+	it("names reels_table when there is no such table", async () => {
+		tables.faults.set("select reels", 404);
+		await expectFailed("reels_table");
 	});
 
 	it("names orders_table when an order could be updated", async () => {

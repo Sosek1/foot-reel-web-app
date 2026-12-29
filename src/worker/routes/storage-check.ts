@@ -5,6 +5,7 @@ import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
 import { attachment, CLIP_TYPE, createStorage } from "../clips/storage.ts";
 import { createClipsTable, createMarksTable } from "../clips/table.ts";
 import { createOrdersTable } from "../orders/table.ts";
+import { createReelsTable } from "../reels/table.ts";
 
 const TIME_LIMIT_MS = 10_000;
 
@@ -17,7 +18,8 @@ type Failed =
 	| "r2_download"
 	| "clips_table"
 	| "marks_table"
-	| "orders_table";
+	| "orders_table"
+	| "reels_table";
 
 /** Sends a few bytes through a signed link, as the browser does. */
 async function sends(url: string) {
@@ -122,6 +124,22 @@ async function checkOrders(env: Env): Promise<Failed | null> {
 	return ok ? null : "orders_table";
 }
 
+/** For an order that does not exist, so nothing is stored, and a delete of nothing is allowed. */
+async function checkReels(env: Env): Promise<Failed | null> {
+	const reels = createReelsTable(env);
+	const ok =
+		(await reels.probe()) === "ok" &&
+		(await reels.insert({
+			id: crypto.randomUUID(),
+			footballer_id: crypto.randomUUID(),
+			order_id: crypto.randomUUID(),
+			original_name: "check.mp4",
+			size_bytes: 1,
+		})) === "unknown_order" &&
+		(await reels.delete(crypto.randomUUID(), crypto.randomUUID())) === "deleted";
+	return ok ? null : "reels_table";
+}
+
 /** Open to any role, because the smoke test logs in as a footballer. */
 export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
 	"/",
@@ -131,7 +149,8 @@ export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
 			(await checkBucket(c.env)) ??
 			(await checkTable(c.env)) ??
 			(await checkMarks(c.env)) ??
-			(await checkOrders(c.env));
+			(await checkOrders(c.env)) ??
+			(await checkReels(c.env));
 		if (failed) return c.json({ error: "storage_unavailable", failed }, 503);
 		return c.json({ status: "ok" });
 	},

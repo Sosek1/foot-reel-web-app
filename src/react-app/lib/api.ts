@@ -65,6 +65,7 @@ export type AdminOrder = {
 	notes: string;
 	/** Name and picture are null for a clip that is no longer in the pool. */
 	clips: { id: string; name: string | null; picture: string | null }[];
+	reel: { id: string; name: string; size: number; createdAt: string; picture: string } | null;
 };
 
 /** A clip in the administrator's pool, with a link to its picture. */

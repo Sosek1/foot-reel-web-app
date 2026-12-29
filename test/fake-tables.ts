@@ -1,5 +1,5 @@
 // A stand-in for Supabase's table API, as far as the Worker uses it: our reading of it, not
-// Supabase. It knows the three tables with their keys, foreign keys, cascade and missing grants.
+// Supabase. It knows the four tables with their keys, foreign keys, cascade and missing grants.
 import { FAKE_SECRET_KEY } from "./fake-auth.ts";
 
 /** The server's own limit on one answer. */
@@ -22,7 +22,16 @@ export type FakeOrder = {
 	created_at: string;
 };
 
-export type TableName = "clips" | "clip_marks" | "orders";
+export type FakeReel = {
+	id: string;
+	footballer_id: string;
+	order_id: string;
+	original_name: string;
+	size_bytes: number;
+	created_at: string;
+};
+
+export type TableName = "clips" | "clip_marks" | "orders" | "reels";
 
 export type TableOperation = "select" | "insert" | "update" | "delete";
 
@@ -46,6 +55,7 @@ const DENIED: Record<TableName, TableOperation[]> = {
 	clips: [],
 	clip_marks: ["update"],
 	orders: ["update", "delete"],
+	reels: ["update"],
 };
 
 type Row = Record<string, unknown>;
@@ -68,7 +78,8 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 	const rows: FakeRow[] = [];
 	const marks: FakeMark[] = [];
 	const orders: FakeOrder[] = [];
-	const data: Record<TableName, Row[]> = { clips: rows, clip_marks: marks, orders };
+	const reels: FakeReel[] = [];
+	const data: Record<TableName, Row[]> = { clips: rows, clip_marks: marks, orders, reels };
 	/** For every table, or for one: "select" or "select orders". */
 	const faults = new Map<TableOperation | `${TableOperation} ${TableName}`, TableFault>();
 	const requests: { operation: TableOperation; table: TableName; search: string }[] = [];
@@ -93,6 +104,9 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 	const orphan = () => failure(409, "23503");
 	const stored = () => new Response(null, { status: 201 });
 	const now = () => new Date().toISOString();
+	/** The database's clock is finer than this one's: two rows never get one time here either. */
+	let last = 0;
+	const later = () => new Date((last = Math.max(Date.now(), last + 1))).toISOString();
 
 	const inserts: Record<TableName, (input: Row) => Response> = {
 		clips(input) {
@@ -127,9 +141,22 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 			orders.push(order);
 			return stored();
 		},
+		reels(input) {
+			const reel = { created_at: later(), ...input } as FakeReel;
+			if (reels.some((other) => other.id === reel.id)) return taken();
+			const ordered = orders.some(
+				(order) => order.footballer_id === reel.footballer_id && order.id === reel.order_id,
+			);
+			if (!ordered) return orphan();
+			reels.push(reel);
+			return stored();
+		},
 	};
 
 	function remove(table: TableName, params: URLSearchParams) {
+		// The foreign key of `reels`, which does not cascade.
+		const held = (row: Row) => reels.some(({ order_id }) => order_id === row.id);
+		if (table === "orders" && matching(data[table], params).some(held)) return orphan();
 		for (const row of matching(data[table], params)) {
 			data[table].splice(data[table].indexOf(row), 1);
 			if (table !== "clips") continue;
@@ -170,7 +197,7 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		return json(selected(table, url.searchParams));
 	}
 
-	return { fetch: handle, rows, marks, orders, faults, requests };
+	return { fetch: handle, rows, marks, orders, reels, faults, requests };
 }
 
 export type FakeTables = ReturnType<typeof createFakeTables>;

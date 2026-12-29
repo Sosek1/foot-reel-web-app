@@ -18,6 +18,13 @@ export const clipKey = (footballerId: string, clipId: string) =>
 export const pictureKey = (footballerId: string, clipId: string) =>
 	`footballers/${footballerId}/${clipId}.jpg`;
 
+/** A reel's order is in its key, so a file sent for one order cannot be confirmed for another. */
+export const reelKey = (footballerId: string, orderId: string, reelId: string) =>
+	`footballers/${footballerId}/reels/${orderId}/${reelId}.mp4`;
+
+export const reelPictureKey = (footballerId: string, orderId: string, reelId: string) =>
+	`footballers/${footballerId}/reels/${orderId}/${reelId}.jpg`;
+
 /**
  * The header that makes a browser save a file under this name. A name can hold anything, so it
  * goes in encoded: also the marks `encodeURIComponent` leaves alone, and half a character, on which

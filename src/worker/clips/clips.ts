@@ -12,8 +12,8 @@ import {
 import { createOrdersTable } from "../orders/table.ts";
 import { createClipsTable, createMarksTable, type StoredClipRow } from "./table.ts";
 
-/** 100 MiB, that size included. */
-const MAX_SIZE = 100 * 1024 * 1024;
+/** 100 MiB, that size included. The limit of a clip and of a reel. */
+export const MAX_SIZE = 100 * 1024 * 1024;
 const MAX_NAME = 255;
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -43,13 +43,14 @@ const toClip = (row: StoredClipRow): Clip => ({
 
 function validNewClip(body: Record<string, unknown>): NewClip | null {
 	const { name, sha256 } = body;
-	if (typeof name !== "string" || typeof sha256 !== "string") return null;
-	const valid =
-		name.length <= MAX_NAME && name.toLowerCase().endsWith(".mp4") && SHA256.test(sha256);
-	return valid ? { name, sha256 } : null;
+	if (!validName(name) || typeof sha256 !== "string" || !SHA256.test(sha256)) return null;
+	return { name, sha256 };
 }
 
-const validSize = (size: unknown): size is number =>
+export const validName = (name: unknown): name is string =>
+	typeof name === "string" && name.length <= MAX_NAME && name.toLowerCase().endsWith(".mp4");
+
+export const validSize = (size: unknown): size is number =>
 	typeof size === "number" && Number.isInteger(size) && size >= 1 && size <= MAX_SIZE;
 
 /** A link for the file and one for its picture, or only the latter when the file is already here. */

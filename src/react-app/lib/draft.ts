@@ -2,7 +2,14 @@
 // draft never becomes two orders. It knows neither React nor the network.
 import type { ApiResult } from "./api.ts";
 
-export type Order = { id: string; clipIds: string[]; notes: string; createdAt: string };
+export type Order = {
+	id: string;
+	clipIds: string[];
+	notes: string;
+	createdAt: string;
+	/** The finished reel, with a link to its picture, which may not be there. */
+	reel: { id: string; picture: string } | null;
+};
 
 type Draft = {
 	/** Made on the phone: the order's ID, so that a repeat is the same order. */

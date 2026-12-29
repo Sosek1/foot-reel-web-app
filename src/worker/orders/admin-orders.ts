@@ -3,8 +3,10 @@
 // fails the whole of it.
 import { listFootballers } from "../accounts/footballers.ts";
 import { UUID } from "../clips/clips.ts";
-import { createStorage, pictureKey, type StorageError } from "../clips/storage.ts";
+import { createStorage, pictureKey, reelPictureKey, type StorageError } from "../clips/storage.ts";
 import { createClipsTable } from "../clips/table.ts";
+import { toReel, type Reel } from "../reels/reels.ts";
+import { createReelsTable } from "../reels/table.ts";
 import { createOrdersTable, type StoredOrderRow } from "./table.ts";
 
 export type AdminOrderError = "not_found" | "auth_unavailable" | StorageError;
@@ -30,6 +32,8 @@ export type AdminOrder = {
 	createdAt: string;
 	notes: string;
 	clips: AdminOrderClip[];
+	/** The picture may not be there. */
+	reel: (Reel & { picture: string }) | null;
 };
 
 /** Who sent an order, by the ID stored with it. */
@@ -67,12 +71,14 @@ export async function adminOrder(env: Env, orderId: string): Promise<AdminOrder 
 	const row = await createOrdersTable(env).find(orderId.toLowerCase());
 	if (typeof row === "string") return row;
 	if (!row) return "not_found";
-	const [pool, sender] = await Promise.all([
+	const [pool, sender, reels] = await Promise.all([
 		createClipsTable(env).list(row.footballer_id),
 		senders(env),
+		createReelsTable(env).listOrder(row.footballer_id, row.id),
 	]);
 	if (typeof pool === "string") return pool;
 	if (typeof sender === "string") return sender;
+	if (typeof reels === "string") return reels;
 	const names = new Map(pool.map((clip) => [clip.id, clip.original_name]));
 	const storage = createStorage(env);
 	const clips = await Promise.all(
@@ -84,11 +90,19 @@ export async function adminOrder(env: Env, orderId: string): Promise<AdminOrder 
 		}),
 	);
 	if (!clips.every((clip) => clip !== null)) return "storage_unavailable";
+	let reel: AdminOrder["reel"] = null;
+	if (reels[0]) {
+		const key = reelPictureKey(row.footballer_id, row.id, reels[0].id);
+		const picture = await storage.signGet(key);
+		if (picture === "storage_unavailable") return picture;
+		reel = { ...toReel(reels[0]), picture };
+	}
 	return {
 		id: row.id,
 		footballer: sender(row.footballer_id),
 		createdAt: row.created_at,
 		notes: row.notes,
 		clips,
+		reel,
 	};
 }

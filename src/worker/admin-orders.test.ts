@@ -171,6 +171,7 @@ describe("GET /api/admin/orders/:id", () => {
 			footballer: { id: franek, name: "Franek" },
 			createdAt: "2026-02-01T10:00:00+00:00",
 			notes: "Szybko",
+			reel: null,
 			clips: [
 				{
 					id: second,

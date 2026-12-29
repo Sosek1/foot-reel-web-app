@@ -8,6 +8,7 @@ const order = (id: string, clipIds: string[], notes = ""): Order => ({
 	clipIds,
 	notes,
 	createdAt: "2026-01-01T10:00:00Z",
+	reel: null,
 });
 
 function memoryStorage() {

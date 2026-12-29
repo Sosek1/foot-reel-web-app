@@ -392,15 +392,15 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 #### Automated
 
-- [ ] 1.1 Tests confirm the way of a reel: prepared, uploaded, confirmed, then given in the administrator's order and in the footballer's list and link: `npm test`
-- [ ] 1.2 Tests confirm that another footballer gets 404 for the link and never sees the reel in the list, and that a reel uploaded for one order cannot be confirmed, watched or removed through another, also of the same footballer
-- [ ] 1.3 Tests cover 401 and 403 for the wrong role, 404 for unknown and malformed IDs, 400 for a wrong name or size, exactly 100 MiB accepted and one byte more refused, and 503 for each source that cannot be read, for every new route
-- [ ] 1.4 Tests confirm that a repeated confirmation gives the same reel, and that one repeated after a replacement or a removal gives `not_uploaded` and changes nothing
-- [ ] 1.5 Tests confirm that a replacement shows only the new reel and deletes the old file, picture and row, that with a failed cleanup the new one is still shown, and that a file taken back during the confirmation leaves the old reel in place and no row for the new one
-- [ ] 1.6 Tests confirm that removing a reel with a leftover older one brings neither back, that a failure half-way never shows the older one, and that repeating finishes
-- [ ] 1.7 Tests confirm that taking back an unconfirmed file deletes it, and that a confirmed reel is left alone with `in_use`
-- [ ] 1.8 Tests confirm that the storage check names `reels_table` for a missing table and a missing grant, and that no log line holds names, notes, keys or links
-- [ ] 1.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 1.1 Tests confirm the way of a reel: prepared, uploaded, confirmed, then given in the administrator's order and in the footballer's list and link: `npm test`
+- [x] 1.2 Tests confirm that another footballer gets 404 for the link and never sees the reel in the list, and that a reel uploaded for one order cannot be confirmed, watched or removed through another, also of the same footballer
+- [x] 1.3 Tests cover 401 and 403 for the wrong role, 404 for unknown and malformed IDs, 400 for a wrong name or size, exactly 100 MiB accepted and one byte more refused, and 503 for each source that cannot be read, for every new route
+- [x] 1.4 Tests confirm that a repeated confirmation gives the same reel, and that one repeated after a replacement or a removal gives `not_uploaded` and changes nothing
+- [x] 1.5 Tests confirm that a replacement shows only the new reel and deletes the old file, picture and row, that with a failed cleanup the new one is still shown, and that a file taken back during the confirmation leaves the old reel in place and no row for the new one
+- [x] 1.6 Tests confirm that removing a reel with a leftover older one brings neither back, that a failure half-way never shows the older one, and that repeating finishes
+- [x] 1.7 Tests confirm that taking back an unconfirmed file deletes it, and that a confirmed reel is left alone with `in_use`
+- [x] 1.8 Tests confirm that the storage check names `reels_table` for a missing table and a missing grant, and that no log line holds names, notes, keys or links
+- [x] 1.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 1.10 The deploy run for the push succeeds, and its smoke test proves the table on the real database
 
 #### Manual

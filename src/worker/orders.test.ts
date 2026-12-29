@@ -180,7 +180,7 @@ describe("sending an order", () => {
 
 		const response = await send(first, [a, b.toUpperCase()], "  szybkie tempo  ");
 
-		const order = { id: first, clipIds: [a, b], notes: "szybkie tempo", createdAt: expect.any(String) };
+		const order = { id: first, clipIds: [a, b], notes: "szybkie tempo", createdAt: expect.any(String), reel: null };
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ order });
 		tables.orders[0]!.created_at = "2026-01-01T00:00:00+00:00";
