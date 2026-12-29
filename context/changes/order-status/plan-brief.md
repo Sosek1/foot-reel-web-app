@@ -23,8 +23,8 @@ A row says "4 klipy, do montażu" or "4 klipy, rolka gotowa". After a reel is ad
 | Sender without a footballer's account | the same two texts | very rare | Plan (user approved with the phases) |
 | Where the state comes from | at least one uploaded reel | nobody has to update it by hand | Research |
 | Reels cannot be read | the whole list fails | "do montażu" everywhere would mislead | Research |
-| When the list refreshes | an order closed, a reel arrived, a removal answered | otherwise the row keeps the old state | Research / Plan |
-| A refresh fails | rows stay, with a notice and "Spróbuj ponownie" | an old state must not look current | Plan (user approved with the phases) |
+| When the list refreshes | an order closed, a reel's upload changed state, a removal answered | otherwise the row keeps the old state | Research / Plan |
+| A refresh fails | rows stay, with a notice in sight and "Spróbuj ponownie" | an old state must not look current | Plan (user approved with the phases) |
 
 ## Scope
 
@@ -54,4 +54,4 @@ The Worker reads all reels once, beside the orders and accounts, and adds a yes/
 ## Success Criteria (Summary)
 
 - The administrator can tell from the list which orders wait.
-- Coming back from an order never shows a state from before the change without saying so.
+- After coming back from an order the list refreshes itself, and says so when it could not. Until the answer comes, the old state may still show.
