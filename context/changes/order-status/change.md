@@ -1,7 +1,7 @@
 ---
 change_id: order-status
 title: Show on the administrator's order list which orders wait for a reel
-status: new
+status: preparing
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null
