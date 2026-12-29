@@ -47,7 +47,7 @@ The prototype is artifact `1e35a7ee-e32f-4173-a3f9-ee6d26d97d78`, version `17985
 
 ## Critical Implementation Details
 
-- **Download link**: the file name goes into the header as `attachment; filename="clip.mp4"; filename*=UTF-8''<encoded>`. `encodeURIComponent` leaves `'`, `(`, `)` and `*` as they are, and throws on a lone surrogate; both must be handled, or one odd name breaks the download.
+- **Download link**: the file name goes into the header as `attachment; filename="clip.mp4"; filename*=UTF-8''<encoded>`. `encodeURIComponent` leaves `'`, `(`, `)` and `*` as they are, and throws on a lone surrogate; both must be handled, or one odd name breaks the download. `aws4fetch` signs a space as `%20` but writes it into the link as `+`; replace every `+` in the finished link with `%20` (a real plus is already `%2B`), because R2 may not read `+` as a space.
 - **Starting a download**: the link is fetched on the click and then opened with `location.assign` in the same tab. With the attachment header the page stays. Safari blocks a new tab opened after waiting for a request, so do not use one.
 - **Copying**: call `clipboard.writeText` directly in the click, with the name already on the screen. Safari can refuse it after an `await`.
 - **State sequencing (Phase 5)**: the upload and its recipient live above the tabs, so that changing the tab neither stops nor forgets them. Until Phase 5 the menu is hidden while a pool is open, because the upload still lives there.
@@ -105,9 +105,9 @@ Read-only routes for orders, and a link that downloads, proved on the real R2. N
 
 **Intent**: Prove after each deploy that R2 returns the header, with a name that holds Polish letters, a quotation mark, brackets and a colon.
 
-**Contract**: After the signed PUT and `head`, a signed download of the same object must answer 200 with exactly the signed `Content-Disposition`; otherwise `failed` is `r2_download`. The object is still deleted. The fake bucket learns a signed GET that returns the header, and a fault that leaves it out. README names the new value.
+**Contract**: After the signed PUT and `head`, a signed download of the same object must answer 200 with exactly the signed `Content-Disposition`; otherwise `failed` is `r2_download`, and the log says which: the status of a refused link, or a missing or different header, never the link itself. The object is still deleted. The fake bucket learns a signed GET that returns the header, and a fault that leaves it out. README names the new value.
 
-If the real R2 ignores the header, the deploy's smoke test fails with `r2_download` while the live app is unaffected. Then: remove this check, keep the route, and in Phase 3 let "Pobierz" open an empty tab directly in the click and put the link into it, so the file can be saved from the browser's own menu. Record it in the closing message as a change from the plan.
+A refused link (any status other than 200) is a fault in our signing: fix it. Only a 200 without the header means that R2 ignores it. In that case the deploy's smoke test fails with `r2_download` while the live app is unaffected. Then: remove this check, keep the route, and in Phase 3 let "Pobierz" open an empty tab directly in the click and put the link into it, so the file can be saved from the browser's own menu. Record it in the closing message as a change from the plan.
 
 ### Success Criteria:
 
@@ -116,9 +116,9 @@ If the real R2 ignores the header, the deploy's smoke test fails with `r2_downlo
 - Tests confirm that the list holds orders of several footballers, newest first, each with its footballer, number of clips, time and a signed picture of its first clip: `npm test`
 - Tests confirm that one order gives its notes and its clips with names in the stored order, that a clip gone from the pool has null name and picture, and that an account that is no longer a footballer gives a null name
 - Tests cover 401, 403 for a footballer, 404 for an unknown and a malformed ID, and 503 when orders, clips or accounts cannot be read, for every new route
-- Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, and that a missing row or a missing file gives 404
+- Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, that the link holds no `+`, and that a missing row or a missing file gives 404
 - Tests confirm that no log line holds notes, names, keys or links
-- Tests confirm that the storage check names `r2_download` when the header does not come back, and deletes its object
+- Tests confirm that the storage check names `r2_download` when the header does not come back and when the link is refused, logs the two differently, and deletes its object
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - The deploy run succeeds, and its smoke test proves the download header on the real R2
 
@@ -279,7 +279,7 @@ The list of footballers and a footballer's page in the prototype's layout, with 
 
 **Intent**: Show who it is and all their clips at a glance.
 
-**Contract**: Back button, initials, name, e-mail, "Ustaw nowe hasło" (moved here from the list), the upload section unchanged until Phase 5, then a grid of pictures: three in a row, six from 768 px. A clip without a picture shows a tile with its file name. The page joins the stack of screens; while an upload runs, Back is blocked and the page's own button asks, as today.
+**Contract**: Back button, initials, name, e-mail, "Ustaw nowe hasło" (moved here from the list), the upload section unchanged until Phase 5, then a grid of pictures: three in a row, six from 768 px. A clip without a picture shows a tile with its file name. The page joins the stack of screens; while an upload runs, Back is blocked and the page's own button asks, as today. The block holds only while the page itself is the top screen, because it would also stop a preview over it from closing; it returns when the preview closes. Back is also blocked while the dialog with a new password is open, since the password is shown once.
 
 #### 4. Deleting from the preview
 
@@ -297,6 +297,7 @@ The list of footballers and a footballer's page in the prototype's layout, with 
 - In a scripted Chromium run, a footballer is added from the list and from the empty state, and gets a new password on their page
 - In the same run, a clip is watched and deleted from the grid, the grid then lacks it, and a clip that is in an order cannot be deleted and says why
 - In the same run, Back closes the preview, then the page; during an upload Back changes nothing, and the page's own button asks first
+- In the same run, a preview opened during an upload closes by its button, Escape and Back while the upload goes on, and Back does not close a page that shows a new password
 - In the same run, a pool of 100 clips opens with pictures loaded only as they come into view
 - Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, a page with clips, without clips and with a missing picture match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
@@ -325,7 +326,9 @@ Uploading gets its own tab: choose the footballer, watch each file arrive, remov
 - `retry(id)`: runs a failed file again from the start.
 - `publish()`: confirms every `ready` file, three at a time, with the present pauses. It is possible only when no file is waiting or on its way and at least one is ready. A clear refusal makes a file `failed`; an answer that stays unclear puts it back to `ready`, so the next "Wyślij" only repeats the confirmation, which is safe. `duplicate` makes it `skipped`.
 - `clear()`: removes everything, as `remove` does for each.
-- A 401 or 403 stops the queue as today.
+- While files are being published, `add`, `remove`, `retry` and `clear` do nothing. Otherwise a removal could delete a file whose row is just being added, and the pool would show a clip without a file.
+- Deletions, also those of `clear()`, go three at a time, and a 401 or 403 for them is ignored. `clear()` returns a promise that ends when they have.
+- A 401 or 403 for any other request stops the queue as today.
 
 All files sent together form one batch; after a completed sending the next files form a new one. What stays as it is: three at once, hashing one by one, the 60-second stall, pictures and their 15 seconds, the reasons for rejection.
 
@@ -339,15 +342,20 @@ All files sent together form one batch; after a completed sending the next files
 
 #### 3. The upload above the tabs
 
-**File**: `src/react-app/lib/use-upload.ts` (new), `src/react-app/screens/AdminScreen.tsx`
+**File**: `src/react-app/lib/use-upload.ts` (new), `src/react-app/lib/back.ts`, `src/react-app/lib/back.test.ts`, `src/react-app/lib/use-back.ts`, `src/react-app/screens/AdminScreen.tsx`
 
 **Intent**: Keep the files and their recipient while the administrator looks at orders or footballers.
 
 **Contract**: "Unsent" means any file waiting, on its way, ready, publishing or failed. While there are unsent files:
 
-- closing or reloading the page asks, through `beforeunload`;
-- changing the recipient, and "Wyślij klipy" on another footballer's page, ask "Porzucić niewysłane pliki?" and then call `clear()`; logging out asks the same;
+- closing or reloading the page asks, through `beforeunload`, which Safari on an iPhone does not do;
+- Back with no screen open, on any tab, asks "Porzucić niewysłane pliki?" instead of leaving the app. Agreeing calls `clear()` and stays in the app. For this `createBack` gains a guard: one history entry beneath all screens, put back when Back reaches it, and kept by `clear()` and `replace()` of the stack. Without the guard it works as before, so the footballer's screens do not change;
+- changing the recipient, and "Wyślij klipy" on another footballer's page, ask "Porzucić niewysłane pliki?" and then call `clear()`; logging out asks the same, and waits for the deletions at most 5 seconds, because they need the session;
 - "Pobierz" in an order is disabled with "Najpierw dokończ wysyłanie klipów.", because it navigates the page and could stop the upload.
+
+Failed files alone neither disable "Pobierz" nor make closing the page or Back ask: nothing would be interrupted. Changing the recipient and logging out still ask.
+
+While files are being published, which lasts seconds, the buttons that add, remove or repeat files, "Zmień", "Wyślij klipy" on a footballer's page and "Wyloguj" are disabled, and Back with no screen open does nothing.
 
 The menu is now always visible, except over a preview.
 
@@ -362,8 +370,8 @@ The menu is now always visible, except over a preview.
 - Recipient: "Do kogo trafią?" with the list of footballers; the empty state offers "Dodaj piłkarza". "Wyślij klipy" on a footballer's page comes here with them chosen.
 - Files: the recipient with "Zmień", a field to choose files, later "Dodaj więcej plików", and dropping files anywhere on the tab from 768 px. A file dropped elsewhere in the panel must not open in the browser. Each file has its name, state, progress bar, "Ponów" after a failure and a button to remove it.
 - States of a file: "Czeka", its percentage, "Gotowy", "Nie wgrał się", "Już jest w puli", or the reason for rejection.
-- The button at the foot reads "Wgrywanie, gotowe 3 z 6" while files are on their way, then "Wyślij 6 klipów". The total leaves out rejected files and those already in the pool.
-- Sent: shown when no ready file is left. "Wysłano 6 klipów", "<imię> ma je już w swoich klipach.", with the number of files that did not go and of clips without a picture, if any; "Zobacz klipy piłkarza" and "Wyślij kolejne". Files that failed are still listed after "Wyślij kolejne".
+- The button at the foot reads "Wgrywanie, gotowe 3 z 6" while files are on their way, then "Wyślij 6 klipów". With nothing ready and nothing on its way it reads "Wyślij" and is disabled. The total leaves out rejected files and those already in the pool.
+- Sent: shown when no ready file is left and at least one clip was sent; when none was, the list stays with the failed files and their "Ponów". The number counts all clips sent since the last sent screen, also over several tries. "Wysłano 6 klipów", "<imię> ma je już w swoich klipach.", with the number of files that did not go and of clips without a picture, if any; "Zobacz klipy piłkarza" and "Wyślij kolejne". Files that failed are still listed after "Wyślij kolejne".
 - When some confirmations stay unclear, the list stays, with "Nie udało się wysłać wszystkich klipów. Spróbuj ponownie."; clips already sent leave the list.
 - Forms of "klip" come from `clipsText`.
 
@@ -373,7 +381,7 @@ The menu is now always visible, except over a preview.
 
 **Intent**: The section "Clips" describes the old way.
 
-**Contract**: Clips reach the footballer only after "Wyślij"; closing the page before that means uploading again; a file left behind by a closed page can remain in R2.
+**Contract**: Clips reach the footballer only after "Wyślij"; closing the page before that means uploading again; a file left behind by a closed page can remain in R2; an iPhone does not ask before closing the page.
 
 ### Success Criteria:
 
@@ -382,11 +390,15 @@ The menu is now always visible, except over a preview.
 - Tests confirm that no file is confirmed before `publish()`, that `publish()` does nothing while a file is on its way, and that it confirms exactly the ready files, as one batch: `npm test`
 - Tests confirm that a file added during a run is uploaded, that the limit of 100 counts the whole list, and that a removed file is stopped, asked to be deleted and never confirmed
 - Tests confirm that an unclear confirmation leaves the file ready and the next `publish()` repeats only the confirmation, that a clear refusal makes it failed, and that a retried file goes with the others
+- Tests confirm that adding, removing, repeating and clearing do nothing while files are published, and that clearing deletes three at a time and ignores a 401
+- Tests confirm that the guard keeps Back in the app with and without screens open, survives `clear()` and `replace()`, and that without it Back works as before
 - The queue's existing tests still pass, changed only where a file now waits for `publish()`
 - Tests confirm that deleting an unconfirmed clip removes its file and picture and gives 204, and that an outage of orders deletes nothing
 - In a scripted Chromium run, six files are uploaded, one is removed and five are sent; the footballer sees none before "Wyślij" and exactly five after it, and the bucket no longer holds the removed file
 - In the same run, an upload goes on while "Zamówienia" and "Piłkarze" are open, a failed file succeeds after "Ponów", and a file already in the pool is not counted
 - In the same run, changing the recipient, logging out and reloading with unsent files ask first, and "Pobierz" is disabled meanwhile
+- In the same run, Back on each tab with unsent files asks and stays in the app, and a failed file alone neither blocks "Pobierz" nor makes Back ask
+- In the same run, files that are all in the pool already leave "Wyślij" disabled, a sending in which every file is refused shows no sent screen, and one finished at the second try shows the number of all its clips
 - In the same run, dropped files join the list, and a file dropped on another tab does not leave the app
 - Screenshots at 390x844, 360x640 and 1280x800 of choosing the footballer, the files in every state, the sent screen and the full menu match the prototype's layout and show no covered control or horizontal scrolling
 - Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
@@ -447,9 +459,9 @@ The menu is now always visible, except over a preview.
 - [ ] 1.1 Tests confirm that the list holds orders of several footballers, newest first, each with its footballer, number of clips, time and a signed picture of its first clip: `npm test`
 - [ ] 1.2 Tests confirm that one order gives its notes and its clips with names in the stored order, that a clip gone from the pool has null name and picture, and that an account that is no longer a footballer gives a null name
 - [ ] 1.3 Tests cover 401, 403 for a footballer, 404 for an unknown and a malformed ID, and 503 when orders, clips or accounts cannot be read, for every new route
-- [ ] 1.4 Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, and that a missing row or a missing file gives 404
+- [ ] 1.4 Tests confirm that a download link carries the encoded name for Polish letters, quotation marks, brackets, a colon and a lone surrogate, that the link holds no `+`, and that a missing row or a missing file gives 404
 - [ ] 1.5 Tests confirm that no log line holds notes, names, keys or links
-- [ ] 1.6 Tests confirm that the storage check names `r2_download` when the header does not come back, and deletes its object
+- [ ] 1.6 Tests confirm that the storage check names `r2_download` when the header does not come back and when the link is refused, logs the two differently, and deletes its object
 - [ ] 1.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 1.8 The deploy run succeeds, and its smoke test proves the download header on the real R2
 
@@ -489,10 +501,11 @@ The menu is now always visible, except over a preview.
 - [ ] 4.2 In a scripted Chromium run, a footballer is added from the list and from the empty state, and gets a new password on their page
 - [ ] 4.3 In the same run, a clip is watched and deleted from the grid, the grid then lacks it, and a clip that is in an order cannot be deleted and says why
 - [ ] 4.4 In the same run, Back closes the preview, then the page; during an upload Back changes nothing, and the page's own button asks first
-- [ ] 4.5 In the same run, a pool of 100 clips opens with pictures loaded only as they come into view
-- [ ] 4.6 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, a page with clips, without clips and with a missing picture match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling
-- [ ] 4.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 4.8 The deploy run for the push succeeds
+- [ ] 4.5 In the same run, a preview opened during an upload closes by its button, Escape and Back while the upload goes on, and Back does not close a page that shows a new password
+- [ ] 4.6 In the same run, a pool of 100 clips opens with pictures loaded only as they come into view
+- [ ] 4.7 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, a page with clips, without clips and with a missing picture match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling
+- [ ] 4.8 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [ ] 4.9 The deploy run for the push succeeds
 
 ### Phase 5: "Wyślij klipy"
 
@@ -501,17 +514,21 @@ The menu is now always visible, except over a preview.
 - [ ] 5.1 Tests confirm that no file is confirmed before `publish()`, that `publish()` does nothing while a file is on its way, and that it confirms exactly the ready files, as one batch: `npm test`
 - [ ] 5.2 Tests confirm that a file added during a run is uploaded, that the limit of 100 counts the whole list, and that a removed file is stopped, asked to be deleted and never confirmed
 - [ ] 5.3 Tests confirm that an unclear confirmation leaves the file ready and the next `publish()` repeats only the confirmation, that a clear refusal makes it failed, and that a retried file goes with the others
-- [ ] 5.4 The queue's existing tests still pass, changed only where a file now waits for `publish()`
-- [ ] 5.5 Tests confirm that deleting an unconfirmed clip removes its file and picture and gives 204, and that an outage of orders deletes nothing
-- [ ] 5.6 In a scripted Chromium run, six files are uploaded, one is removed and five are sent; the footballer sees none before "Wyślij" and exactly five after it, and the bucket no longer holds the removed file
-- [ ] 5.7 In the same run, an upload goes on while "Zamówienia" and "Piłkarze" are open, a failed file succeeds after "Ponów", and a file already in the pool is not counted
-- [ ] 5.8 In the same run, changing the recipient, logging out and reloading with unsent files ask first, and "Pobierz" is disabled meanwhile
-- [ ] 5.9 In the same run, dropped files join the list, and a file dropped on another tab does not leave the app
-- [ ] 5.10 Screenshots at 390x844, 360x640 and 1280x800 of choosing the footballer, the files in every state, the sent screen and the full menu match the prototype's layout and show no covered control or horizontal scrolling
-- [ ] 5.11 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 5.12 The deploy run for the push succeeds
+- [ ] 5.4 Tests confirm that adding, removing, repeating and clearing do nothing while files are published, and that clearing deletes three at a time and ignores a 401
+- [ ] 5.5 Tests confirm that the guard keeps Back in the app with and without screens open, survives `clear()` and `replace()`, and that without it Back works as before
+- [ ] 5.6 The queue's existing tests still pass, changed only where a file now waits for `publish()`
+- [ ] 5.7 Tests confirm that deleting an unconfirmed clip removes its file and picture and gives 204, and that an outage of orders deletes nothing
+- [ ] 5.8 In a scripted Chromium run, six files are uploaded, one is removed and five are sent; the footballer sees none before "Wyślij" and exactly five after it, and the bucket no longer holds the removed file
+- [ ] 5.9 In the same run, an upload goes on while "Zamówienia" and "Piłkarze" are open, a failed file succeeds after "Ponów", and a file already in the pool is not counted
+- [ ] 5.10 In the same run, changing the recipient, logging out and reloading with unsent files ask first, and "Pobierz" is disabled meanwhile
+- [ ] 5.11 In the same run, Back on each tab with unsent files asks and stays in the app, and a failed file alone neither blocks "Pobierz" nor makes Back ask
+- [ ] 5.12 In the same run, files that are all in the pool already leave "Wyślij" disabled, a sending in which every file is refused shows no sent screen, and one finished at the second try shows the number of all its clips
+- [ ] 5.13 In the same run, dropped files join the list, and a file dropped on another tab does not leave the app
+- [ ] 5.14 Screenshots at 390x844, 360x640 and 1280x800 of choosing the footballer, the files in every state, the sent screen and the full menu match the prototype's layout and show no covered control or horizontal scrolling
+- [ ] 5.15 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [ ] 5.16 The deploy run for the push succeeds
 
 #### Manual
 
-- [ ] 5.13 On a computer, real clips sent from the live app reach the test footballer only after "Wyślij"
-- [ ] 5.14 On a phone, the four-part menu and sending clips are comfortable to use
+- [ ] 5.17 On a computer, real clips sent from the live app reach the test footballer only after "Wyślij"
+- [ ] 5.18 On a phone, the four-part menu and sending clips are comfortable to use

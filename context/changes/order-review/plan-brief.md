@@ -28,6 +28,7 @@ A dark panel with "Piłkarze", "Wyślij klipy", "Zamówienia" and "Profil", for 
 | Download | a signed link that R2 turns into a saved file | large files never go through the API | Research |
 | Proof of the download | the smoke test, on the real R2, in Phase 1 | R2 does not document it and the local bucket ignores it | Plan |
 | Upload while changing tabs | goes on | it lives above the tabs | Plan |
+| Back with unsent files | asks instead of leaving the app | the files are not in the pool yet and would be lost | Plan review (user) |
 | A removed file | also deleted from R2 | it would otherwise stay unseen | Plan |
 
 ## Scope
@@ -60,7 +61,7 @@ Read-only routes under `/api/admin/orders` join orders with names from accounts 
 - If R2 ignores the header, "Pobierz" opens the clip in a new tab, to be saved from the browser's menu.
 - The list does not show which orders are done. With more footballers this will be missed.
 - Files uploaded but not sent are lost when the page closes, and can remain in R2.
-- Safari is checked only by the user.
+- Safari is checked only by the user. On an iPhone, closing the page with unsent files cannot be stopped; Back asks first.
 - The prototype keeps changing. The plan follows one saved version.
 
 ## Success Criteria (Summary)
