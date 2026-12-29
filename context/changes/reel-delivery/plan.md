@@ -435,7 +435,7 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 - [x] 3.9 In the same run, sending, watching, downloading and deleting clips work as before — 2630fb5
 - [x] 3.10 Screenshots at 390x844, 360x640 and 1280x800 of every state of the reel, the check, the preview and the dialogs show no covered control or horizontal scrolling — 2630fb5
 - [x] 3.11 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 2630fb5
-- [ ] 3.12 The deploy run for the push succeeds
+- [x] 3.12 The deploy run for the push succeeds — d9a0574
 
 #### Manual
 
