@@ -54,7 +54,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 
 | ID   | Change ID     | Outcome (user can …)                                                        | Prerequisites | PRD refs                     | Status   |
 | ---- | ------------- | --------------------------------------------------------------------------- | ------------- | ---------------------------- | -------- |
-| S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | ready    |
+| S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | planning |
 | S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | proposed |
 | S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | proposed |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | ready    |
@@ -95,7 +95,7 @@ None. The layers this milestone needs exist.
   - How large are real reels, and do they fit the limit that clips have? — Owner: research / plan. Block: no.
   - Can a wrong reel be replaced or removed after the footballer has seen it? — Owner: user, at planning. Block: no.
 - **Risk:** A reel shown to the wrong footballer is the worst failure here, so it is bound to an order and never picked separately from it.
-- **Status:** ready
+- **Status:** planning
 
 ### S-08: Save the reel to the phone
 

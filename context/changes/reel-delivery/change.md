@@ -1,7 +1,7 @@
 ---
 change_id: reel-delivery
 title: Deliver the finished reel to the footballer
-status: preparing
+status: planned
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null
