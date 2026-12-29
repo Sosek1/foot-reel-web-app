@@ -424,17 +424,17 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 #### Automated
 
-- [x] 3.1 The clips' upload tests pass unchanged after the shared parts move out: `npm test`
-- [x] 3.2 Tests confirm that a reel is confirmed only after its file arrived, that a missing picture does not stop it, and that a second upload does not start while one is unfinished
-- [x] 3.3 Tests confirm that an unclear confirmation is repeated and then waits as `unclear`, that `retry()` then only confirms, that after a failure it starts anew under a new ID, that `start()` for another order takes back what a failed upload left, and that `cancel()` takes the file back, does nothing while publishing and says so, and turns `in_use` into `sent`
-- [x] 3.4 In a scripted Chromium run, a reel is chosen, watched beside the right name and sent; the footballer sees nothing before "Wyślij" and the reel after it, in that order only
-- [x] 3.5 In the same run, a replaced reel is the only one the footballer sees, a removed one is gone and the order is "W montażu" again, and the bucket holds neither old file
-- [x] 3.6 In the same run, a file that is not MP4, is too large, empty or cannot be played is not sent and says why
-- [x] 3.7 In the same run, the upload goes on while other tabs and orders are open, another order offers no second one, closing the page, Back and logging out ask first, and an open question cannot drop or log out once the reel is being published
-- [x] 3.8 In the same run, "Przerwij" leaves no file in the bucket, and a failed upload succeeds after "Spróbuj ponownie"
-- [x] 3.9 In the same run, sending, watching, downloading and deleting clips work as before
-- [x] 3.10 Screenshots at 390x844, 360x640 and 1280x800 of every state of the reel, the check, the preview and the dialogs show no covered control or horizontal scrolling
-- [x] 3.11 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 3.1 The clips' upload tests pass unchanged after the shared parts move out: `npm test` — 2630fb5
+- [x] 3.2 Tests confirm that a reel is confirmed only after its file arrived, that a missing picture does not stop it, and that a second upload does not start while one is unfinished — 2630fb5
+- [x] 3.3 Tests confirm that an unclear confirmation is repeated and then waits as `unclear`, that `retry()` then only confirms, that after a failure it starts anew under a new ID, that `start()` for another order takes back what a failed upload left, and that `cancel()` takes the file back, does nothing while publishing and says so, and turns `in_use` into `sent` — 2630fb5
+- [x] 3.4 In a scripted Chromium run, a reel is chosen, watched beside the right name and sent; the footballer sees nothing before "Wyślij" and the reel after it, in that order only — 2630fb5
+- [x] 3.5 In the same run, a replaced reel is the only one the footballer sees, a removed one is gone and the order is "W montażu" again, and the bucket holds neither old file — 2630fb5
+- [x] 3.6 In the same run, a file that is not MP4, is too large, empty or cannot be played is not sent and says why — 2630fb5
+- [x] 3.7 In the same run, the upload goes on while other tabs and orders are open, another order offers no second one, closing the page, Back and logging out ask first, and an open question cannot drop or log out once the reel is being published — 2630fb5
+- [x] 3.8 In the same run, "Przerwij" leaves no file in the bucket, and a failed upload succeeds after "Spróbuj ponownie" — 2630fb5
+- [x] 3.9 In the same run, sending, watching, downloading and deleting clips work as before — 2630fb5
+- [x] 3.10 Screenshots at 390x844, 360x640 and 1280x800 of every state of the reel, the check, the preview and the dialogs show no covered control or horizontal scrolling — 2630fb5
+- [x] 3.11 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 2630fb5
 - [ ] 3.12 The deploy run for the push succeeds
 
 #### Manual
