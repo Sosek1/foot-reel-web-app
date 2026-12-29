@@ -9,6 +9,7 @@ tags: [research, reels, orders, r2, upload, supabase, video]
 status: complete
 last_updated: 2026-12-29
 last_updated_by: Claude (Opus 5.6)
+last_updated_note: "Section 7 rewritten: the user named the prototype as the target for the footballer's views; decision 4 added"
 ---
 
 # Research: the finished reel reaches the footballer
@@ -157,21 +158,42 @@ Proposed, all under the administrator's guard:
 - **Freshness:** "Rolki" fetches when the tab opens or an order is sent (`Reels.tsx`, `useOrders`). `FootballerScreen` keeps a copy of the opened order, so a reel
   added meanwhile appears only after "Rolki" is opened again. Acceptable; the team writes to the footballer anyway.
 - **Player:** `ClipPreview` retries once with a new link and falls back to muted when sound is refused, but it is tied to a clip, loops and has no timeline.
-  `AdminClipPreview` has the browser's controls, but builds a clip's address itself. Neither fits unchanged. Recommended: a separate reel player with sound on after a
-  tap and the browser's controls, and an address passed into the administrator's preview.
+  `AdminClipPreview` has the browser's controls, but builds a clip's address itself. Neither fits unchanged. Recommended: a separate reel player in the look of
+  the prototype (section 7), and an address passed into the administrator's preview.
 
 ### 7. The prototype
 
-Read from the project's stored copy (`prototyp/order-review/Main.dc.html`).
+On 2026-12-29 the user named the prototype (page "Przeglądanie") as the target for the footballer's views, and said that they are now designing
+the administrator's side. Read from the project's stored copy, `prototyp/order-review/Main.dc.html`, lines 195-311 and 356; the coordinator reports that it is
+identical to the current version. Read as source, not looked at as a picture.
 
-| Screen | Drawn | In this change |
-|---|---|---|
-| Order, administrator | "Dodaj gotową rolkę"; "Wgrywanie rolki" with percent; then a picture, "Gotowa rolka", "Widać ją u piłkarza", "Podmień" | yes |
-| "Rolki", footballer | "W montażu" as rows, "Gotowe" as tiles with the date | "Gotowe" yes; the state "W montażu" is S-09, so the present heading stays |
-| Order, footballer | large reel at the top with a sound button, tap for full screen, then "Z tych klipów" and notes | yes |
-| Order, footballer | "Udostępnij" and "Pobierz rolkę" | no, S-08 |
+**Footballer: the target for this change**
 
-Not drawn: a failed upload, a rejected file, removing a reel, a preview before sending, a reel that does not play.
+| Screen | Drawn | Today | Difference to build |
+|---|---|---|---|
+| "Rolki" | rows under "W montażu"; under "Gotowe" a gallery, 3 tiles in a row, 9:16, 8 px apart, rounded, each with a play icon and the day on a dark gradient at its foot | rows under "Wysłane do montażu" | the gallery; the heading (decision 4); larger section headings |
+| "Rolki", header | "Nowa rolka" button and a line under the header | neither | not needed for the reel; belongs to the footballer's remaining views |
+| Order with a reel | reel at the top, 9:16, height `min(54dvh, 480px)`, plays in place; sound button in its corner; a tap opens the full screen | no reel; count and date, notes, then a grid of clips | the reel's block |
+| Order without a reel | the same frame, a dimmed picture with "W montażu" and "Skontaktujemy się z Tobą, gdy rolka będzie gotowa." | nothing | the frame with the text |
+| Order, below | "Z tych klipów": one row scrolled sideways, tiles of 96x171 px; then "Twoje uwagi", aligned left | grid of three, notes above it, centred | new order and layout of what exists |
+| Order, buttons | "Udostępnij" and "Pobierz rolkę" | none | S-08; leave the place empty, with no dead buttons |
+| Order, foot | no "Zrób kolejną rolkę" | the button is there | the plan has to say whether it stays; recommended: keep, because it works today |
+
+- The colours and radii are the app's own: the dark values compared in `motyw.css` and `src/react-app/index.css` (background, card, primary, secondary, muted, radius) are equal. No new colour or component library is needed.
+- The gallery and the reel's block need the reel's picture in `GET /api/orders`, as section 6 proposes. The date on a tile is the day the order was sent, not the day the reel arrived.
+- The reel playing in place starts muted, as browsers allow without a tap. The sound button turns it on.
+- In the prototype the full screen is the same preview as for clips, with the sound button in place of the bookmark and without a timeline. A reel of 10-30 s does not need one;
+  for a longer reel the lack will be felt.
+- Not drawn: loading, a reel that does not play, a reel without a picture.
+
+**Administrator: provisional**
+
+- Drawn now: "Dodaj gotową rolkę"; "Wgrywanie rolki" with percent and a 3 px bar; then a card with a picture that opens the reel, "Gotowa rolka", "Widać ją u piłkarza" and "Podmień".
+- Replacing is drawn, removing and a check before sending are not. Nor are a failed upload and a rejected file.
+- The design of this side may change while the change is being built. Recommended: put the reel on the order's screen as one separate component, with the upload's logic outside it, use the drawn
+  look for now, and do not touch the rest of the administrator's screens. A new design then replaces only that component.
+
+Outside this change, for the roadmap: a nicer login screen and the footballer's remaining views.
 
 ### 8. Tests and the deploy
 
@@ -190,6 +212,7 @@ These belong to the user.
 | 1 | Can a reel be replaced and removed after the footballer has seen it? | both; removing matters when the file shows another player | only "Podmień", as drawn: a wrong reel stays visible until the right one is ready |
 | 2 | When does the footballer get it? | the administrator watches the chosen file, sees the footballer's name and presses send | straight after choosing the file, as drawn: one step less, no check |
 | 3 | Largest reel | 500 MB | 100 MB, as for clips |
+| 4 | What does an order without a reel say? The prototype has two states, "W montażu" and "Gotowe"; S-09 has three, with "wysłane" first | as in the prototype: "W montażu" from the moment of sending. S-09 then has less left to do | "Wysłane do montażu" until S-09 |
 
 Settled without asking, open to change in the plan: one visible reel per order; `.mp4` only; older versions are deleted, not kept; no notification and no
 "new" mark; no comments from the footballer on the reel.
