@@ -235,13 +235,19 @@ export async function ownReelLink(
 	return watch(env, footballerId, own.order.id, own.reel.id);
 }
 
-/** "en-CA" writes a day as YYYY-MM-DD. */
-const DAY_IN_POLAND = new Intl.DateTimeFormat("en-CA", {
+const DAY_IN_POLAND = new Intl.DateTimeFormat("en", {
 	timeZone: "Europe/Warsaw",
 	year: "numeric",
 	month: "2-digit",
 	day: "2-digit",
 });
+
+/** YYYY-MM-DD, put together here: how a language orders and separates the parts may change. */
+function dayInPoland(time: string) {
+	const parts = DAY_IN_POLAND.formatToParts(new Date(time));
+	const part = (type: string) => parts.find((one) => one.type === type)?.value;
+	return `${part("year")}-${part("month")}-${part("day")}`;
+}
 
 /**
  * A link that saves the footballer's own reel. The name is made from the order's day, never from
@@ -261,7 +267,7 @@ export async function ownReelDownload(
 	const object = await storage.head(key);
 	if (object === null) return "not_found";
 	if (object === "storage_unavailable") return object;
-	const name = `rolka-${DAY_IN_POLAND.format(new Date(order.created_at))}.mp4`;
+	const name = `rolka-${dayInPoland(order.created_at)}.mp4`;
 	const url = await storage.signDownload(key, name, name);
 	if (url === "storage_unavailable") return url;
 	return { id: reel.id, url, name, size: reel.size_bytes };

@@ -183,11 +183,13 @@ describe("sharing", () => {
 	it.each(["NotAllowedError", "DataError"])(
 		"fails on %s from a fresh tap, and keeps the file",
 		async (name) => {
-			const share = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(refusal(name));
+			const error = Object.assign(new Error("secret-link rolka-2026-02-01.mp4"), { name });
+			const share = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(error);
 			const { save, steps } = make({ share });
 			await save.share();
 			await save.share();
 			expect(save.current()).toEqual({ state: "failed", action: "share" });
+			expect(logged.join("\n")).not.toMatch(/secret-link|rolka-/);
 			await save.share();
 			expect(steps.read).toHaveBeenCalledTimes(1);
 		},
@@ -238,7 +240,43 @@ describe("sharing", () => {
 		expect(state()).toBe("started");
 	});
 
-	it("can download while sharing, and fails a second share the browser refuses", async () => {
+	it("can download while the window is still open", async () => {
+		const { save, steps, state } = make({ share: vi.fn(() => new Promise<void>(() => {})) });
+		void save.share();
+		await tick();
+		expect(state()).toBe("sharing");
+		await save.download();
+		expect(steps.save).toHaveBeenCalledTimes(1);
+		expect(state()).toBe("started");
+	});
+
+	it("says nothing about a share that ends after leaving", async () => {
+		const window = held<void>();
+		const { save, seen } = make({ share: vi.fn(() => window.promise) });
+		void save.share();
+		await tick();
+		save.stop();
+		const changes = seen.length;
+		window.reject(refusal("DataError"));
+		await tick();
+		expect(seen.length).toBe(changes);
+	});
+
+	it("fetches nothing when cancelled before the link comes, and starts anew after", async () => {
+		const answer = held<ApiResult<ReelDownload>>();
+		const first = vi.fn(async () => ok(link())).mockReturnValueOnce(answer.promise);
+		const { save, steps } = make({ link: first });
+		const done = save.share();
+		save.cancel();
+		answer.resolve(ok(link()));
+		await done;
+		expect(steps.read).not.toHaveBeenCalled();
+		await save.share();
+		expect(steps.read).toHaveBeenCalledTimes(1);
+		expect(steps.share).toHaveBeenCalledTimes(1);
+	});
+
+	it("fails a second share the browser refuses, and can still download", async () => {
 		const share = vi
 			.fn()
 			.mockReturnValueOnce(new Promise(() => {}))

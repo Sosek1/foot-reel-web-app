@@ -417,7 +417,7 @@ describe("refusals", () => {
 
 		const lines = logged.join("\n");
 		expect(lines).not.toBe("");
-		for (const content of ["secret note", "Kowalski", "Franek", "footballers/", "X-Amz"]) {
+		for (const content of ["secret note", "Kowalski", "Franek", "footballers/", "X-Amz", "rolka-"]) {
 			expect(lines).not.toContain(content);
 		}
 	});
@@ -471,6 +471,7 @@ describe("repeating and replacing", () => {
 		expect(await playing(orderId)).toBe(fresh);
 		expect((await adminReel(orderId))!.id).toBe(fresh);
 		expect(await listed()).toEqual({ [orderId]: fresh });
+		expect(((await (await ownDownload(orderId)).json()) as { id: string }).id).toBe(fresh);
 	});
 
 	/** The bucket answers the second look for this file as told. */

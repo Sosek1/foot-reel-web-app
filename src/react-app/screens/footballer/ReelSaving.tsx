@@ -13,6 +13,9 @@ const TOO_BIG = "Ta rolka jest za duża, żeby ją stąd udostępnić. Pobierz j
 
 function said(current: ReelSave, way: Way, device: Device) {
 	switch (current.state) {
+		case "fetching":
+			// Read out once, and not shown: the percentage on the button would be read at each step.
+			return "Pobieranie rolki. Możesz je przerwać.";
 		case "ready":
 			return "Rolka jest gotowa. Stuknij jeszcze raz.";
 		case "too_big":
@@ -81,7 +84,7 @@ export function ReelSaving(props: {
 					Aby film trafił do Zdjęć, wybierz w oknie zapisanie wideo.
 				</p>
 			)}
-			<p role="status" className="text-muted-foreground empty:-mt-2">
+			<p role="status" className={fetching ? "sr-only" : "text-muted-foreground empty:-mt-2"}>
 				{said(current, way, device)}
 			</p>
 			{failed && (
@@ -89,8 +92,9 @@ export function ReelSaving(props: {
 					{failed}
 				</p>
 			)}
-			{way === "apple" && current.state === "failed" && (
-				<Button variant="secondary" className="h-12 w-full" onClick={download}>
+			{/* Here only this button asks for a download's link, so it stays while the link is on its way. */}
+			{way === "apple" && (current.state === "failed" || current.state === "asking") && (
+				<Button variant="secondary" className="h-12 w-full" disabled={busy} onClick={download}>
 					Pobierz do Plików
 				</Button>
 			)}
