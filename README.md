@@ -56,18 +56,19 @@ list. If you set a new password for it, update the repository secret `SMOKE_PASS
 
 ## Clips
 
-An administrator opens a footballer on "Piłkarze" and uploads many files at once, straight from the
-browser to R2.
+An administrator chooses a footballer on "Wyślij klipy" and adds many files, straight from the
+browser to R2. The footballer sees them only after "Wyślij", all at once.
 
-- Accepted: `.mp4` files of up to 100 MB, at most 100 in one selection.
-- A file whose content is already in that footballer's pool is skipped, whatever its name. Selecting
-  the same files again therefore uploads only the missing ones.
+- Accepted: `.mp4` files of up to 100 MB, at most 100 on the list.
+- A file whose content is already in that footballer's pool is skipped, whatever its name.
 - Each clip gets a small picture, made by the browser during the upload. When one cannot be made
-  or sent, the clip is added anyway and the summary counts it under "bez miniatury". Selecting the
-  same files again adds the missing pictures; a clip without one shows a plain tile.
-- Deleting is permanent: the file, its picture and its row are removed.
-- The upload lives in the open tab. Closing it stops what has not arrived yet.
-- A file that was sent but never confirmed can remain in R2, unseen by the app. To remove everything
+  or sent, the clip is sent anyway and counted under "Bez miniatury". Choosing the same file again
+  adds the missing picture; a clip without one shows a plain tile.
+- A file removed from the list before sending is deleted from R2.
+- Deleting a clip is permanent: the file, its picture and its row are removed.
+- The upload lives in the open tab, and goes on while other parts of the panel are open. Closing
+  the page before "Wyślij" means uploading again. The browser asks first, except on an iPhone.
+- A file left behind by a closed page can remain in R2, unseen by the app. To remove everything
   about a footballer, also delete their folder `footballers/<footballer id>/` in the bucket.
 - An account cannot be deleted in Supabase while it has clips or orders. The app does not delete
   orders, nor clips that are in one: first delete that footballer's rows of `orders` in Supabase's

@@ -519,6 +519,27 @@ describe("watching and deleting", () => {
 	});
 });
 
+describe("removing a file that was never confirmed", () => {
+	it("deletes the file and the picture, and answers 204", async () => {
+		const id = await sent();
+
+		const response = await call("DELETE", `${footballer}/clips/${id}`);
+
+		expect(response.status).toBe(204);
+		expect([...r2.objects.keys()]).toEqual([]);
+	});
+
+	it("deletes nothing when the orders cannot be read", async () => {
+		const id = await sent();
+		tables.faults.set("select orders", 500);
+
+		const response = await call("DELETE", `${footballer}/clips/${id}`);
+
+		expect(response.status).toBe(503);
+		expect(r2.objects.size).toBe(2);
+	});
+});
+
 describe("the administrator's pictures", () => {
 	it("gives each clip its own signed picture", async () => {
 		const first = await uploaded();

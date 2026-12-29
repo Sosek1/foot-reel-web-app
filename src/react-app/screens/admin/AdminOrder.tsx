@@ -19,11 +19,14 @@ const COPIED_MS = 1500;
 
 export function AdminOrderScreen({
 	orderId,
+	uploading,
 	onRefused,
 	onPreview,
 	onBack,
 }: {
 	orderId: string;
+	/** Files are on their way, which a download could stop. */
+	uploading: boolean;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onPreview: (footballerId: string, clipId: string, name: string) => void;
@@ -116,6 +119,7 @@ export function AdminOrderScreen({
 									</span>
 								) : (
 									<ClipRow
+										uploading={uploading}
 										footballerId={order.footballer.id}
 										clipId={clip.id}
 										name={clip.name}
@@ -135,6 +139,7 @@ export function AdminOrderScreen({
 
 /** A clip that is still in the pool: its picture, its file's name and the ways to take both. */
 function ClipRow({
+	uploading,
 	footballerId,
 	clipId,
 	name,
@@ -142,6 +147,7 @@ function ClipRow({
 	onRefused,
 	onPreview,
 }: {
+	uploading: boolean;
 	footballerId: string;
 	clipId: string;
 	name: string;
@@ -226,12 +232,15 @@ function ClipRow({
 				<Button
 					variant="secondary"
 					className="h-11"
-					disabled={fetching}
+					disabled={fetching || uploading}
 					onClick={() => void download()}
 				>
 					<Download aria-hidden />
 					Pobierz
 				</Button>
+				{uploading && (
+					<p className="text-sm text-muted-foreground">Najpierw dokończ wysyłanie klipów.</p>
+				)}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
 						{error}

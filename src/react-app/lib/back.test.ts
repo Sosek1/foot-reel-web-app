@@ -141,3 +141,89 @@ describe("the phone's Back", () => {
 		expect(depth()).toBe(1);
 	});
 });
+
+describe("the guard beneath the screens", () => {
+	function guarded() {
+		const fake = setup();
+		let asked = 0;
+		fake.back.guard(() => asked++);
+		/** The phone's Back, which the app cannot stop. */
+		const press = () => {
+			fake.history.back();
+			fake.arrive();
+		};
+		return { ...fake, press, asked: () => asked };
+	}
+
+	it("keeps Back in the app when no screen is open, each time", () => {
+		const { press, asked, depth } = guarded();
+		expect(depth()).toBe(1);
+
+		press();
+		press();
+
+		expect(asked()).toBe(2);
+		expect(depth()).toBe(1);
+	});
+
+	it("lets Back close the screens first", () => {
+		const { back, press, asked, open, depth } = guarded();
+		back.open("order");
+		back.open("preview");
+
+		press();
+		press();
+		expect(open()).toEqual([]);
+		expect(asked()).toBe(0);
+		expect(depth()).toBe(1);
+
+		press();
+		expect(asked()).toBe(1);
+	});
+
+	it("survives clear() and replace()", () => {
+		const { back, arrive, press, asked, open, depth } = guarded();
+		back.open("pick");
+		back.open("notes");
+		back.replace("sent");
+		arrive();
+		expect(open()).toEqual(["sent"]);
+		back.clear();
+		arrive();
+		expect(depth()).toBe(1);
+
+		press();
+		expect(asked()).toBe(1);
+		expect(open()).toEqual([]);
+	});
+
+	it("is taken away, after which Back works as before", () => {
+		const { back, arrive, depth } = guarded();
+
+		back.guard(null);
+		arrive();
+
+		expect(depth()).toBe(0);
+	});
+
+	it("waits for the screens to close before it comes or goes", () => {
+		const { back, arrive, press, asked, open, depth } = guarded();
+		back.open("order");
+		back.guard(null);
+		arrive();
+		expect(open()).toEqual(["order"]);
+		expect(depth()).toBe(2);
+
+		press();
+		arrive();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(0);
+
+		back.open("order");
+		back.guard(() => {});
+		press();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(1);
+		expect(asked()).toBe(0);
+	});
+});

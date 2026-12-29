@@ -13,17 +13,28 @@ const PICTURE_MS = 15_000;
 /** One entry for each repeat of a confirmation. */
 const PAUSES_MS = [1000, 2000, 3000];
 
-export type UploadState = "waiting" | "sending" | "added" | "skipped" | "failed" | "rejected";
+/** "ready" is in the bucket and not yet confirmed, so the footballer does not see it. */
+export type UploadState =
+	| "waiting"
+	| "sending"
+	| "ready"
+	| "publishing"
+	| "added"
+	| "skipped"
+	| "failed"
+	| "rejected";
 
 export type RejectReason = "type" | "size" | "empty" | "name";
 
 export type UploadItem = {
+	/** The list's own, not the server's. */
+	id: string;
 	name: string;
 	state: UploadState;
 	/** While sending. */
 	percent: number;
 	reason?: RejectReason;
-	/** Added or skipped, but its picture was not made or did not arrive. */
+	/** Arrived or skipped, but its picture was not made or did not arrive. */
 	noPicture?: boolean;
 };
 
@@ -52,6 +63,8 @@ export type UploadSteps<F> = {
 		id: string,
 		input: { name: string; sha256: string; batchId: string },
 	): Promise<ApiResult<unknown>>;
+	/** Deletes what arrived of a file that is not wanted. */
+	remove(id: string): Promise<ApiResult<unknown>>;
 	/** The server no longer lets this person in. */
 	refused(result: ApiResult<unknown>): void;
 };
@@ -66,34 +79,101 @@ function problemOf({ name, size }: { name: string; size: number }): RejectReason
 const isRefusal = (result: ApiResult<unknown>) =>
 	!result.ok && (result.status === 401 || result.status === 403);
 
-/** One selection of files: one batch in the pool. */
+type Entry<F> = {
+	file: F;
+	item: UploadItem;
+	/** Ends the current attempt. */
+	attempt: AbortController;
+	/** What the server calls the file, once it was asked for a link. */
+	clipId?: string;
+	sha256?: string;
+};
+
+/** Runs jobs, at most three at once, and tells when none is left. */
+function createLine() {
+	const jobs: (() => Promise<unknown>)[] = [];
+	const idleness: (() => void)[] = [];
+	let active = 0;
+
+	function pump() {
+		while (active < AT_ONCE && jobs.length > 0) {
+			active++;
+			void jobs.shift()!()
+				.catch(() => {})
+				.finally(() => {
+					active--;
+					pump();
+				});
+		}
+		if (active === 0 && jobs.length === 0) for (const resolve of idleness.splice(0)) resolve();
+	}
+
+	return {
+		add(...added: (() => Promise<unknown>)[]) {
+			jobs.push(...added);
+			pump();
+		},
+		idle() {
+			return new Promise<void>((resolve) => {
+				idleness.push(resolve);
+				pump();
+			});
+		},
+	};
+}
+
+/**
+ * The files chosen for one footballer. Each goes to the bucket as soon as it is added, and reaches
+ * the footballer only when all are sent together with `publish()`.
+ */
 export function createUpload<F extends { name: string; size: number }>(
-	files: F[],
-	batchId: string,
 	steps: UploadSteps<F>,
 	onChange: (items: UploadItem[]) => void,
+	newBatchId: () => string = () => crypto.randomUUID(),
 ) {
-	const items: UploadItem[] = files.map((file) => {
-		const reason = problemOf(file);
-		return { name: file.name, percent: 0, reason, state: reason ? "rejected" : "waiting" };
-	});
-	const stopping = new AbortController();
+	/** In the order they were added. */
+	const entries = new Map<string, Entry<F>>();
+	const uploads = createLine();
+	const deletions = createLine();
 	let hashing: Promise<unknown> = Promise.resolve();
+	let added = 0;
+	/** The one batch of the sending that is not complete yet. */
+	let batch: string | null = null;
+	let publishing = false;
+	let stopped = false;
 
-	function change(index: number, changes: Partial<UploadItem>) {
-		items[index] = { ...items[index]!, ...changes };
-		onChange([...items]);
+	const items = () => [...entries.values()].map((entry) => entry.item);
+	const emit = () => onChange(items());
+
+	/** Nothing is said about a file that is no longer on the list. */
+	function change(entry: Entry<F>, changes: Partial<UploadItem>) {
+		if (entries.get(entry.item.id) !== entry) return;
+		entry.item = { ...entry.item, ...changes };
+		emit();
+	}
+
+	const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	function stop() {
+		stopped = true;
+		for (const entry of entries.values()) entry.attempt.abort();
+	}
+
+	function refuse(result: ApiResult<unknown>) {
+		if (stopped) return;
+		stop();
+		steps.refused(result);
 	}
 
 	/** One at a time, so memory holds one clip. */
-	function hashInTurn(file: F) {
-		const turn = hashing.then(() => (stopping.signal.aborted ? "" : steps.hash(file)));
+	function hashInTurn(file: F, signal: AbortSignal) {
+		const turn = hashing.then(() => (signal.aborted ? "" : steps.hash(file)));
 		hashing = turn.catch(() => {});
 		return turn;
 	}
 
 	/** Gives up when nothing moves for a minute, or when the whole upload stops. */
-	async function sendWatched(url: string, file: F, index: number) {
+	async function sendWatched(url: string, entry: Entry<F>, signal: AbortSignal) {
 		const abort = new AbortController();
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const watch = () => {
@@ -101,7 +181,7 @@ export function createUpload<F extends { name: string; size: number }>(
 			timer = setTimeout(() => abort.abort(), STALL_MS);
 		};
 		const stop = () => abort.abort();
-		stopping.signal.addEventListener("abort", stop);
+		signal.addEventListener("abort", stop);
 		const aborted = new Promise<false>((resolve) => {
 			abort.signal.addEventListener("abort", () => resolve(false));
 		});
@@ -109,26 +189,26 @@ export function createUpload<F extends { name: string; size: number }>(
 		try {
 			const sent = steps.send(
 				url,
-				file,
+				entry.file,
 				(percent) => {
 					watch();
-					if (!abort.signal.aborted) change(index, { percent });
+					if (!abort.signal.aborted) change(entry, { percent });
 				},
 				abort.signal,
 			);
 			return await Promise.race([sent, aborted]);
 		} finally {
 			clearTimeout(timer);
-			stopping.signal.removeEventListener("abort", stop);
+			signal.removeEventListener("abort", stop);
 		}
 	}
 
 	/** Never decides a file's outcome: a failure, a stop and a timeout all just mean no picture. */
-	async function sendPicture(url: string, file: F) {
+	async function sendPicture(url: string, file: F, signal: AbortSignal) {
 		const abort = new AbortController();
 		const stop = () => abort.abort();
 		const timer = setTimeout(stop, PICTURE_MS);
-		stopping.signal.addEventListener("abort", stop);
+		signal.addEventListener("abort", stop);
 		const aborted = new Promise<false>((resolve) => {
 			abort.signal.addEventListener("abort", () => resolve(false));
 		});
@@ -138,84 +218,167 @@ export function createUpload<F extends { name: string; size: number }>(
 			return false;
 		} finally {
 			clearTimeout(timer);
-			stopping.signal.removeEventListener("abort", stop);
+			signal.removeEventListener("abort", stop);
 		}
 	}
 
-	const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-	function refuse(result: ApiResult<unknown>) {
-		if (stopping.signal.aborted) return;
-		stopping.abort();
-		steps.refused(result);
-	}
-
-	/** The file's outcome, or undefined when the upload stopped on the way. */
-	async function upload(file: F, index: number): Promise<UploadState | undefined> {
-		const stopped = () => stopping.signal.aborted;
-		const sha256 = await hashInTurn(file);
-		if (stopped()) return;
+	/** The file's outcome, or undefined when it was removed or the upload stopped on the way. */
+	async function upload(entry: Entry<F>, signal: AbortSignal): Promise<UploadState | undefined> {
+		const { file } = entry;
+		const sha256 = await hashInTurn(file, signal);
+		if (signal.aborted) return;
 		// Asked for just before the file goes, so the link does not expire while it waits.
 		const prepared = await steps.prepare({ name: file.name, size: file.size, sha256 });
-		if (stopped()) return;
+		if (signal.aborted) return;
 		if (!prepared.ok) {
 			if (isRefusal(prepared)) return void refuse(prepared);
 			return "failed";
 		}
 		const { data } = prepared;
 		if (!("duplicate" in data)) {
-			const sent = await sendWatched(data.url, file, index);
-			if (stopped()) return;
+			entry.clipId = data.id;
+			entry.sha256 = sha256;
+			const sent = await sendWatched(data.url, entry, signal);
+			if (signal.aborted) return;
 			if (!sent) return "failed";
 		}
-		const pictured = await sendPicture(data.pictureUrl, file);
-		if (stopped()) return;
-		/** The file is in the pool, with or without a picture. */
-		const inPool = (state: "added" | "skipped") => {
-			if (!pictured) change(index, { noPicture: true });
-			return state;
-		};
-		if ("duplicate" in data) return inPool("skipped");
+		const pictured = await sendPicture(data.pictureUrl, file, signal);
+		if (signal.aborted) return;
+		if (!pictured) change(entry, { noPicture: true });
+		return "duplicate" in data ? "skipped" : "ready";
+	}
 
-		const input = { name: file.name, sha256, batchId };
+	/** Takes its turn in the line, unless the file has left the list by then. */
+	function queue(entry: Entry<F>) {
+		return async () => {
+			const { signal } = entry.attempt;
+			if (signal.aborted) return;
+			change(entry, { state: "sending", percent: 0 });
+			const state = await upload(entry, signal).catch(() => "failed" as const);
+			if (state && !signal.aborted) change(entry, { state });
+		};
+	}
+
+	/** The file's state after asking for it to be added to the pool. */
+	async function confirm(entry: Entry<F>, batchId: string): Promise<UploadState> {
+		const input = { name: entry.file.name, sha256: entry.sha256!, batchId };
 		for (let repeat = 0; ; repeat++) {
-			const confirmed = await steps.confirm(data.id, input);
-			if (stopped()) return;
-			if (confirmed.ok) return inPool("added");
-			if (isRefusal(confirmed)) return void refuse(confirmed);
-			// The same content went in under another ID meanwhile; this picture goes with our copy.
+			const confirmed = await steps.confirm(entry.clipId!, input);
+			if (stopped) return "ready";
+			if (confirmed.ok) return "added";
+			if (isRefusal(confirmed)) {
+				refuse(confirmed);
+				return "ready";
+			}
+			// The same content went in under another ID meanwhile; this copy goes, with its picture.
 			if (confirmed.error === "duplicate") return "skipped";
+			if (!isUnclear(confirmed)) return "failed";
 			const wait = PAUSES_MS[repeat];
-			if (!isUnclear(confirmed) || wait === undefined) return "failed";
+			// Still unknown: the next sending asks again, which is safe.
+			if (wait === undefined) return "ready";
 			await pause(wait);
-			if (stopped()) return;
+			if (stopped) return "ready";
 		}
 	}
 
-	async function run() {
-		const queue = items.flatMap(({ state }, index) => (state === "waiting" ? [index] : []));
-		onChange([...items]);
-		async function worker() {
-			for (;;) {
-				const index = stopping.signal.aborted ? undefined : queue.shift();
-				if (index === undefined) return;
-				change(index, { state: "sending", percent: 0 });
-				const state = await upload(files[index]!, index).catch(() => "failed" as const);
-				if (state) change(index, { state });
-			}
-		}
-		await Promise.all(Array.from({ length: AT_ONCE }, worker));
+	function deleteArrived(entry: Entry<F>) {
+		const { clipId } = entry;
+		entry.clipId = undefined;
+		// What is in the pool stays there.
+		if (!clipId || entry.item.state === "added" || entry.item.state === "skipped") return;
+		deletions.add(() => steps.remove(clipId));
+	}
+
+	function drop(entry: Entry<F>) {
+		entry.attempt.abort();
+		entries.delete(entry.item.id);
+		deleteArrived(entry);
 	}
 
 	return {
-		run,
-		/** Runs the failed files again from the start, in the same batch. */
-		retry() {
-			items.forEach((item, index) => {
-				if (item.state === "failed") items[index] = { ...item, state: "waiting", percent: 0 };
-			});
-			return run();
+		/**
+		 * Appends files and starts on them. False when the list would grow past the limit, and then
+		 * none of them is taken. The promise ends when nothing is on its way.
+		 */
+		add(files: F[]): Promise<void> | false {
+			if (publishing) return Promise.resolve();
+			// What is sent already is no longer part of the list.
+			const listed = items().filter((item) => item.state !== "added").length;
+			if (listed + files.length > MAX_FILES) return false;
+			const waiting: Entry<F>[] = [];
+			for (const file of files) {
+				const reason = problemOf(file);
+				const item: UploadItem = {
+					id: `file-${++added}`,
+					name: file.name,
+					percent: 0,
+					reason,
+					state: reason ? "rejected" : "waiting",
+				};
+				const entry = { file, item, attempt: new AbortController() };
+				entries.set(item.id, entry);
+				if (!reason) waiting.push(entry);
+			}
+			emit();
+			uploads.add(...waiting.map(queue));
+			return uploads.idle();
 		},
-		stop: () => stopping.abort(),
+		/** Runs a failed file again from the start. */
+		retry(id: string): Promise<void> {
+			const entry = entries.get(id);
+			if (publishing || stopped || entry?.item.state !== "failed") return Promise.resolve();
+			deleteArrived(entry);
+			entry.attempt = new AbortController();
+			change(entry, { state: "waiting", percent: 0, noPicture: false });
+			uploads.add(queue(entry));
+			return uploads.idle();
+		},
+		/** Stops the file, takes it off the list and has what arrived of it deleted. */
+		remove(id: string) {
+			const entry = entries.get(id);
+			if (publishing || !entry) return;
+			drop(entry);
+			emit();
+		},
+		/** Removes everything. The promise ends when the deletions have. */
+		clear(): Promise<void> {
+			if (publishing) return Promise.resolve();
+			for (const entry of [...entries.values()]) drop(entry);
+			emit();
+			return deletions.idle();
+		},
+		/** Takes off the list what needs no more attention; failed files stay. */
+		tidy() {
+			if (publishing) return;
+			for (const [id, { item }] of entries) {
+				if (["added", "skipped", "rejected"].includes(item.state)) entries.delete(id);
+			}
+			emit();
+		},
+		/** Sends the footballer every file that is ready, once none is still on its way. */
+		async publish(): Promise<void> {
+			const all = [...entries.values()];
+			const busy = all.some(({ item }) => item.state === "waiting" || item.state === "sending");
+			const ready = all.filter(({ item }) => item.state === "ready");
+			if (publishing || stopped || busy || ready.length === 0) return;
+			publishing = true;
+			const batchId = (batch ??= newBatchId());
+			const line = createLine();
+			line.add(
+				...ready.map((entry) => async () => {
+					if (stopped) return;
+					change(entry, { state: "publishing" });
+					const state = await confirm(entry, batchId).catch(() => "ready" as const);
+					const gone = state === "skipped" || state === "failed";
+					change(entry, gone ? { state, noPicture: false } : { state });
+				}),
+			);
+			await line.idle();
+			publishing = false;
+			if (!items().some((item) => item.state === "ready")) batch = null;
+			emit();
+		},
+		/** Stops what is on its way, for good. */
+		stop,
 	};
 }

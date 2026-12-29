@@ -1,24 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { api, type ApiResult, type Footballer, type PoolClip } from "@/lib/api";
 import { initials } from "@/lib/initials";
 import { ClipPicture } from "../footballer/ClipTile";
-import { ClipUpload } from "./ClipUpload";
 import { NewPasswordDialog } from "./NewPasswordDialog";
 import { PasswordDialog, type Credentials } from "./PasswordDialog";
 
 type List = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; clips: PoolClip[] };
 
 type Open =
-	| { kind: "leave" }
 	| { kind: "confirm" }
 	| { kind: "password"; credentials: Credentials }
 	| null;
@@ -30,6 +21,8 @@ export function FootballerClips({
 	covered,
 	onRefused,
 	onHold,
+	sending,
+	onSend,
 	onPreview,
 	onBack,
 }: {
@@ -42,12 +35,14 @@ export function FootballerClips({
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	/** Stops the phone's Back from closing this page, and lets it again. */
 	onHold: (held: boolean) => void;
+	/** Files are being sent, which lasts seconds. */
+	sending: boolean;
+	onSend: () => void;
 	onPreview: (clip: PoolClip) => void;
 	onBack: () => void;
 }) {
 	const [list, setList] = useState<List>({ kind: "loading" });
 	const [open, setOpen] = useState<Open>(null);
-	const [uploading, setUploading] = useState(false);
 	const clipsPath = `/api/admin/footballers/${footballer.id}/clips`;
 
 	/** Answers can come out of order, and an older one must not replace a newer list. */
@@ -64,18 +59,12 @@ export function FootballerClips({
 
 	useEffect(load, [load, version]);
 
-	// Leaving would stop an upload, or lose a password that is shown once. Not while a preview is
-	// over the page, which Back must still close.
-	const held = !covered && (uploading || open?.kind === "password");
+	// A password is shown once. Not while a preview is over the page, which Back must still close.
+	const held = !covered && open?.kind === "password";
 	useEffect(() => {
 		onHold(held);
 		return () => onHold(false);
 	}, [held, onHold]);
-
-	function leave() {
-		onHold(false);
-		onBack();
-	}
 
 	const reload = () => {
 		setList({ kind: "loading" });
@@ -88,7 +77,7 @@ export function FootballerClips({
 				<button
 					type="button"
 					aria-label="Wróć do piłkarzy"
-					onClick={() => (uploading ? setOpen({ kind: "leave" }) : leave())}
+					onClick={onBack}
 					className="flex size-12 items-center justify-center"
 				>
 					<ChevronLeft aria-hidden className="size-7" />
@@ -108,11 +97,12 @@ export function FootballerClips({
 				</div>
 			</div>
 
+			<Button className="h-12" disabled={sending} onClick={onSend}>
+				Wyślij klipy
+			</Button>
 			<Button variant="secondary" className="h-12" onClick={() => setOpen({ kind: "confirm" })}>
 				Ustaw nowe hasło
 			</Button>
-
-			<ClipUpload clipsPath={clipsPath} onRefused={onRefused} onBusy={setUploading} onDone={load} />
 
 			{list.kind === "loading" && <p className="text-muted-foreground">Ładowanie…</p>}
 			{list.kind === "failed" && (
@@ -157,24 +147,6 @@ export function FootballerClips({
 			)}
 			{open?.kind === "password" && (
 				<PasswordDialog credentials={open.credentials} onClose={() => setOpen(null)} />
-			)}
-			{open?.kind === "leave" && (
-				<Dialog open onOpenChange={(isOpen) => !isOpen && setOpen(null)}>
-					<DialogContent showCloseButton={false}>
-						<DialogHeader>
-							<DialogTitle>Przerwać wgrywanie?</DialogTitle>
-							<DialogDescription>
-								Pliki, które jeszcze się nie wgrały, nie trafią do puli.
-							</DialogDescription>
-						</DialogHeader>
-						<Button variant="destructive" className="h-11 text-base" onClick={leave}>
-							Przerwij i wróć
-						</Button>
-						<Button className="h-11 text-base" onClick={() => setOpen(null)}>
-							Wgrywaj dalej
-						</Button>
-					</DialogContent>
-				</Dialog>
 			)}
 		</>
 	);

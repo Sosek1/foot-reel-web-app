@@ -16,6 +16,10 @@ export function createBack<Screen>(history: BackHistory) {
 	/** Moves of our own, whose arrival closes nothing. */
 	let own = 0;
 	let blocked = false;
+	/** Asked for when Back would leave the app, or null when it may. */
+	let onLeave: (() => void) | null = null;
+	/** The one entry beneath all screens that keeps Back in the app is there. */
+	let guarded = false;
 	const listeners = new Set<() => void>();
 
 	function show(next: readonly Screen[]) {
@@ -24,11 +28,24 @@ export function createBack<Screen>(history: BackHistory) {
 	}
 
 	const push = (place: number) => history.pushState({ footReel: place }, "");
+	/** The place beneath the first screen. */
+	const floor = () => base + (guarded ? 1 : 0);
 
 	function drop(entries: number) {
 		if (entries === 0) return;
 		own++;
 		history.go(-entries);
+	}
+
+	/**
+	 * Adds or takes away the guard. Only with no screen open and no move on its way, because it
+	 * lies beneath the screens.
+	 */
+	function settle() {
+		if (own > 0 || screens.length > 0 || Boolean(onLeave) === guarded) return;
+		guarded = !guarded;
+		if (guarded) push(base + 1);
+		else drop(1);
 	}
 
 	return {
@@ -38,7 +55,7 @@ export function createBack<Screen>(history: BackHistory) {
 		},
 		snapshot: () => screens,
 		open(screen: Screen) {
-			push(base + screens.length + 1);
+			push(floor() + screens.length + 1);
 			show([...screens, screen]);
 		},
 		/** The screens' own back and close buttons go the same way as the phone's. */
@@ -49,24 +66,40 @@ export function createBack<Screen>(history: BackHistory) {
 		popped(state: unknown) {
 			if (own > 0) {
 				own--;
+				settle();
 				return;
 			}
 			const place = placeOf(state);
-			const top = base + screens.length;
+			const top = floor() + screens.length;
 			// Forward, to a screen that was closed: it stays closed.
 			if (place > top) drop(place - top);
 			else if (blocked) for (let next = place + 1; next <= top; next++) push(next);
-			else {
-				base = Math.min(base, place);
-				if (place < top) show(screens.slice(0, place - base));
+			else if (onLeave && guarded && place <= base) {
+				// Beneath the guard: it goes back, and what was asked to hear of it does.
+				push(base + 1);
+				if (screens.length > 0) show([]);
+				else onLeave();
+			} else {
+				if (place < base) base = place;
+				if (guarded && place <= base) guarded = false;
+				if (place < top) show(screens.slice(0, Math.max(0, place - floor())));
+				settle();
 			}
+		},
+		/**
+		 * While a handler is given, Back with no screen open calls it and stays in the app. With
+		 * null, Back works as it did.
+		 */
+		guard(handler: (() => void) | null) {
+			onLeave = handler;
+			settle();
 		},
 		/** While an order is on its way the screen stays. */
 		block(value: boolean) {
 			blocked = value;
 		},
 		replace(screen: Screen) {
-			if (screens.length === 0) push(base + 1);
+			if (screens.length === 0) push(floor() + 1);
 			else drop(screens.length - 1);
 			show([screen]);
 		},

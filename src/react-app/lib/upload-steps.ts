@@ -91,6 +91,7 @@ export function uploadSteps(
 			return frame !== null && put(url, frame, "image/jpeg", signal);
 		},
 		confirm: (id, input) => api(`${clipsPath}/${id}`, input, "PUT"),
+		remove: (id) => api(`${clipsPath}/${id}`, undefined, "DELETE"),
 		refused,
 	};
 }

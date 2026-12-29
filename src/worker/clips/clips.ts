@@ -263,6 +263,9 @@ export async function downloadLink(
  * A clip the footballer sent stays, and when that cannot be asked, nothing is deleted. Otherwise
  * the file first, then the row. If the second step fails the clip stays listed and deleting again
  * finishes the job; the other order could leave footage that nobody can see or remove.
+ *
+ * Without a row, the file and the picture under the ID go all the same: a file that was removed
+ * before it was confirmed would otherwise stay in the bucket, unseen by everyone.
  */
 export async function deleteClip(
 	env: Env,
@@ -272,10 +275,9 @@ export async function deleteClip(
 	const table = createClipsTable(env);
 	const row = await table.findById(footballerId, clipId);
 	if (typeof row === "string") return row;
-	if (!row) return "deleted";
 	const ordered = await createOrdersTable(env).includes(footballerId, clipId);
 	if (typeof ordered === "string") return ordered;
 	if (ordered) return "ordered";
 	const removed = await deleteFiles(env, footballerId, clipId);
-	return removed === "deleted" ? table.delete(footballerId, clipId) : removed;
+	return removed === "deleted" && row ? table.delete(footballerId, clipId) : removed;
 }

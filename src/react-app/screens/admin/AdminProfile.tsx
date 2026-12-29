@@ -2,7 +2,14 @@ import { Button } from "@/components/ui/button";
 import { initials } from "@/lib/initials";
 import type { ScreenProps } from "../types";
 
-export function AdminProfile({ user, onLogOut }: ScreenProps) {
+export function AdminProfile({
+	user,
+	onLogOut,
+	busy,
+}: ScreenProps & {
+	/** Files are being sent, which lasts seconds. */
+	busy: boolean;
+}) {
 	return (
 		<>
 			<div className="flex items-center gap-4 py-2">
@@ -22,6 +29,7 @@ export function AdminProfile({ user, onLogOut }: ScreenProps) {
 				<Button
 					variant="ghost"
 					className="h-14 w-full justify-start px-0 text-destructive"
+					disabled={busy}
 					onClick={onLogOut}
 				>
 					Wyloguj
