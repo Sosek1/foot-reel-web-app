@@ -193,16 +193,16 @@ Nothing to run in Supabase: `service_role` can already read `reels` (`sql/003-re
 
 #### Automated
 
-- [x] 2.1 Tests confirm both texts for 1, 2, 5, 12 and 22 clips: `npm test`
-- [x] 2.2 In a scripted Chromium run, the list shows "do montażu" for an order without a reel and "rolka gotowa" for one with a reel, newest first
-- [x] 2.3 In the same run, after a reel is added and the order is closed by its button, by Back and by the menu, the row says "rolka gotowa" without a reload; after the reel is removed it says "do montażu"
-- [x] 2.4 In the same run, a reel that arrives while the list is open changes its row, and so does a removal answered after Back closed the order; a reel stored without a clear answer after the order was closed shows "rolka gotowa" once the upload turns unclear
-- [x] 2.5 In the same run, during a refetch the rows stay and the scroll position does not change, and a late older answer does not replace a newer one
-- [x] 2.6 In the same run, a failed refetch keeps the rows with the notice, visible also on a scrolled list, "Spróbuj ponownie" brings the fresh list and removes the notice, and a failed first fetch shows the present error
-- [x] 2.7 In the same run, an order from an account that is no longer a footballer's shows "Nieznany piłkarz" with the same two texts
-- [x] 2.8 Screenshots at 390x844, 360x640 and 1280x800 of the list with both states and with the notice show no cut state text, covered control or horizontal scrolling
-- [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 2.10 The deploy run for the push succeeds
+- [x] 2.1 Tests confirm both texts for 1, 2, 5, 12 and 22 clips: `npm test` — ce3afaa
+- [x] 2.2 In a scripted Chromium run, the list shows "do montażu" for an order without a reel and "rolka gotowa" for one with a reel, newest first — ce3afaa
+- [x] 2.3 In the same run, after a reel is added and the order is closed by its button, by Back and by the menu, the row says "rolka gotowa" without a reload; after the reel is removed it says "do montażu" — ce3afaa
+- [x] 2.4 In the same run, a reel that arrives while the list is open changes its row, and so does a removal answered after Back closed the order; a reel stored without a clear answer after the order was closed shows "rolka gotowa" once the upload turns unclear — ce3afaa
+- [x] 2.5 In the same run, during a refetch the rows stay and the scroll position does not change, and a late older answer does not replace a newer one — ce3afaa
+- [x] 2.6 In the same run, a failed refetch keeps the rows with the notice, visible also on a scrolled list, "Spróbuj ponownie" brings the fresh list and removes the notice, and a failed first fetch shows the present error — ce3afaa
+- [x] 2.7 In the same run, an order from an account that is no longer a footballer's shows "Nieznany piłkarz" with the same two texts — ce3afaa
+- [x] 2.8 Screenshots at 390x844, 360x640 and 1280x800 of the list with both states and with the notice show no cut state text, covered control or horizontal scrolling — ce3afaa
+- [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — ce3afaa
+- [x] 2.10 The deploy run for the push succeeds — ce3afaa
 
 #### Manual
 
