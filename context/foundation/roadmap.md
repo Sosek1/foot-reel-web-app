@@ -46,7 +46,7 @@ milestone_status: open
 | S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | done     |
 | S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | done     |
 | S-04 | send-selection       | (footballer) mark clips and send them as an order for one reel   | S-03          | FR-006, FR-007, US-01         | done     |
-| S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | in-progress |
+| S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | done        |
 
 ## Baseline
 
@@ -141,7 +141,7 @@ There is no test runner yet.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Small, and the step that closes the flow: without it the team does not know what was chosen.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -184,3 +184,4 @@ From the PRD's `## Open Questions`:
 - **S-02: administrator can pick a footballer and upload many ready clips at once into that footballer's pool.** — Archived 2026-12-28 → `context/archive/2026-12-28-clip-upload/`. Lesson: —.
 - **S-03: footballer can browse their own clips one at a time by swiping and play each on a phone.** — Archived 2026-12-28 → `context/archive/2026-12-28-swipe-browsing/`. Lesson: —.
 - **S-04: footballer can mark clips, pick some, add notes and send them for one reel; the selection is then a locked order, and a new order can be placed from the same clips.** — Archived 2026-12-28 → `context/archive/2026-12-28-send-selection/`. Lesson: —.
+- **S-05: administrator can see each sent order with the footballer, the chosen clips and the notes, and start the montage from it outside the app.** — Archived 2026-12-29 → `context/archive/2026-12-28-order-review/`. Lesson: —.
