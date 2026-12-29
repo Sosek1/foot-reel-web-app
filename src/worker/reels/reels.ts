@@ -207,14 +207,14 @@ export async function reelLink(
 }
 
 /**
- * For a footballer: the reel of their own order, found by the session's footballer and the order
+ * The newest reel of the footballer's own order, found by the session's footballer and the order
  * together. Every other case gives the same answer.
  */
-export async function ownReelLink(
+async function findOwnReel(
 	env: Env,
 	footballerId: string,
 	orderId: string,
-): Promise<{ url: string } | "not_found" | StorageError> {
+): Promise<{ order: StoredOrderRow; reel: StoredReelRow } | "not_found" | StorageError> {
 	if (!UUID.test(orderId)) return "not_found";
 	const id = orderId.toLowerCase();
 	const order = await createOrdersTable(env).find(id);
@@ -222,6 +222,47 @@ export async function ownReelLink(
 	if (!order || order.footballer_id !== footballerId) return "not_found";
 	const rows = await createReelsTable(env).listOrder(footballerId, id);
 	if (typeof rows === "string") return rows;
-	return rows[0] ? watch(env, footballerId, id, rows[0].id) : "not_found";
+	return rows[0] ? { order, reel: rows[0] } : "not_found";
 }
 
+export async function ownReelLink(
+	env: Env,
+	footballerId: string,
+	orderId: string,
+): Promise<{ url: string } | "not_found" | StorageError> {
+	const own = await findOwnReel(env, footballerId, orderId);
+	if (typeof own === "string") return own;
+	return watch(env, footballerId, own.order.id, own.reel.id);
+}
+
+/** "en-CA" writes a day as YYYY-MM-DD. */
+const DAY_IN_POLAND = new Intl.DateTimeFormat("en-CA", {
+	timeZone: "Europe/Warsaw",
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+});
+
+/**
+ * A link that saves the footballer's own reel. The name is made from the order's day, never from
+ * the uploaded one, which is the administrator's and may hold another person's name.
+ */
+export async function ownReelDownload(
+	env: Env,
+	footballerId: string,
+	orderId: string,
+): Promise<{ id: string; url: string; name: string; size: number } | "not_found" | StorageError> {
+	const own = await findOwnReel(env, footballerId, orderId);
+	if (typeof own === "string") return own;
+	const { order, reel } = own;
+	const storage = createStorage(env);
+	const key = reelKey(footballerId, order.id, reel.id);
+	// Following a link to nothing would take the page to the bucket's error.
+	const object = await storage.head(key);
+	if (object === null) return "not_found";
+	if (object === "storage_unavailable") return object;
+	const name = `rolka-${DAY_IN_POLAND.format(new Date(order.created_at))}.mp4`;
+	const url = await storage.signDownload(key, name, name);
+	if (url === "storage_unavailable") return url;
+	return { id: reel.id, url, name, size: reel.size_bytes };
+}

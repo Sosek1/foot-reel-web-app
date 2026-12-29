@@ -113,6 +113,8 @@ const adminLink = (orderId: string, reelId: string) =>
 	call("GET", `${base(orderId)}/${reelId}/link`);
 const ownLink = (orderId: string, cookie = cookies.franek) =>
 	call("GET", `orders/${orderId}/reel/link`, undefined, cookie);
+const ownDownload = (orderId: string, cookie = cookies.franek) =>
+	call("GET", `orders/${orderId}/reel/download`, undefined, cookie);
 
 /** Puts the file and its picture where the signed links point. */
 function arrive(owner: string, orderId: string, reelId: string, size = 5) {
@@ -243,6 +245,52 @@ describe("whose reel it is", () => {
 	});
 });
 
+describe("saving one's own reel", () => {
+	type Download = { id: string; url: string; name: string; size: number };
+	const saved = async (orderId: string) => (await (await ownDownload(orderId)).json()) as Download;
+	const disposition = (url: string) => new URL(url).searchParams.get("response-content-disposition");
+
+	it("gives the owner the newest reel under a neutral name, with its size", async () => {
+		const orderId = order(franek);
+		await sent(franek, orderId);
+		const newest = await sent(franek, orderId);
+
+		const response = await ownDownload(orderId);
+		expect(response.status).toBe(200);
+		const body = await response.text();
+		const { id, url, name, size } = JSON.parse(body) as Download;
+
+		expect({ id, name, size }).toEqual({ id: newest, name: "rolka-2026-02-01.mp4", size: 5 });
+		expect(path(url)).toBe(fileKey(franek, orderId, newest));
+		expect(disposition(url)).toBe(
+			`attachment; filename="rolka-2026-02-01.mp4"; filename*=UTF-8''rolka-2026-02-01.mp4`,
+		);
+		expect(decodeURIComponent(body)).not.toContain("Kowalski");
+	});
+
+	it.each([
+		["summer", "2026-07-31T22:30:00+00:00", "rolka-2026-08-01.mp4"],
+		["winter", "2026-01-31T23:30:00+00:00", "rolka-2026-02-01.mp4"],
+	])("names the day in Poland, in %s time", async (_, createdAt, name) => {
+		const orderId = order(franek, createdAt);
+		await sent(franek, orderId);
+		expect((await saved(orderId)).name).toBe(name);
+	});
+
+	it("gives another footballer nothing", async () => {
+		const orderId = order(franek);
+		await sent(franek, orderId);
+		await expectError(await ownDownload(orderId, cookies.olek), 404, "not_found");
+	});
+
+	it("says there is nothing when the file is not in the bucket", async () => {
+		const orderId = order(franek);
+		const id = await sent(franek, orderId);
+		r2.objects.delete(fileKey(franek, orderId, id));
+		await expectError(await ownDownload(orderId), 404, "not_found");
+	});
+});
+
 describe("refusals", () => {
 	const routes = (orderId: string, reelId: string) =>
 		[
@@ -259,9 +307,10 @@ describe("refusals", () => {
 			expect((await call(method, route, body, "")).status).toBe(401);
 			expect((await call(method, route, body, cookies.franek)).status).toBe(403);
 		}
-		const own = `orders/${orderId}/reel/link`;
-		expect((await call("GET", own, undefined, "")).status).toBe(401);
-		expect((await call("GET", own, undefined, cookies.admin)).status).toBe(403);
+		for (const own of [`orders/${orderId}/reel/link`, `orders/${orderId}/reel/download`]) {
+			expect((await call("GET", own, undefined, "")).status).toBe(401);
+			expect((await call("GET", own, undefined, cookies.admin)).status).toBe(403);
+		}
 	});
 
 	it("answer 404 for unknown and malformed IDs", async () => {
@@ -278,6 +327,9 @@ describe("refusals", () => {
 		await expectError(await ownLink(crypto.randomUUID()), 404, "not_found");
 		await expectError(await ownLink("order"), 404, "not_found");
 		await expectError(await ownLink(orderId), 404, "not_found");
+		for (const id of [crypto.randomUUID(), "order", orderId]) {
+			await expectError(await ownDownload(id), 404, "not_found");
+		}
 		await expectError(await adminLink(orderId, crypto.randomUUID()), 404, "not_found");
 	});
 
@@ -337,6 +389,9 @@ describe("refusals", () => {
 		["remove", "delete"],
 		["ownLink", "select orders"],
 		["ownLink", "select reels"],
+		["ownDownload", "select orders"],
+		["ownDownload", "select reels"],
+		["ownDownload", "head"],
 		["list", "select reels"],
 		["one", "select reels"],
 	] as const)("%s answers 503 when %s fails, and logs no content", async (route, what) => {
@@ -351,6 +406,7 @@ describe("refusals", () => {
 			adminLink: () => adminLink(orderId, old),
 			remove: () => remove(orderId, old),
 			ownLink: () => ownLink(orderId),
+			ownDownload: () => ownDownload(orderId),
 			list: () => call("GET", "orders", undefined, cookies.franek),
 			one: () => call("GET", `admin/orders/${orderId}`),
 		};

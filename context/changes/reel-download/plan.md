@@ -266,16 +266,16 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 
 #### Automated
 
-- [ ] 1.1 Tests confirm that the owner gets the newest reel's link, size and neutral name, and that the uploaded name appears nowhere in the answer or the link: `npm test`
-- [ ] 1.2 Tests confirm the name for an order sent shortly after midnight in Poland, in summer and in winter time
-- [ ] 1.3 Tests confirm 404 for another footballer's order, an unknown order, a malformed ID, an order without a reel and a missing file, 401 and 403 for the wrong role, and 503 for each source that cannot be asked
-- [ ] 1.4 Tests confirm that clips are still saved under their own names with the same header
-- [ ] 1.5 Tests confirm the offered way and the device for iPhone, iPad, an iPad presenting itself as a Mac, a Mac, Android with and without sharing, and an in-app browser without sharing
-- [ ] 1.6 Tests confirm that a file is fetched only after a tap, that a fetched file is shared without the network, and that a tap that no longer counts leads to `ready` and then to sharing
-- [ ] 1.7 Tests confirm 50 MiB shared and one byte more refused before any fetch outside Apple devices, and shared on them
-- [ ] 1.8 Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, that a share that never settles blocks neither another share nor a download, and that `cancel()` and `stop()` share nothing afterwards
-- [ ] 1.9 Tests confirm that a removed and a replaced reel are reported as gone, and that no log line holds a name or a link
-- [ ] 1.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 1.1 Tests confirm that the owner gets the newest reel's link, size and neutral name, and that the uploaded name appears nowhere in the answer or the link: `npm test`
+- [x] 1.2 Tests confirm the name for an order sent shortly after midnight in Poland, in summer and in winter time
+- [x] 1.3 Tests confirm 404 for another footballer's order, an unknown order, a malformed ID, an order without a reel and a missing file, 401 and 403 for the wrong role, and 503 for each source that cannot be asked
+- [x] 1.4 Tests confirm that clips are still saved under their own names with the same header
+- [x] 1.5 Tests confirm the offered way and the device for iPhone, iPad, an iPad presenting itself as a Mac, a Mac, Android with and without sharing, and an in-app browser without sharing
+- [x] 1.6 Tests confirm that a file is fetched only after a tap, that a fetched file is shared without the network, and that a tap that no longer counts leads to `ready` and then to sharing
+- [x] 1.7 Tests confirm 50 MiB shared and one byte more refused before any fetch outside Apple devices, and shared on them
+- [x] 1.8 Tests confirm that a cancelled share is silent, that a refusal of a fresh tap is a failure, that a stalled or shortened file is a failure, that a share that never settles blocks neither another share nor a download, and that `cancel()` and `stop()` share nothing afterwards
+- [x] 1.9 Tests confirm that a removed and a replaced reel are reported as gone, and that no log line holds a name or a link
+- [x] 1.10 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 1.11 The deploy run for the push succeeds
 
 ### Phase 2: Buttons under the reel
@@ -295,6 +295,6 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 
 #### Manual
 
-- [ ] 2.11 The user changed the CORS policy of `foot-reel-clips` to `["GET", "PUT"]`
+- [x] 2.11 The user changed the CORS policy of `foot-reel-clips` to `["GET", "PUT"]`
 - [ ] 2.12 On an iPhone, "Zapisz lub udostępnij" opens the window, saving the video there puts the reel in Photos, and the hint matches what the window says
 - [ ] 2.13 On an Android phone, "Pobierz rolkę" puts the reel in the gallery where the text says, and "Udostępnij" sends it to another app

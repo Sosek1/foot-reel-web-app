@@ -30,12 +30,13 @@ export const reelPictureKey = (footballerId: string, orderId: string, reelId: st
  * goes in encoded: also the marks `encodeURIComponent` leaves alone, and half a character, on which
  * it would throw.
  */
-export function attachment(name: string) {
+export function attachment(name: string, fallback = "clip.mp4") {
 	const encoded = encodeURIComponent(name.replace(/\p{Surrogate}/gu, "\uFFFD")).replace(
 		/['()*]/g,
 		(mark) => `%${mark.charCodeAt(0).toString(16).toUpperCase()}`,
 	);
-	return `attachment; filename="clip.mp4"; filename*=UTF-8''${encoded}`;
+	// The fallback goes in as it is, so it has to be a plain name made by the code.
+	return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
 /** Only the error's name: messages can hold keys and addresses. */
@@ -88,9 +89,9 @@ export function createStorage(env: Env) {
 			limited("sign put", () => sign(key, "PUT", { "content-type": type })),
 		signGet: (key: string) => limited("sign get", () => sign(key, "GET", {})),
 		/** A link that makes the browser save the file under this name. */
-		signDownload: (key: string, name: string) =>
+		signDownload: (key: string, name: string, fallback?: string) =>
 			limited("sign download", () =>
-				sign(key, "GET", {}, { "response-content-disposition": attachment(name) }),
+				sign(key, "GET", {}, { "response-content-disposition": attachment(name, fallback) }),
 			),
 		/** The object's size, or null when there is no object. */
 		head: (key: string) =>
