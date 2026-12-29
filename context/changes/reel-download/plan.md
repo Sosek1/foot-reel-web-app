@@ -291,7 +291,7 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 - [x] 2.7 In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before — 38eb38d
 - [x] 2.8 Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype — 38eb38d
 - [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 38eb38d
-- [ ] 2.10 The deploy run for the push succeeds, and its new check proves the policy on the real bucket
+- [x] 2.10 The deploy run for the push succeeds, and its new check proves the policy on the real bucket — 38eb38d
 
 #### Manual
 

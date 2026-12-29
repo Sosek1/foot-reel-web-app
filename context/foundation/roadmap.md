@@ -55,7 +55,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | ID   | Change ID     | Outcome (user can …)                                                        | Prerequisites | PRD refs                     | Status   |
 | ---- | ------------- | --------------------------------------------------------------------------- | ------------- | ---------------------------- | -------- |
 | S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | done        |
-| S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | planning |
+| S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | in-progress |
 | S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | proposed |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | ready    |
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | ready    |
@@ -108,7 +108,7 @@ None. The layers this milestone needs exist.
 - **Unknowns:**
   - What does it take for the file to land in the photo gallery on iPhone and Android, not only in downloads? — Owner: research. Block: no.
 - **Risk:** Saving from a browser differs most between phones and can only be fully confirmed on real ones.
-- **Status:** planning
+- **Status:** in-progress
 
 ### S-09: State of an order
 

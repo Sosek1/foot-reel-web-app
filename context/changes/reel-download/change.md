@@ -1,7 +1,7 @@
 ---
 change_id: reel-download
 title: Save the finished reel to the phone
-status: implementing
+status: implemented
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null
