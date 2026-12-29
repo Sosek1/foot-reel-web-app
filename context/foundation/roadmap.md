@@ -9,7 +9,7 @@ main_goal: speed
 top_blocker: time
 milestone_id: first-sent-selection
 milestone_seq: 1
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: Foot Reel
@@ -20,7 +20,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-1: First sent selection** — Status: open
+**M-1: First sent selection** — Status: done
 
 - **Intent:** A real footballer goes through their clips on a phone and sends a selection the team can assemble reels from, without talking to the team.
 - **Source materials:** `context/foundation/prd.md` (v1)
@@ -176,6 +176,8 @@ From the PRD's `## Open Questions`:
 - **Payments, open sign-up, club or agent accounts, notifications, app-store app** — Why parked: PRD §Non-Goals.
 
 ## Milestone History
+
+- **M-1: First sent selection** (`first-sent-selection`) — closed 2026-12-29. All six items are live: a footballer can log in, swipe through clips and send a selection, and an administrator sees the order. Not yet proven with a real footballer: no real account exists, and phone, Safari and live-upload manual checks are unverified.
 
 ## Done
 
