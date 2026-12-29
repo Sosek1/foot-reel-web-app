@@ -6,174 +6,130 @@ created: 2026-12-24
 updated: 2026-12-29
 prd_version: 1
 main_goal: speed
-top_blocker: time
-milestone_id: first-sent-selection
-milestone_seq: 1
-milestone_status: done
+top_blocker: capacity
+milestone_id: reel-handover
+milestone_seq: 2
+milestone_status: open
 ---
 
 # Roadmap: Foot Reel
 
-> Derived from `context/foundation/prd.md` (v1), `tech-stack.md` and the repository baseline.
+> Derived from the user's description of 2026-12-29, `context/foundation/prd.md` (v1) and the codebase.
 > Edit-in-place; the next milestone continues this file. Archive only when an independent roadmap replaces it.
 > Slices below are listed in dependency order. The "At a glance" table is the index.
 
 ## Milestone
 
-**M-1: First sent selection** — Status: done
+**M-2: Reel handover** — Status: open
 
-- **Intent:** A real footballer goes through their clips on a phone and sends a selection the team can assemble reels from, without talking to the team.
-- **Source materials:** `context/foundation/prd.md` (v1)
-- **Done when:** every F-NN and S-NN below is `done`. The PRD's hard deadline for this scope is 2026-12-28.
-- **Scope anchors:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, US-01 (every PRD must-have).
+- **Intent:** The footballer gets the finished reel in the app, which closes the process: today it cannot be handed to them even when the match is processed and the clips are uploaded.
+- **Source materials:** user description (anchors below) and `context/foundation/prd.md` (v1) for FR-010 and FR-011.
+- **Done when:** every F-NN and S-NN below is `done`.
+- **Scope anchors:**
+  - MS-01: An administrator uploads the assembled reel to an order.
+  - MS-02: The footballer watches their finished reel in the app.
+  - MS-03: The footballer saves the reel to their device, in the same quality as it was uploaded.
+  - MS-04: The footballer sees where their order stands (FR-011).
+  - MS-05: An administrator marks an order as in montage and sees which orders still wait (FR-010).
+
+This milestone brings in scope that PRD v1 left out of the first version (delivery of finished reels), by the user's decision of 2026-12-29.
 
 ## Vision recap
 
-3rd and 4th league footballers have plays in their match recordings that they want to show on social media, but have nobody to edit them, and manual editing does not pay off at this level. Foot Reel is where the client picks the moments and the team assembles the reels. The first version ends at choosing clips: clips arrive ready, and finished reels are sent by link outside the app.
+3rd and 4th league footballers have plays in their match recordings that they want to show on social media, but nobody to edit them. Foot Reel is where they pick the moments and the team assembles the reel. After M-1 the choosing works; the finished reel still has no way back through the app.
 
 ## North star
 
-**S-04: The footballer sends their selection** — it is the PRD's primary success criterion, and the four days are spent reaching it first.
-
-"North star" means the smallest end-to-end slice whose delivery would show that the product works. It is placed as early as its prerequisites allow.
+**S-07: The footballer watches the finished reel** — the north star, meaning the smallest end-to-end slice that proves the milestone works: a reel goes from the team to the footballer inside the app.
 
 ## At a glance
 
-| ID   | Change ID            | Outcome (user can …)                                             | Prerequisites | PRD refs                      | Status   |
-| ---- | -------------------- | ---------------------------------------------------------------- | ------------- | ----------------------------- | -------- |
-| F-01 | first-deploy         | (foundation) the current skeleton is live and redeploys on merge | —             | NFR (iPhone and Android)      | done        |
-| S-01 | footballer-login     | log in by role; (admin) create a footballer's account            | F-01          | FR-001, FR-004, Access Control | done        |
-| S-02 | clip-upload          | (admin) upload many clips at once to a footballer's pool         | S-01          | FR-002                        | done     |
-| S-03 | swipe-browsing       | (footballer) swipe through and play their own clips on a phone   | S-02          | FR-005, US-01                 | done     |
-| S-04 | send-selection       | (footballer) mark clips and send them as an order for one reel   | S-03          | FR-006, FR-007, US-01         | done     |
-| S-05 | order-review         | (admin) see each order with its clips and notes                  | S-04          | FR-003, US-01                 | done        |
+| ID   | Change ID     | Outcome (user can …)                                                        | Prerequisites | PRD refs                     | Status   |
+| ---- | ------------- | --------------------------------------------------------------------------- | ------------- | ---------------------------- | -------- |
+| S-07 | reel-delivery | (admin) upload the finished reel to an order; (footballer) watch it         | —             | MS-01, MS-02                 | ready    |
+| S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | proposed |
+| S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | proposed |
 
 ## Baseline
 
-What is in the codebase as of 2026-12-24 (commit `0d73a9e`). Foundations below do not re-scaffold it.
+What is in the codebase as of 2026-12-29 (commit `670c14a`). M-2 builds on it and re-scaffolds nothing.
 
-- **Frontend:** partial — React, Vite, Tailwind and shadcn/ui wired; one demo page (`src/react-app/App.tsx`), no routing.
-- **Backend / API:** partial — Hono app with `/api/health` only (`src/worker/index.ts`).
-- **Data:** absent — no database client, no schema, no R2 binding (`wrangler.json`).
-- **Auth:** absent.
-- **Deploy / infra:** partial — `wrangler.json` and a dry run in `npm run check`; never deployed, no CI workflow.
-- **Observability:** partial — Workers observability and source maps enabled in `wrangler.json`.
-
-There is no test runner yet.
+- **Frontend:** present — footballer and administrator screens, including "Rolki" and the order view (`src/react-app/screens/`).
+- **Backend / API:** present — login, clips and orders routes (`src/worker/routes/`); nothing for finished reels.
+- **Data:** partial — clips, marks and orders (`sql/`), R2 bucket for clips (`wrangler.json`); an order has no state and no reel.
+- **Auth:** present — two roles, footballers limited to their own data (`src/worker/auth/`).
+- **Deploy / infra:** present — a code push to `main` deploys to production; no staging address.
+- **Observability:** partial — Workers observability enabled.
 
 ## Foundations
 
-### F-01: First deploy
-
-- **Outcome:** (foundation) the existing skeleton runs on a public HTTPS address and a merge to `main` deploys it.
-- **Change ID:** first-deploy
-- **PRD refs:** NFR (current iPhone and Android browsers), Guardrail (works comfortably on a phone); `tech-stack.md` (auto-deploy on merge)
-- **Unlocks:** phone verification of S-01, S-03 and S-04; the real footballer's use of S-04
-- **Prerequisites:** —
-- **Parallel with:** —
-- **Blockers:** Cloudflare access for deployment (an API token stored as a GitHub secret), to be provided by the user.
-- **Unknowns:**
-  - Should the vulnerable versions pinned by the template (2 critical, 9 high in `npm audit`, among them `hono` and `vite`) be updated before the first deploy? Recommended: yes, here. — Owner: user. Block: no.
-  - Is the user's existing Cloudflare subscription the Workers Paid plan? — Owner: user. Block: no.
-- **Risk:** Placed first so that account and deployment problems show on day one and not on the deadline. Keep it to deploying what exists.
-- **Status:** done
+None. The layers this milestone needs exist.
 
 ## Slices
 
-### S-01: Footballer and administrator login
+### S-07: Finished reel reaches the footballer
 
-- **Outcome:** user can log in and lands on a screen for their role; a footballer can reach only their own data. An administrator can create a footballer's account and set a new password from the interface.
-- **Change ID:** footballer-login
-- **PRD refs:** FR-001, FR-004, Access Control, Guardrail (never sees another footballer's material)
-- **Prerequisites:** F-01, a Supabase project
+- **Outcome:** administrator can upload the assembled reel to a sent order, and the footballer can watch it next to that order.
+- **Change ID:** reel-delivery
+- **PRD refs:** MS-01, MS-02, Guardrail (never sees another footballer's material)
+- **Prerequisites:** —
 - **Parallel with:** —
-- **Blockers:** Supabase project and its keys, to be provided by the user.
+- **Blockers:** A database change is likely, and the user runs it by hand in Supabase.
 - **Unknowns:**
-  - None. Login method resolved 2026-12-28: e-mail and password.
-- **Risk:** Every later slice depends on knowing who is asking. Only the first administrator is created by hand. Account screens were planned as S-06 and moved here on 2026-12-28 by the user's decision, which puts them before the north star.
-- **Status:** done
+  - How large are real reels, and do they fit the limit that clips have? — Owner: research / plan. Block: no.
+  - Can a wrong reel be replaced or removed after the footballer has seen it? — Owner: user, at planning. Block: no.
+- **Risk:** A reel shown to the wrong footballer is the worst failure here, so it is bound to an order and never picked separately from it.
+- **Status:** ready
 
-### S-02: Upload clips to a footballer's pool
+### S-08: Save the reel to the phone
 
-- **Outcome:** administrator can pick a footballer and upload many ready clips at once into that footballer's pool.
-- **Change ID:** clip-upload
-- **PRD refs:** FR-002
-- **Prerequisites:** S-01, an R2 bucket
-- **Parallel with:** —
+- **Outcome:** footballer can save the finished reel to their phone and post it from there.
+- **Change ID:** reel-download
+- **PRD refs:** MS-03, NFR (current iPhone and Android browsers)
+- **Prerequisites:** S-07
+- **Parallel with:** S-09
 - **Blockers:** —
 - **Unknowns:**
-  - Which real clips are used to test (length, size, format)? The engine's one-clip-per-window output is still being reworked. — Owner: user. Block: no.
-- **Risk:** Files go straight to R2 as links, never through the API (`tech-stack.md`). Browsing cannot be judged without real clips in the pool.
-- **Status:** done
+  - What does it take for the file to land in the photo gallery on iPhone and Android, not only in downloads? — Owner: research. Block: no.
+- **Risk:** Saving from a browser differs most between phones and can only be fully confirmed on real ones.
+- **Status:** proposed
 
-### S-03: Swipe through clips
+### S-09: State of an order
 
-- **Outcome:** footballer can browse their own clips one at a time by swiping and play each on a phone.
-- **Change ID:** swipe-browsing
-- **PRD refs:** FR-005, US-01, NFR (next clip starts in under one second on LTE), NFR (current iPhone and Android browsers)
-- **Prerequisites:** S-02
-- **Parallel with:** —
-- **Blockers:** —
-- **Unknowns:**
-  - How should clips be loaded ahead so the next one starts in under a second on LTE, on both iPhone and Android? — Owner: research. Block: no.
-- **Risk:** The least certain technical part: phone video autoplay and preloading differ between browsers. Check it on a real phone before building marking on top.
-- **Status:** done
-
-### S-04: Send the selection
-
-- **Outcome:** footballer can mark clips, pick some, add notes and send them for one reel; the selection is then a locked order, and a new order can be placed from the same clips.
-- **Change ID:** send-selection
-- **PRD refs:** FR-006, FR-007, FR-008 (notes on the whole reel), US-01, NFR (an interrupted session keeps its marks), Guardrail (a selection is never lost)
-- **Prerequisites:** S-03
-- **Parallel with:** —
+- **Outcome:** footballer can see whether an order is sent, in montage or ready; administrator can mark it as in montage and see which orders still wait.
+- **Change ID:** order-status
+- **PRD refs:** MS-04, MS-05, FR-010, FR-011
+- **Prerequisites:** S-07
+- **Parallel with:** S-08
 - **Blockers:** —
 - **Unknowns:** —
-- **Risk:** The north star. Marks must be saved as they are made, not only on sending.
-- **Status:** done
-
-### S-05: Administrator sees the order
-
-- **Outcome:** administrator can see each sent order with the footballer, the chosen clips and the notes, and start the montage from it outside the app.
-- **Change ID:** order-review
-- **PRD refs:** FR-003, US-01
-- **Prerequisites:** S-04
-- **Parallel with:** —
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** Small, and the step that closes the flow: without it the team does not know what was chosen.
-- **Status:** done
+- **Risk:** A state nobody updates misleads, so "ready" should follow from the uploaded reel and not from a separate click.
+- **Status:** proposed
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID         | Suggested issue title                       | Ready for `/10x-plan` | Notes                        |
-| ---------- | ----------------- | ------------------------------------------- | --------------------- | ---------------------------- |
-| F-01       | first-deploy      | Deploy the skeleton and deploy on merge     | yes                   | Start with `/10x-new first-deploy` |
-| S-01       | footballer-login  | Footballer and administrator login          | no                    | Needs F-01                   |
-| S-02       | clip-upload       | Upload many clips to a footballer's pool    | no                    | Needs S-01                   |
-| S-03       | swipe-browsing    | Swipe through and play clips on a phone     | no                    | Needs S-02                   |
-| S-04       | send-selection    | Mark clips and send a locked order          | no                    | Needs S-03                   |
-| S-05       | order-review      | Show sent orders to the administrator       | no                    | Needs S-04                   |
+| Roadmap ID | Change ID     | Suggested issue title                       | Ready for `/10x-plan` | Notes                                |
+| ---------- | ------------- | ------------------------------------------- | --------------------- | ------------------------------------ |
+| S-07       | reel-delivery | Upload a finished reel and watch it         | yes                   | Start with `/10x-new reel-delivery` |
+| S-08       | reel-download | Save the finished reel to the phone         | no                    | Needs S-07                           |
+| S-09       | order-status  | Show and mark the state of an order         | no                    | Needs S-07                           |
 
 ## Open Roadmap Questions
 
-From the PRD's `## Open Questions`:
-
-1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. — Owner: user. Block: none in this milestone (the app receives ready clips).
-2. **How does a match recording get from the footballer to the team in the first version?** — Owner: research, then user. Block: none (upload of recordings is out of the first version).
-3. **Is a removed clip moved to a "removed" folder or deleted completely?** — Owner: research / plan. Block: none (clip removal is parked).
-4. **Is this after-hours work or part of the day job?** `after_hours_only: true` is an assumption. — Owner: user. Block: none, but it decides how much time there really is before 2026-12-28.
+1. **Paid Supabase plan: when?** Not approved. The project rule is to have it, and a staging address, before a real footballer gets an account. — Owner: user. Block: none of the slices; it gates the first real footballer.
+2. **Faster clip start (`+faststart` in `Sosek1/ai-reel-montage`): do it, and when?** Not decided. — Owner: user. Block: none.
+3. **Who or what marks the player's moments in a match?** (PRD) — Owner: user. Block: none.
+4. **How does a match recording get from the footballer to the team?** (PRD) — Owner: research, then user. Block: none.
+5. **Is a removed clip hidden or deleted completely?** (PRD) — Owner: research / plan. Block: none.
+6. **Is this after-hours work or part of the day job?** (PRD) — Owner: user. Block: none.
 
 ## Parked
 
-- **S-06 `create-footballer`** — Not parked: merged into S-01 on 2026-12-28; the ID is not reused.
-- **Notes on a single clip (part of FR-008)** — Why parked: nice-to-have; notes on the whole reel moved to S-04 on 2026-12-28.
-- **Filtering clips by match (FR-009)** — Why parked: nice-to-have, not needed in the first version.
-- **Moving an order to the next stage (FR-010) and showing the stage to the footballer (FR-011)** — Why parked: nice-to-have, demoted because of the deadline.
-- **Removing a clip and undoing it (FR-012)** — Why parked: nice-to-have, demoted because of the deadline.
-- **Receiving full match recordings** — Why parked: PRD §Non-Goals.
-- **Delivering finished reels and publishing to Instagram** — Why parked: PRD §Non-Goals.
-- **Running the model or the engine from the app, and automatic montage** — Why parked: PRD §Non-Goals.
-- **Payments, open sign-up, club or agent accounts, notifications, app-store app** — Why parked: PRD §Non-Goals.
+- **Easier choosing** (grouping saved clips into new and already in a reel, notes on a single clip, removing clips (FR-012), filtering by match (FR-009), "Wszystkie klipy") — Why parked: the user liked the direction; it is the candidate for the next milestone.
+- **Manual checks of M-1 on phones, in Safari and with a live upload** — Why parked: the user will test later; findings come back as fixes.
+- **Publishing to Instagram from the app** — Why parked: PRD §Non-Goals.
+- **Notifications** — Why parked: PRD §Non-Goals; the team writes to the footballer.
+- **Receiving full match recordings, running the model or engine from the app, automatic montage, payments, open sign-up, app-store app** — Why parked: PRD §Non-Goals.
 
 ## Milestone History
 
