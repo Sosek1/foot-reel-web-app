@@ -26,6 +26,7 @@ export function AdminOrderScreen({
 	onCheck,
 	onPreviewReel,
 	onRefused,
+	onRemovalAnswered,
 	onPreview,
 	onBack,
 }: {
@@ -37,6 +38,8 @@ export function AdminOrderScreen({
 	onPreviewReel: (reelId: string, name: string) => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
+	/** Also when this screen is already closed. */
+	onRemovalAnswered: () => void;
 	onPreview: (footballerId: string, clipId: string, name: string) => void;
 	onBack: () => void;
 }) {
@@ -132,6 +135,7 @@ export function AdminOrderScreen({
 						onCheck={(file) => onCheck(order, file)}
 						onPreview={onPreviewReel}
 						onChanged={load}
+						onRemovalAnswered={onRemovalAnswered}
 						onRefused={onRefused}
 					/>
 

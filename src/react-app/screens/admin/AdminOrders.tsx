@@ -1,33 +1,59 @@
 // The "Zamówienia" tab: every order footballers sent, the newest first.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, type AdminOrderSummary, type ApiResult } from "@/lib/api";
 import { sentDay } from "@/lib/notes";
-import { clipsText } from "@/lib/watching";
+import type { ReelUpload } from "@/lib/reel-upload";
+import { orderText } from "@/lib/watching";
 import { ClipPicture } from "../footballer/ClipTile";
 
 type List = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; orders: AdminOrderSummary[] };
 
 export function AdminOrders({
+	covered,
+	version,
+	upload,
 	onRefused,
 	onOpen,
 }: {
+	/** An order is over the list. */
+	covered: boolean;
+	/** Grows when a removal of a reel was answered. */
+	version: number;
+	/** The state of the reel on its way, after each change of which one may have arrived. */
+	upload: ReelUpload["state"] | null;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onOpen: (orderId: string) => void;
 }) {
 	const [list, setList] = useState<List>({ kind: "loading" });
 
-	// Fetched each time the tab opens, because nothing announces a new order.
+	/** The last fetch over a shown list failed, so what is on the screen may be old. */
+	const [stale, setStale] = useState(false);
+	/** Answers can come out of order, and an older one must not replace a newer list. */
+	const newest = useRef(0);
+
 	const load = useCallback(() => {
+		const own = ++newest.current;
 		void api<{ orders: AdminOrderSummary[] }>("/api/admin/orders").then((result) => {
-			if (result.ok) setList({ kind: "loaded", orders: result.data.orders });
-			else if (!onRefused(result)) setList({ kind: "failed" });
+			if (own !== newest.current) return;
+			if (result.ok) {
+				setStale(false);
+				setList({ kind: "loaded", orders: result.data.orders });
+			} else if (!onRefused(result)) {
+				// What is on the screen stays when only a later fetch fails.
+				setList((old) => (old.kind === "loaded" ? old : { kind: "failed" }));
+				setStale(true);
+			}
 		});
 	}, [onRefused]);
 
-	useEffect(load, [load]);
+	// When the tab opens, because nothing announces a new order, and whenever a reel may have
+	// arrived or gone: an order was closed, a removal answered, the upload moved on.
+	useEffect(() => {
+		if (!covered) load();
+	}, [load, covered, version, upload]);
 
 	return (
 		<>
@@ -45,6 +71,17 @@ export function AdminOrders({
 							load();
 						}}
 					>
+						Spróbuj ponownie
+					</Button>
+				</div>
+			)}
+			{list.kind === "loaded" && stale && (
+				// Stays in sight: the list may be far down when it is come back to.
+				<div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 flex flex-col items-start gap-3 bg-background px-4 py-2">
+					<p role="alert">
+						Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne.
+					</p>
+					<Button variant="outline" className="h-11" onClick={load}>
 						Spróbuj ponownie
 					</Button>
 				</div>
@@ -74,7 +111,7 @@ export function AdminOrders({
 										{order.footballer.name ?? "Nieznany piłkarz"}
 									</span>
 									<span className="truncate text-sm text-muted-foreground">
-										{clipsText(order.clipCount)}
+										{orderText(order.clipCount, order.hasReel)}
 									</span>
 								</span>
 								<span className="shrink-0 text-xs text-muted-foreground">

@@ -16,6 +16,7 @@ export function OrderReel({
 	onCheck,
 	onPreview,
 	onChanged,
+	onRemovalAnswered,
 	onRefused,
 }: {
 	order: AdminOrder;
@@ -27,6 +28,7 @@ export function OrderReel({
 	onPreview: (reelId: string, name: string) => void;
 	/** The reel may be gone, so the order has to be fetched again. */
 	onChanged: () => void;
+	onRemovalAnswered: () => void;
 	onRefused: (result: ApiResult<unknown>) => boolean;
 }) {
 	const input = useRef<HTMLInputElement>(null);
@@ -171,6 +173,7 @@ export function OrderReel({
 					reelId={reel.id}
 					footballerName={order.footballer.name ?? "Piłkarz"}
 					onRefused={onRefused}
+					onAnswered={onRemovalAnswered}
 					// Also after a failed attempt: the order shows what is really left.
 					onClose={() => {
 						setRemoving(false);

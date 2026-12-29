@@ -15,12 +15,15 @@ export function DeleteReelDialog({
 	reelId,
 	footballerName,
 	onRefused,
+	onAnswered,
 	onClose,
 }: {
 	orderId: string;
 	reelId: string;
 	footballerName: string;
 	onRefused: (result: ApiResult<unknown>) => boolean;
+	/** Whatever the answer, and also when it comes after the dialog is gone. */
+	onAnswered: () => void;
 	/** After removing too. */
 	onClose: () => void;
 }) {
@@ -40,6 +43,7 @@ export function DeleteReelDialog({
 		);
 		busy.current = false;
 		setSending(false);
+		onAnswered();
 		if (result.ok) onClose();
 		else if (!onRefused(result)) {
 			// Removing again is safe whatever happened.

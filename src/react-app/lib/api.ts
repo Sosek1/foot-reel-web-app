@@ -56,6 +56,7 @@ export type AdminOrderSummary = {
 	clipCount: number;
 	createdAt: string;
 	picture: string;
+	hasReel: boolean;
 };
 
 export type AdminOrder = {

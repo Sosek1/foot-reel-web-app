@@ -182,26 +182,26 @@ Nothing to run in Supabase: `service_role` can already read `reels` (`sql/003-re
 
 #### Automated
 
-- [x] 1.1 Tests confirm that an order without a reel has `hasReel` false and one with a reel true, that another order's reel does not count, also of the same footballer, and that the list stays newest first: `npm test`
-- [x] 1.2 Tests confirm that an order with two reels is listed once with `hasReel` true, and that it is false again after its reel is removed through the API
-- [x] 1.3 Tests confirm that a reel beyond the first 1000 rows still counts
-- [x] 1.4 Tests confirm that the list answers 503 `storage_unavailable` when `reels` cannot be read, and logs no content
-- [x] 1.5 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 1.6 The deploy run for the push succeeds
+- [x] 1.1 Tests confirm that an order without a reel has `hasReel` false and one with a reel true, that another order's reel does not count, also of the same footballer, and that the list stays newest first: `npm test` — 98c67c0
+- [x] 1.2 Tests confirm that an order with two reels is listed once with `hasReel` true, and that it is false again after its reel is removed through the API — 98c67c0
+- [x] 1.3 Tests confirm that a reel beyond the first 1000 rows still counts — 98c67c0
+- [x] 1.4 Tests confirm that the list answers 503 `storage_unavailable` when `reels` cannot be read, and logs no content — 98c67c0
+- [x] 1.5 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 98c67c0
+- [x] 1.6 The deploy run for the push succeeds — 98c67c0
 
 ### Phase 2: The Texts and a Fresh List
 
 #### Automated
 
-- [ ] 2.1 Tests confirm both texts for 1, 2, 5, 12 and 22 clips: `npm test`
-- [ ] 2.2 In a scripted Chromium run, the list shows "do montażu" for an order without a reel and "rolka gotowa" for one with a reel, newest first
-- [ ] 2.3 In the same run, after a reel is added and the order is closed by its button, by Back and by the menu, the row says "rolka gotowa" without a reload; after the reel is removed it says "do montażu"
-- [ ] 2.4 In the same run, a reel that arrives while the list is open changes its row, and so does a removal answered after Back closed the order; a reel stored without a clear answer after the order was closed shows "rolka gotowa" once the upload turns unclear
-- [ ] 2.5 In the same run, during a refetch the rows stay and the scroll position does not change, and a late older answer does not replace a newer one
-- [ ] 2.6 In the same run, a failed refetch keeps the rows with the notice, visible also on a scrolled list, "Spróbuj ponownie" brings the fresh list and removes the notice, and a failed first fetch shows the present error
-- [ ] 2.7 In the same run, an order from an account that is no longer a footballer's shows "Nieznany piłkarz" with the same two texts
-- [ ] 2.8 Screenshots at 390x844, 360x640 and 1280x800 of the list with both states and with the notice show no cut state text, covered control or horizontal scrolling
-- [ ] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 2.1 Tests confirm both texts for 1, 2, 5, 12 and 22 clips: `npm test`
+- [x] 2.2 In a scripted Chromium run, the list shows "do montażu" for an order without a reel and "rolka gotowa" for one with a reel, newest first
+- [x] 2.3 In the same run, after a reel is added and the order is closed by its button, by Back and by the menu, the row says "rolka gotowa" without a reload; after the reel is removed it says "do montażu"
+- [x] 2.4 In the same run, a reel that arrives while the list is open changes its row, and so does a removal answered after Back closed the order; a reel stored without a clear answer after the order was closed shows "rolka gotowa" once the upload turns unclear
+- [x] 2.5 In the same run, during a refetch the rows stay and the scroll position does not change, and a late older answer does not replace a newer one
+- [x] 2.6 In the same run, a failed refetch keeps the rows with the notice, visible also on a scrolled list, "Spróbuj ponownie" brings the fresh list and removes the notice, and a failed first fetch shows the present error
+- [x] 2.7 In the same run, an order from an account that is no longer a footballer's shows "Nieznany piłkarz" with the same two texts
+- [x] 2.8 Screenshots at 390x844, 360x640 and 1280x800 of the list with both states and with the notice show no cut state text, covered control or horizontal scrolling
+- [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 2.10 The deploy run for the push succeeds
 
 #### Manual

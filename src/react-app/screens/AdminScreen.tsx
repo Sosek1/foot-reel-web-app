@@ -53,6 +53,8 @@ export function AdminScreen({
 	const [tab, setTab] = useState<AdminTab>("footballers");
 	/** Grows when a clip may have left the open pool. */
 	const [poolVersion, setPoolVersion] = useState(0);
+	/** Grows when a removal of a reel was answered. */
+	const [ordersVersion, setOrdersVersion] = useState(0);
 	const { back, screens } = useBack<Over>();
 
 	/** Leaves the screen if the server no longer lets this person in. */
@@ -250,6 +252,7 @@ export function AdminScreen({
 								back.open({ kind: "reel", orderId: order.id, reelId, name })
 							}
 							onRefused={refused}
+							onRemovalAnswered={() => setOrdersVersion((version) => version + 1)}
 							onPreview={(footballerId, clipId, name) =>
 								back.open({ kind: "preview", footballerId, clipId, name })
 							}
@@ -319,7 +322,13 @@ export function AdminScreen({
 				/>
 			)}
 			{tab === "orders" && (
-				<AdminOrders onRefused={refused} onOpen={(id) => back.open({ kind: "order", id })} />
+				<AdminOrders
+					covered={Boolean(order)}
+					version={ordersVersion}
+					upload={reelState}
+					onRefused={refused}
+					onOpen={(id) => back.open({ kind: "order", id })}
+				/>
 			)}
 			{tab === "profile" && (
 				<AdminProfile

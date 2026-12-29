@@ -128,6 +128,10 @@ export function savedText(count: number) {
 
 export const clipsText = (count: number) => `${count} ${form(count, "klip", "klipy", "klipów")}`;
 
+/** A sent order's line on the administrator's list. */
+export const orderText = (count: number, hasReel: boolean) =>
+	`${clipsText(count)}, ${hasReel ? "rolka gotowa" : "do montażu"}`;
+
 export const toSendText = (count: number) => `${clipsText(count)} do montażu`;
 
 export const sentText = (count: number) =>

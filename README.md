@@ -114,7 +114,10 @@ file under the name it was uploaded with.
 footballer's name, and reaches the footballer only after "Wyślij"; a file that this browser cannot
 play cannot be sent. "Podmień" replaces the reel and "Usuń" removes it, also after the footballer has
 seen it, and the old file is deleted. One reel is uploaded at a time. A page closed during an upload
-can leave a file in R2 that the app does not see. The list of orders does not say which are done.
+can leave a file in R2 that the app does not see. Each row of the list says "do montażu" while the
+order has no reel and "rolka gotowa" once it has one; the state follows from the reel alone. The list
+is fetched again when the tab is opened, when an order is closed, when the upload of a reel moves on
+and when a removal is answered. A reel added on another device shows at the next of these.
 
 ## Storage
 
