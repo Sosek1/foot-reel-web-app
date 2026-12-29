@@ -411,13 +411,13 @@ Choosing, checking, sending, replacing and removing, as one separate part of the
 
 #### Automated
 
-- [ ] 2.1 In a scripted Chromium run, an order without a reel is under "W montażu" and shows the frame with its text, and after a reel is added it moves to "Gotowe" once the page becomes visible again, without a reload
-- [ ] 2.2 In the same run, the reel plays in place muted, the sound button turns sound on, a tap opens the full screen with the same setting, Back closes it, nothing plays under an open screen, and a refused start and reduced motion show the play sign
-- [ ] 2.3 In the same run, another footballer sees no trace of that reel
-- [ ] 2.4 In the same run, a removed reel, a replaced one, a link that expired, an outage and a missing picture show the states above
-- [ ] 2.5 In the same run, making and sending a reel, the preview of clips and "Zrób kolejną rolkę" work as before
-- [ ] 2.6 Screenshots at 390x844 and 360x640 of "Rolki" with both sections, one section and none, and of the order in both states with long notes and many clips, match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling of the page
-- [ ] 2.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 2.1 In a scripted Chromium run, an order without a reel is under "W montażu" and shows the frame with its text, and after a reel is added it moves to "Gotowe" once the page becomes visible again, without a reload
+- [x] 2.2 In the same run, the reel plays in place muted, the sound button turns sound on, a tap opens the full screen with the same setting, Back closes it, nothing plays under an open screen, and a refused start and reduced motion show the play sign
+- [x] 2.3 In the same run, another footballer sees no trace of that reel
+- [x] 2.4 In the same run, a removed reel, a replaced one, a link that expired, an outage and a missing picture show the states above
+- [x] 2.5 In the same run, making and sending a reel, the preview of clips and "Zrób kolejną rolkę" work as before
+- [x] 2.6 Screenshots at 390x844 and 360x640 of "Rolki" with both sections, one section and none, and of the order in both states with long notes and many clips, match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling of the page
+- [x] 2.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 2.8 The deploy run for the push succeeds
 
 ### Phase 3: The Administrator Adds the Reel

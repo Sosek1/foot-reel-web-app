@@ -14,12 +14,15 @@ import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
 import { createMarks, type MarkStorage } from "@/lib/marks";
 import { useBack } from "@/lib/use-back";
+import { useOrders } from "@/lib/use-orders";
 import type { WatchableClip } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { NewReel } from "./footballer/NewReel";
 import { NewReelNoList } from "./footballer/NoList";
 import { Reel } from "./footballer/Reel";
+import { ReelFullScreen } from "./footballer/ReelFullScreen";
 import { ReelNotes } from "./footballer/ReelNotes";
+import { ReelPlayer } from "./footballer/ReelPlayer";
 import { Reels } from "./footballer/Reels";
 import { ReelSent } from "./footballer/ReelSent";
 import { Watch, type WatchControl } from "./footballer/Watch";
@@ -71,6 +74,7 @@ type Over =
 	| { kind: "pick" }
 	| { kind: "preview"; clipId: string; readOnly?: boolean }
 	| { kind: "reel"; order: Order }
+	| { kind: "full"; orderId: string; reelId: string; url: string }
 	| { kind: "notes" }
 	| { kind: "sent"; order: Order };
 
@@ -118,6 +122,10 @@ export function FootballerScreen({
 	const [sentCount, setSentCount] = useState(0);
 	const [gone, setGone] = useState(false);
 	const [sound, setSound] = useState(false);
+	/** The reels' own setting, apart from the clips'. It lasts until the page is closed. */
+	const [reelSound, setReelSound] = useState(false);
+	/** Reels whose link said that they are no longer there. */
+	const [removed, setRemoved] = useState<readonly string[]>([]);
 	const watch = useRef<WatchControl>(null);
 	useDarkPage();
 
@@ -146,6 +154,30 @@ export function FootballerScreen({
 		},
 		[check],
 	);
+
+	const { list: orders, load: loadOrders } = useOrders(onRefused, onOrders);
+	const onReelGone = useCallback(
+		(reelId: string) => {
+			setRemoved((ids) => [...ids, reelId]);
+			loadOrders();
+		},
+		[loadOrders],
+	);
+
+	// When "Rolki" opens, and after an order was sent.
+	useEffect(() => {
+		if (tab === "reels") loadOrders();
+	}, [tab, sentCount, loadOrders]);
+
+	// Coming back to the app, likely from the message saying that the reel is ready.
+	const showsOrders = tab === "reels" || screens.some((over) => over.kind === "reel");
+	useEffect(() => {
+		const look = () => {
+			if (showsOrders && document.visibilityState === "visible") loadOrders();
+		};
+		document.addEventListener("visibilitychange", look);
+		return () => document.removeEventListener("visibilitychange", look);
+	}, [showsOrders, loadOrders]);
 
 	const pool = useMemo(() => latest ?? [], [latest]);
 	const places = useMemo(() => new Map(pool.map((clip, index) => [clip.id, index + 1])), [pool]);
@@ -211,7 +243,7 @@ export function FootballerScreen({
 	const refresh = useCallback(async () => (await watch.current?.refresh()) ?? null, []);
 
 	/** One screen of the stack. */
-	function screen(over: Over) {
+	function screen(over: Over, covered: boolean) {
 		// Not the same as having no clips: the picks and notes are on the phone.
 		if (!latest && (over.kind === "pick" || over.kind === "notes")) {
 			return <NewReelNoList failed={listFailed} onRetry={reload} onBack={back.close} />;
@@ -271,16 +303,50 @@ export function FootballerScreen({
 						onReels={toReels}
 					/>
 				);
-			case "reel":
+			case "reel": {
+				const order =
+					(orders.kind === "ready" && orders.orders.find(({ id }) => id === over.order.id)) ||
+					over.order;
+				const reel = order.reel && !removed.includes(order.reel.id) ? order.reel : null;
 				return (
 					<Reel
-						order={over.order}
+						order={order}
+						player={
+							reel && (
+								<ReelPlayer
+									key={reel.id}
+									orderId={order.id}
+									picture={reel.picture}
+									sound={reelSound}
+									onSound={setReelSound}
+									covered={covered}
+									onOpen={(url) =>
+										back.open({ kind: "full", orderId: order.id, reelId: reel.id, url })
+									}
+									onGone={() => onReelGone(reel.id)}
+									onRefused={onRefused}
+								/>
+							)
+						}
 						clips={pool}
 						listed={latest !== null}
 						places={places}
 						onPreview={(clipId) => back.open({ kind: "preview", clipId, readOnly: true })}
 						onAnother={() => (savedClips.length > 0 ? makeReel() : toWatching())}
 						onBack={back.close}
+					/>
+				);
+			}
+			case "full":
+				return (
+					<ReelFullScreen
+						orderId={over.orderId}
+						url={over.url}
+						sound={reelSound}
+						onSound={setReelSound}
+						onGone={() => onReelGone(over.reelId)}
+						onRefused={onRefused}
+						onClose={back.close}
 					/>
 				);
 		}
@@ -324,9 +390,8 @@ export function FootballerScreen({
 						saved={savedClips}
 						fresh={fresh}
 						unsent={unsent.attempted && unsent.status !== "sending"}
-						sent={sentCount}
-						onOrders={onOrders}
-						onRefused={onRefused}
+						list={orders}
+						onRetry={loadOrders}
 						onOpen={(order) => back.open({ kind: "reel", order })}
 						onMakeReel={makeReel}
 						onSendAgain={sendAgain}
@@ -414,7 +479,7 @@ export function FootballerScreen({
 					className="absolute inset-0 bg-background"
 					inert={index < screens.length - 1}
 				>
-					{screen(over)}
+					{screen(over, index < screens.length - 1)}
 				</div>
 			))}
 		</div>

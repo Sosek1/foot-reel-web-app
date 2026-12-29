@@ -34,7 +34,7 @@ export function ReelSent({
 					{sentText(order.clipIds.length)}
 				</h1>
 				<p className="text-base text-pretty text-muted-foreground">
-					Gdy rolka będzie gotowa, dostaniesz link.
+					Gdy rolka będzie gotowa, skontaktujemy się z Tobą.
 				</p>
 				{order.notes && (
 					<p className="mt-1 line-clamp-3 text-sm wrap-anywhere">

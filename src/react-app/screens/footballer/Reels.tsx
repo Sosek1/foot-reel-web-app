@@ -1,49 +1,12 @@
 // The "Rolki" tab: what waits to be sent and what was sent.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, LoaderCircle } from "lucide-react";
+import { ChevronRight, LoaderCircle, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
 import type { Order } from "@/lib/draft";
-import { sentAt } from "@/lib/notes";
+import { sentAt, sentDay } from "@/lib/notes";
+import type { OrderList } from "@/lib/use-orders";
 import { clipsText, savedText, type WatchableClip } from "@/lib/watching";
 import { ClipPicture } from "./ClipTile";
 import { NoList } from "./NoList";
-
-type List = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; orders: Order[] };
-
-/** Fetched each time the tab opens, and again when an order was sent while it was open. */
-function useOrders(
-	sent: number,
-	onRefused: (status: 401 | 403) => void,
-	onOrders: (orders: Order[]) => void,
-) {
-	const [list, setList] = useState<List>({ kind: "loading" });
-
-	const newest = useRef(0);
-
-	const load = useCallback(() => {
-		const own = ++newest.current;
-		void api<{ orders: Order[] }>("/api/orders").then((result) => {
-			// An older answer may not know the order that was just sent.
-			if (own !== newest.current) return;
-			if (result.ok) {
-				setList({ kind: "ready", orders: result.data.orders });
-				onOrders(result.data.orders);
-			} else if (result.status === 401 || result.status === 403) onRefused(result.status);
-			else setList({ kind: "failed" });
-		});
-	}, [onOrders, onRefused]);
-
-	useEffect(load, [load, sent]);
-
-	return {
-		list,
-		retry: () => {
-			setList({ kind: "loading" });
-			load();
-		},
-	};
-}
 
 export function Reels({
 	clips,
@@ -52,9 +15,8 @@ export function Reels({
 	saved,
 	fresh,
 	unsent,
-	sent,
-	onOrders,
-	onRefused,
+	list,
+	onRetry,
 	onOpen,
 	onMakeReel,
 	onSendAgain,
@@ -69,16 +31,16 @@ export function Reels({
 	fresh: WatchableClip[];
 	/** An order was started and is not known to have arrived. */
 	unsent: boolean;
-	/** Grows with every order that arrives. */
-	sent: number;
-	onOrders: (orders: Order[]) => void;
-	onRefused: (status: 401 | 403) => void;
+	list: OrderList;
+	onRetry: () => void;
 	onOpen: (order: Order) => void;
 	onMakeReel: () => void;
 	onSendAgain: () => void;
 	onWatch: () => void;
 }) {
-	const { list, retry } = useOrders(sent, onRefused, onOrders);
+	const orders = list.kind === "ready" ? list.orders : [];
+	const waiting = orders.filter((order) => !order.reel);
+	const ready = orders.filter((order) => order.reel);
 	const card = saved.length > 0 || unsent;
 	const pictures = new Map(clips.map((clip) => [clip.id, clip.picture]));
 	const shown = (fresh.length > 0 ? fresh : saved).slice(0, 4);
@@ -130,17 +92,17 @@ export function Reels({
 			{list.kind === "failed" && (
 				<div className="flex flex-col items-center gap-3 px-8 py-8 text-center">
 					<p role="alert">Nie udało się pobrać rolek.</p>
-					<Button variant="secondary" className="h-12 px-6" onClick={retry}>
+					<Button variant="secondary" className="h-12 px-6" onClick={onRetry}>
 						Spróbuj ponownie
 					</Button>
 				</div>
 			)}
 
-			{list.kind === "ready" && list.orders.length > 0 && (
-				<>
-					<h2 className="px-4 py-1 text-sm font-medium text-muted-foreground">Wysłane do montażu</h2>
+			{waiting.length > 0 && (
+				<div className="mb-5">
+					<h2 className="px-4 pb-2.5 text-base font-semibold">W montażu</h2>
 					<ul>
-						{list.orders.map((order) => (
+						{waiting.map((order) => (
 							<li key={order.id}>
 								<button
 									type="button"
@@ -155,6 +117,39 @@ export function Reels({
 										<span className="text-sm text-muted-foreground">{sentAt(order.createdAt)}</span>
 									</span>
 									<ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+								</button>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+
+			{ready.length > 0 && (
+				<>
+					<h2 className="px-4 pb-2.5 text-base font-semibold">Gotowe</h2>
+					<ul className="grid grid-cols-3 gap-2 px-4 pb-4">
+						{ready.map((order) => (
+							<li key={order.id}>
+								<button
+									type="button"
+									aria-label={`Rolka z ${sentDay(order.createdAt)}`}
+									onClick={() => onOpen(order)}
+									className="relative block aspect-9/16 w-full overflow-hidden rounded-lg bg-muted"
+								>
+									<ClipPicture
+										src={order.reel?.picture}
+										fallback={pictures.get(order.clipIds[0] ?? "")}
+										label=""
+									/>
+									<span
+										aria-hidden
+										className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/70 to-transparent px-2 pt-8 pb-2 text-white"
+									>
+										<Play className="size-4 shrink-0 fill-current" />
+										<span className="truncate text-xs font-medium tabular-nums">
+											{sentDay(order.createdAt)}
+										</span>
+									</span>
 								</button>
 							</li>
 						))}
