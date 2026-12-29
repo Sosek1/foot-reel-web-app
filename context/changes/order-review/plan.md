@@ -473,7 +473,7 @@ The menu is now always visible, except over a preview.
 - [x] 2.2 In the same run, "Wyloguj" in "Profil" leads to a light login screen, and a footballer's screens look as before — b7c1dc3
 - [x] 2.3 Screenshots at 390x844, 360x640, 768x1024 and 1280x800 of both tabs, an open pool and each dialog show no light surface, covered control or horizontal scrolling — b7c1dc3
 - [x] 2.4 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — b7c1dc3
-- [ ] 2.5 The deploy run for the push succeeds
+- [x] 2.5 The deploy run for the push succeeds — b7c1dc3
 
 ### Phase 3: "Zamówienia"
 
@@ -486,7 +486,7 @@ The menu is now always visible, except over a preview.
 - [x] 3.5 In the same run, Back closes the preview, then the order, and keeps the list; choosing a tab from an order closes it — 6e1e9ec
 - [x] 3.6 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, an order with long names and notes, and the preview match the prototype's layout and show no covered control or horizontal scrolling — 6e1e9ec
 - [x] 3.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 6e1e9ec
-- [ ] 3.8 The deploy run for the push succeeds
+- [x] 3.8 The deploy run for the push succeeds — 6e1e9ec
 
 #### Manual
 
@@ -505,28 +505,28 @@ The menu is now always visible, except over a preview.
 - [x] 4.6 In the same run, a pool of 100 clips opens with pictures loaded only as they come into view — 963b87e
 - [x] 4.7 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, a page with clips, without clips and with a missing picture match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling — 963b87e
 - [x] 4.8 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 963b87e
-- [ ] 4.9 The deploy run for the push succeeds
+- [x] 4.9 The deploy run for the push succeeds — 963b87e
 
 ### Phase 5: "Wyślij klipy"
 
 #### Automated
 
-- [x] 5.1 Tests confirm that no file is confirmed before `publish()`, that `publish()` does nothing while a file is on its way, and that it confirms exactly the ready files, as one batch: `npm test`
-- [x] 5.2 Tests confirm that a file added during a run is uploaded, that the limit of 100 counts the whole list, and that a removed file is stopped, asked to be deleted and never confirmed
-- [x] 5.3 Tests confirm that an unclear confirmation leaves the file ready and the next `publish()` repeats only the confirmation, that a clear refusal makes it failed, and that a retried file goes with the others
-- [x] 5.4 Tests confirm that adding, removing, repeating and clearing do nothing while files are published, and that clearing deletes three at a time and ignores a 401
-- [x] 5.5 Tests confirm that the guard keeps Back in the app with and without screens open, survives `clear()` and `replace()`, and that without it Back works as before
-- [x] 5.6 The queue's existing tests still pass, changed only where a file now waits for `publish()`
-- [x] 5.7 Tests confirm that deleting an unconfirmed clip removes its file and picture and gives 204, and that an outage of orders deletes nothing
-- [x] 5.8 In a scripted Chromium run, six files are uploaded, one is removed and five are sent; the footballer sees none before "Wyślij" and exactly five after it, and the bucket no longer holds the removed file
-- [x] 5.9 In the same run, an upload goes on while "Zamówienia" and "Piłkarze" are open, a failed file succeeds after "Ponów", and a file already in the pool is not counted
-- [x] 5.10 In the same run, changing the recipient, logging out and reloading with unsent files ask first, and "Pobierz" is disabled meanwhile
-- [x] 5.11 In the same run, Back on each tab with unsent files asks and stays in the app, and a failed file alone neither blocks "Pobierz" nor makes Back ask
-- [x] 5.12 In the same run, files that are all in the pool already leave "Wyślij" disabled, a sending in which every file is refused shows no sent screen, and one finished at the second try shows the number of all its clips
-- [x] 5.13 In the same run, dropped files join the list, and a file dropped on another tab does not leave the app
-- [x] 5.14 Screenshots at 390x844, 360x640 and 1280x800 of choosing the footballer, the files in every state, the sent screen and the full menu match the prototype's layout and show no covered control or horizontal scrolling
-- [x] 5.15 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
-- [ ] 5.16 The deploy run for the push succeeds
+- [x] 5.1 Tests confirm that no file is confirmed before `publish()`, that `publish()` does nothing while a file is on its way, and that it confirms exactly the ready files, as one batch: `npm test` — fd4c800
+- [x] 5.2 Tests confirm that a file added during a run is uploaded, that the limit of 100 counts the whole list, and that a removed file is stopped, asked to be deleted and never confirmed — fd4c800
+- [x] 5.3 Tests confirm that an unclear confirmation leaves the file ready and the next `publish()` repeats only the confirmation, that a clear refusal makes it failed, and that a retried file goes with the others — fd4c800
+- [x] 5.4 Tests confirm that adding, removing, repeating and clearing do nothing while files are published, and that clearing deletes three at a time and ignores a 401 — fd4c800
+- [x] 5.5 Tests confirm that the guard keeps Back in the app with and without screens open, survives `clear()` and `replace()`, and that without it Back works as before — fd4c800
+- [x] 5.6 The queue's existing tests still pass, changed only where a file now waits for `publish()` — fd4c800
+- [x] 5.7 Tests confirm that deleting an unconfirmed clip removes its file and picture and gives 204, and that an outage of orders deletes nothing — fd4c800
+- [x] 5.8 In a scripted Chromium run, six files are uploaded, one is removed and five are sent; the footballer sees none before "Wyślij" and exactly five after it, and the bucket no longer holds the removed file — fd4c800
+- [x] 5.9 In the same run, an upload goes on while "Zamówienia" and "Piłkarze" are open, a failed file succeeds after "Ponów", and a file already in the pool is not counted — fd4c800
+- [x] 5.10 In the same run, changing the recipient, logging out and reloading with unsent files ask first, and "Pobierz" is disabled meanwhile — fd4c800
+- [x] 5.11 In the same run, Back on each tab with unsent files asks and stays in the app, and a failed file alone neither blocks "Pobierz" nor makes Back ask — fd4c800
+- [x] 5.12 In the same run, files that are all in the pool already leave "Wyślij" disabled, a sending in which every file is refused shows no sent screen, and one finished at the second try shows the number of all its clips — fd4c800
+- [x] 5.13 In the same run, dropped files join the list, and a file dropped on another tab does not leave the app — fd4c800
+- [x] 5.14 Screenshots at 390x844, 360x640 and 1280x800 of choosing the footballer, the files in every state, the sent screen and the full menu match the prototype's layout and show no covered control or horizontal scrolling — fd4c800
+- [x] 5.15 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — fd4c800
+- [x] 5.16 The deploy run for the push succeeds — fd4c800
 
 #### Manual
 
