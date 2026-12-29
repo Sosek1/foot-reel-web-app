@@ -41,8 +41,8 @@ export function useReelUpload(onRefused: (result: ApiResult<unknown>) => void) {
 		retry: useCallback(() => void own().retry(), [own]),
 		cancel: useCallback(() => own().cancel(), [own]),
 		forget: useCallback(() => own().forget(), [own]),
-		/** Asked at the moment, not from the last render. */
-		arrived: useCallback(() => queue.current?.current()?.state === "sent", []),
+		/** The state at this moment, not at the last render. */
+		stateNow: useCallback(() => queue.current?.current()?.state ?? null, []),
 	};
 }
 

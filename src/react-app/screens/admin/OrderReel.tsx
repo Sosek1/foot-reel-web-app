@@ -11,6 +11,7 @@ import { DeleteReelDialog } from "./DeleteReelDialog";
 
 export function OrderReel({
 	order,
+	stale,
 	upload,
 	onCheck,
 	onPreview,
@@ -18,6 +19,8 @@ export function OrderReel({
 	onRefused,
 }: {
 	order: AdminOrder;
+	/** The order could not be fetched again, so it may not show what arrived. */
+	stale: boolean;
 	upload: ReelSending;
 	/** A file was chosen and fits: it is watched before it goes. */
 	onCheck: (file: File) => void;
@@ -85,7 +88,7 @@ export function OrderReel({
 						</>
 					) : (
 						<p role="status" className="py-2 text-sm font-medium">
-							Wysyłanie do piłkarza…
+							{arriving && stale ? "Rolka dotarła do piłkarza." : "Wysyłanie do piłkarza…"}
 						</p>
 					)}
 				</div>

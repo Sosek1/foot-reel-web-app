@@ -41,11 +41,18 @@ export function AdminOrderScreen({
 	onBack: () => void;
 }) {
 	const [state, setState] = useState<State>({ kind: "loading" });
+	/** The last fetch failed, so what is on the screen may be old. */
+	const [stale, setStale] = useState(false);
+	const newest = useRef(0);
 	const { forget } = reel;
 
 	const load = useCallback(() => {
+		const own = ++newest.current;
 		void api<{ order: AdminOrder }>(`/api/admin/orders/${orderId}`).then((result) => {
+			// An older answer may still show a reel that was removed since.
+			if (own !== newest.current) return;
 			if (result.ok) {
+				setStale(false);
 				setState({ kind: "loaded", order: result.data.order });
 				// The order now says what arrived.
 				forget();
@@ -53,6 +60,7 @@ export function AdminOrderScreen({
 			else if (!onRefused(result)) {
 				// What is on the screen stays when only a later fetch fails.
 				setState((old) => (old.kind === "loaded" ? old : { kind: "failed" }));
+				setStale(true);
 			}
 		});
 	}, [orderId, onRefused, forget]);
@@ -106,8 +114,20 @@ export function AdminOrderScreen({
 						<p className="text-sm text-muted-foreground">{sentAt(order.createdAt)}</p>
 					</div>
 
+					{stale && (
+						<div className="flex flex-col items-start gap-3">
+							<p role="alert">
+								Nie udało się odświeżyć zamówienia. To, co widać, może być nieaktualne.
+							</p>
+							<Button variant="outline" className="h-11" onClick={load}>
+								Spróbuj ponownie
+							</Button>
+						</div>
+					)}
+
 					<OrderReel
 						order={order}
+						stale={stale}
 						upload={reel}
 						onCheck={(file) => onCheck(order, file)}
 						onPreview={onPreviewReel}

@@ -157,7 +157,10 @@ export function createReelUpload<F extends { name: string; size: number }>(
 			own.attempt.abort();
 			if (state !== "unclear") {
 				set(null);
-				if (own.reelId) await steps.remove(orderId, own.reelId);
+				if (own.reelId) {
+					const removed = await steps.remove(orderId, own.reelId);
+					if (isRefusal(removed)) refuse(removed);
+				}
 				return true;
 			}
 			// A confirmation may have arrived, so only the server knows whether it can be stopped.

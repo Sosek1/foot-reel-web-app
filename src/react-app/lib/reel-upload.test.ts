@@ -186,6 +186,16 @@ describe("the upload of a reel", () => {
 		expect(steps.send).not.toHaveBeenCalled();
 	});
 
+	it.each([401, 403])("leaves the panel when taking the file back answers %s", async (status) => {
+		const { upload, steps } = make({
+			send: async () => false,
+			remove: async () => fail(status, "x"),
+		});
+		await run(upload.start("order-1", file()));
+		await upload.cancel();
+		expect(steps.refused).toHaveBeenCalledTimes(1);
+	});
+
 	it("forgets only one that was sent", async () => {
 		const { upload, state } = make();
 		await run(upload.start("order-1", file()));

@@ -1,5 +1,5 @@
 // The link of an order's reel, and what happens when it does not play. Never log the link.
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { api } from "./api.ts";
 import { afterFailure, STALL_LIMIT_MS } from "./watching.ts";
 
@@ -28,6 +28,11 @@ export function useReelVideo({
 	const [problem, setProblem] = useState<ReelProblem>(null);
 	const failedAt = useRef<number | undefined>(undefined);
 	const asking = useRef(false);
+	/** Read when an answer comes: a new callback must never ask for a new link and restart the reel. */
+	const callbacks = useRef({ onGone, onRefused });
+	useLayoutEffect(() => {
+		callbacks.current = { onGone, onRefused };
+	});
 
 	/** A new link, or the problem that stands in its way. */
 	const ask = useCallback(async () => {
@@ -43,12 +48,14 @@ export function useReelVideo({
 			const { url } = result.data;
 			setSource((old) => ({ url, load: old.load + 1 }));
 			setProblem(null);
-		} else if (result.status === 401 || result.status === 403) onRefused(result.status);
+		} else if (result.status === 401 || result.status === 403) {
+			callbacks.current.onRefused(result.status);
+		}
 		else if (result.status === 404) {
 			setProblem("gone");
-			onGone();
+			callbacks.current.onGone();
 		} else setProblem("failed");
-	}, [orderId, onGone, onRefused]);
+	}, [orderId]);
 
 	useEffect(() => {
 		if (!initialUrl) void Promise.resolve().then(ask);

@@ -73,7 +73,7 @@ export function AdminScreen({
 	const [loggingOut, setLoggingOut] = useState(false);
 	const { unsent, unfinished, publishing, clear } = upload;
 	const reelState = reel.current?.state ?? null;
-	const { cancel, arrived } = reel;
+	const { cancel, stateNow } = reel;
 
 	/** The reel's state when this question concerns it, or null. */
 	const atStake = (asked: ReelAtStake) =>
@@ -97,18 +97,20 @@ export function AdminScreen({
 	function logOut() {
 		const go = async () => {
 			setLoggingOut(true);
+			// The reel may have moved on while the question was open.
+			const state = stateNow();
 			const stopped =
-				reelState === null || reelState === "sent"
+				state === null || state === "sent"
 					? true
 					: await Promise.race([
 							cancel(),
 							// What was never confirmed cannot reach the footballer, however long this takes.
 							new Promise<boolean>((resolve) =>
-								setTimeout(resolve, CANCEL_MS, reelState !== "unclear"),
+								setTimeout(resolve, CANCEL_MS, state !== "unclear"),
 							),
 						]);
 			// Goes on only when the reel was stopped or had arrived already.
-			if (!stopped && !arrived()) return setLoggingOut(false);
+			if (!stopped && stateNow() !== "sent") return setLoggingOut(false);
 			await clear();
 			onLogOut();
 		};
@@ -137,14 +139,15 @@ export function AdminScreen({
 						setDiscard({
 							then: () => {
 								void clear();
-								void cancel();
+								// A failed reel was not asked about, so it stays.
+								if (stateNow() !== "failed") void cancel();
 							},
 							reel: "unfinished",
 						});
 					}
 				: null,
 		);
-	}, [back, anyUnfinished, publishing, reelPublishing, clear, cancel]);
+	}, [back, anyUnfinished, publishing, reelPublishing, clear, cancel, stateNow]);
 
 	// The question follows the reel: once it has arrived and nothing else is at stake, it goes.
 	if (discard && discard.reel !== "none" && !atStake(discard.reel) && !unsent) setDiscard(null);
