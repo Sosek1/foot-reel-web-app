@@ -282,19 +282,19 @@ No data changes. To undo, roll back the deploy; the wider CORS policy may stay, 
 
 #### Automated
 
-- [x] 2.1 In a scripted Chromium run with a stand-in for `navigator.share`, each of the three layouts appears for its device, and an order without a reel has no buttons
-- [x] 2.2 In the same run, sharing passes exactly one file of type `video/mp4` with the neutral name and the same SHA-256 as the uploaded file, and no other field
-- [x] 2.3 In the same run, a slow fetch shows a percentage, asks for one more tap and then shares without a new request; "Przerwij" and leaving the order stop the fetch, and nothing opens afterwards
-- [x] 2.4 In the same run, opening the full screen during a fetch does not open the share window over it
-- [x] 2.5 In the same run, "Pobierz rolkę" saves a file with the neutral name and the same SHA-256, and the page stays open with the reel playing
-- [x] 2.6 In the same run, a reel above 50 MB, a cancelled share, a refused one, one that never settles, a failed download on an iPhone, an outage, a removed and a replaced reel show the states above
-- [x] 2.7 In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before
-- [x] 2.8 Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype
-- [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 2.1 In a scripted Chromium run with a stand-in for `navigator.share`, each of the three layouts appears for its device, and an order without a reel has no buttons — 38eb38d
+- [x] 2.2 In the same run, sharing passes exactly one file of type `video/mp4` with the neutral name and the same SHA-256 as the uploaded file, and no other field — 38eb38d
+- [x] 2.3 In the same run, a slow fetch shows a percentage, asks for one more tap and then shares without a new request; "Przerwij" and leaving the order stop the fetch, and nothing opens afterwards — 38eb38d
+- [x] 2.4 In the same run, opening the full screen during a fetch does not open the share window over it — 38eb38d
+- [x] 2.5 In the same run, "Pobierz rolkę" saves a file with the neutral name and the same SHA-256, and the page stays open with the reel playing — 38eb38d
+- [x] 2.6 In the same run, a reel above 50 MB, a cancelled share, a refused one, one that never settles, a failed download on an iPhone, an outage, a removed and a replaced reel show the states above — 38eb38d
+- [x] 2.7 In the same run, watching the reel in place and on the full screen, and the administrator's download of clips, work as before — 38eb38d
+- [x] 2.8 Screenshots at 390x844 and 360x640 of every state show no covered control, cut text or horizontal scrolling, and the two-button layout matches the prototype — 38eb38d
+- [x] 2.9 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 38eb38d
 - [ ] 2.10 The deploy run for the push succeeds, and its new check proves the policy on the real bucket
 
 #### Manual
 
-- [x] 2.11 The user changed the CORS policy of `foot-reel-clips` to `["GET", "PUT"]`
+- [x] 2.11 The user changed the CORS policy of `foot-reel-clips` to `["GET", "PUT"]` — 38eb38d
 - [ ] 2.12 On an iPhone, "Zapisz lub udostępnij" opens the window, saving the video there puts the reel in Photos, and the hint matches what the window says
 - [ ] 2.13 On an Android phone, "Pobierz rolkę" puts the reel in the gallery where the text says, and "Udostępnij" sends it to another app
