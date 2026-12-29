@@ -182,11 +182,11 @@ Nothing to run in Supabase: `service_role` can already read `reels` (`sql/003-re
 
 #### Automated
 
-- [ ] 1.1 Tests confirm that an order without a reel has `hasReel` false and one with a reel true, that another order's reel does not count, also of the same footballer, and that the list stays newest first: `npm test`
-- [ ] 1.2 Tests confirm that an order with two reels is listed once with `hasReel` true, and that it is false again after its reel is removed through the API
-- [ ] 1.3 Tests confirm that a reel beyond the first 1000 rows still counts
-- [ ] 1.4 Tests confirm that the list answers 503 `storage_unavailable` when `reels` cannot be read, and logs no content
-- [ ] 1.5 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 1.1 Tests confirm that an order without a reel has `hasReel` false and one with a reel true, that another order's reel does not count, also of the same footballer, and that the list stays newest first: `npm test`
+- [x] 1.2 Tests confirm that an order with two reels is listed once with `hasReel` true, and that it is false again after its reel is removed through the API
+- [x] 1.3 Tests confirm that a reel beyond the first 1000 rows still counts
+- [x] 1.4 Tests confirm that the list answers 503 `storage_unavailable` when `reels` cannot be read, and logs no content
+- [x] 1.5 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 1.6 The deploy run for the push succeeds
 
 ### Phase 2: The Texts and a Fresh List

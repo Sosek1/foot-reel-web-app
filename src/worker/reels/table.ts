@@ -37,6 +37,15 @@ export function createReelsTable(env: Env) {
 		listOrder: (footballerId: string, orderId: string) =>
 			list("list order's reels", footballerId, orderId),
 		listFootballer: (footballerId: string) => list("list reels", footballerId),
+		/** The order of every footballer's every reel, so an order with two is named twice. */
+		listAll: () =>
+			readAll<Pick<StoredReelRow, "order_id">>("list all reels", (from, to) =>
+				reels()
+					.select("order_id")
+					.order("created_at", { ascending: false })
+					.order("id", { ascending: false })
+					.range(from, to),
+			),
 		async insert(row: ReelRow): Promise<"inserted" | "taken" | "unknown_order" | TableError> {
 			const result = await limited("insert reel", reels().insert(row));
 			if (typeof result === "string") return result;

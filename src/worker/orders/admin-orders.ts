@@ -21,6 +21,8 @@ export type AdminOrderSummary = {
 	createdAt: string;
 	/** A link to the first clip's picture, which may not be there. */
 	picture: string;
+	/** Whether the order has a reel: without one it still waits. */
+	hasReel: boolean;
 };
 
 /** Name and picture are null for a clip that is no longer in the pool. */
@@ -45,9 +47,15 @@ async function senders(env: Env): Promise<((id: string) => Sender) | "auth_unava
 }
 
 export async function listAdminOrders(env: Env): Promise<AdminOrderSummary[] | AdminOrderError> {
-	const [rows, sender] = await Promise.all([createOrdersTable(env).listAll(), senders(env)]);
+	const [rows, sender, reels] = await Promise.all([
+		createOrdersTable(env).listAll(),
+		senders(env),
+		createReelsTable(env).listAll(),
+	]);
 	if (typeof rows === "string") return rows;
 	if (typeof sender === "string") return sender;
+	if (typeof reels === "string") return reels;
+	const done = new Set(reels.map((reel) => reel.order_id));
 	const storage = createStorage(env);
 	const orders = await Promise.all(
 		rows.map(async (row: StoredOrderRow) => {
@@ -60,6 +68,7 @@ export async function listAdminOrders(env: Env): Promise<AdminOrderSummary[] | A
 				clipCount: row.clip_ids.length,
 				createdAt: row.created_at,
 				picture,
+				hasReel: done.has(row.id),
 			};
 		}),
 	);
