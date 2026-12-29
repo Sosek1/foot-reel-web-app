@@ -25,6 +25,7 @@ export type ClipError =
 	| "duplicate"
 	| "not_uploaded"
 	| "ordered"
+	| "in_pool"
 	| "file_rejected"
 	| "auth_unavailable"
 	| StorageError;
@@ -264,8 +265,7 @@ export async function downloadLink(
  * the file first, then the row. If the second step fails the clip stays listed and deleting again
  * finishes the job; the other order could leave footage that nobody can see or remove.
  *
- * Without a row, the file and the picture under the ID go all the same: a file that was removed
- * before it was confirmed would otherwise stay in the bucket, unseen by everyone.
+ * Without a row, the file and the picture under the ID go all the same, so nothing is left behind.
  */
 export async function deleteClip(
 	env: Env,
@@ -280,4 +280,26 @@ export async function deleteClip(
 	if (ordered) return "ordered";
 	const removed = await deleteFiles(env, footballerId, clipId);
 	return removed === "deleted" && row ? table.delete(footballerId, clipId) : removed;
+}
+
+/**
+ * Takes back a file that was uploaded but not sent to the footballer, which would otherwise stay in
+ * the bucket, unseen by everyone. The browser asks for this also when the answer to its confirmation
+ * was lost, so a clip that is in the pool after all is left alone: only `deleteClip` removes those.
+ */
+export async function discardUpload(
+	env: Env,
+	footballerId: string,
+	clipId: string,
+): Promise<"deleted" | ClipError> {
+	const table = createClipsTable(env);
+	const row = await table.findById(footballerId, clipId);
+	if (typeof row === "string") return row;
+	if (row) return "in_pool";
+	const ordered = await createOrdersTable(env).includes(footballerId, clipId);
+	if (typeof ordered === "string") return ordered;
+	if (ordered) return "ordered";
+	const removed = await deleteFiles(env, footballerId, clipId);
+	// A late confirmation may have added the row meanwhile, and its file is gone.
+	return removed === "deleted" ? table.delete(footballerId, clipId) : removed;
 }

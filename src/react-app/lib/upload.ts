@@ -36,6 +36,8 @@ export type UploadItem = {
 	reason?: RejectReason;
 	/** Arrived or skipped, but its picture was not made or did not arrive. */
 	noPicture?: boolean;
+	/** Ready, but asked for already without a clear answer: the footballer may have it. */
+	unclear?: boolean;
 };
 
 /** A new clip, or one already in the pool that only takes a picture. */
@@ -63,7 +65,7 @@ export type UploadSteps<F> = {
 		id: string,
 		input: { name: string; sha256: string; batchId: string },
 	): Promise<ApiResult<unknown>>;
-	/** Deletes what arrived of a file that is not wanted. */
+	/** Deletes what arrived of a file that is not wanted, unless it is in the pool after all. */
 	remove(id: string): Promise<ApiResult<unknown>>;
 	/** The server no longer lets this person in. */
 	refused(result: ApiResult<unknown>): void;
@@ -370,7 +372,11 @@ export function createUpload<F extends { name: string; size: number }>(
 					change(entry, { state: "publishing" });
 					const state = await confirm(entry, batchId).catch(() => "ready" as const);
 					const gone = state === "skipped" || state === "failed";
-					change(entry, gone ? { state, noPicture: false } : { state });
+					change(entry, {
+						state,
+						unclear: state === "ready",
+						...(gone ? { noPicture: false } : {}),
+					});
 				}),
 			);
 			await line.idle();

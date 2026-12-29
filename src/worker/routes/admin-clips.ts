@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import {
 	confirmUpload,
 	deleteClip,
+	discardUpload,
 	downloadLink,
 	poolClips,
 	prepareUpload,
@@ -18,6 +19,7 @@ const STATUS: Record<ClipError, 400 | 404 | 409 | 422 | 503> = {
 	duplicate: 409,
 	not_uploaded: 409,
 	ordered: 409,
+	in_pool: 409,
 	file_rejected: 422,
 	auth_unavailable: 503,
 	storage_unavailable: 503,
@@ -48,6 +50,11 @@ export const adminClipRoutes = new Hono<Ids>()
 		const result = await prepareUpload(c.env, c.var.footballerId, await bodyOf(c.req.raw));
 		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
 		return c.json(result, "duplicate" in result ? 200 : 201);
+	})
+	.delete("/uploads/:clipId", ids, async (c) => {
+		const result = await discardUpload(c.env, c.var.footballerId, c.var.clipId);
+		if (result !== "deleted") return c.json({ error: result }, STATUS[result]);
+		return c.body(null, 204);
 	})
 	.put("/:clipId", ids, async (c) => {
 		const { footballerId, clipId } = c.var;

@@ -51,6 +51,7 @@ export function AdminScreen({
 	const upload = useUpload(refused);
 	/** What to do if the unsent files may go, while that is being asked. */
 	const [discard, setDiscard] = useState<(() => void) | null>(null);
+	const [loggingOut, setLoggingOut] = useState(false);
 	const { unsent, unfinished, publishing, clear } = upload;
 
 	/** Asks first when there is something to lose, and then takes the files back. */
@@ -122,8 +123,9 @@ export function AdminScreen({
 			tab={tab}
 			// Also the open one: it closes what is over it.
 			onTab={(next) => {
-				// What was sent is not shown again, and with nothing left the next files may be anyone's.
-				if (next === "send" && done) {
+				// Once seen, what was sent is not shown again, and with nothing left the next files may be
+				// anyone's. A sending that ended while another tab was open is still to be seen.
+				if (tab === "send" && done) {
 					upload.tidy();
 					if (!upload.items.some((item) => item.state === "failed")) upload.choose(null);
 				}
@@ -211,13 +213,19 @@ export function AdminScreen({
 			{tab === "profile" && (
 				<AdminProfile
 					user={user}
-					busy={publishing}
+					busy={publishing || loggingOut}
 					// Logging out waits, because taking the files back needs the session.
-					onLogOut={() => leaving((cleared) => void cleared.then(onLogOut))}
+					onLogOut={() =>
+						leaving((cleared) => {
+							setLoggingOut(true);
+							void cleared.then(onLogOut);
+						})
+					}
 				/>
 			)}
 			{discard && (
 				<DiscardDialog
+					unclear={upload.unclear}
 					onClose={() => setDiscard(null)}
 					onDiscard={() => {
 						setDiscard(null);

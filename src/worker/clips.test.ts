@@ -168,6 +168,7 @@ describe("access to clips", () => {
 		["PUT", `/${id}`],
 		["GET", `/${id}/link`],
 		["DELETE", `/${id}`],
+		["DELETE", `/uploads/${id}`],
 	] as const;
 
 	it.each(routes)("is closed to strangers and footballers: %s %s", async (method, path) => {
@@ -537,6 +538,53 @@ describe("removing a file that was never confirmed", () => {
 
 		expect(response.status).toBe(503);
 		expect(r2.objects.size).toBe(2);
+	});
+});
+
+describe("taking back a file that was not sent", () => {
+	const discard = (id: string) => call("DELETE", `${footballer}/clips/uploads/${id}`);
+
+	it("deletes the file and the picture, and answers 204 again afterwards", async () => {
+		const id = await sent();
+
+		expect((await discard(id)).status).toBe(204);
+		expect(r2.objects.size).toBe(0);
+		expect((await discard(id)).status).toBe(204);
+	});
+
+	it("leaves a clip that is in the pool after all, with its file and picture", async () => {
+		const id = await uploaded();
+
+		await expectError(await discard(id), 409, "in_pool");
+
+		expect(r2.objects.size).toBe(2);
+		expect((await list()).map((clip) => clip.id)).toEqual([id]);
+	});
+
+	it.each(["select", "select orders"] as const)("deletes nothing when %s fails", async (fault) => {
+		const id = await sent();
+		tables.faults.set(fault, 500);
+
+		expect((await discard(id)).status).toBe(503);
+		expect(r2.objects.size).toBe(2);
+	});
+
+	it("leaves no row without a file when a confirmation overtakes it", async () => {
+		const id = await sent();
+		const remove = r2.binding.delete;
+		let late: Response | undefined;
+		r2.binding.delete = async (key) => {
+			late ??= await confirm(id);
+			return remove(key);
+		};
+
+		const response = await discard(id);
+		r2.binding.delete = remove;
+
+		expect(late?.status).toBe(200);
+		expect(response.status).toBe(204);
+		expect(r2.objects.size).toBe(0);
+		expect(await list()).toEqual([]);
 	});
 });
 

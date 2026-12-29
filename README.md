@@ -64,7 +64,8 @@ browser to R2. The footballer sees them only after "Wyślij", all at once.
 - Each clip gets a small picture, made by the browser during the upload. When one cannot be made
   or sent, the clip is sent anyway and counted under "Bez miniatury". Choosing the same file again
   adds the missing picture; a clip without one shows a plain tile.
-- A file removed from the list before sending is deleted from R2.
+- A file removed from the list before sending is deleted from R2. A clip that already reached the
+  footballer stays, also when the answer about it was lost: delete it on the footballer's page.
 - Deleting a clip is permanent: the file, its picture and its row are removed.
 - The upload lives in the open tab, and goes on while other parts of the panel are open. Closing
   the page before "Wyślij" means uploading again. The browser asks first, except on an iPhone.

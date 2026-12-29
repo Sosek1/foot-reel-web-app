@@ -7,7 +7,7 @@ export function AdminProfile({
 	onLogOut,
 	busy,
 }: ScreenProps & {
-	/** Files are being sent, which lasts seconds. */
+	/** Files are being sent or taken back, which lasts seconds. */
 	busy: boolean;
 }) {
 	return (

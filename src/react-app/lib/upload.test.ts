@@ -457,16 +457,21 @@ describe("sending what has arrived", () => {
 		const confirm = vi
 			.fn<UploadSteps<File>["confirm"]>()
 			.mockResolvedValue(fail(0, "network"));
-		const { upload, sent, steps, states } = start([file("a.mp4")], fakeSteps({ confirm }));
+		const { upload, sent, steps, states, items } = start(
+			[file("a.mp4")],
+			fakeSteps({ confirm }),
+		);
 		const published = sent();
 		await vi.advanceTimersByTimeAsync(10_000);
 		await published;
 		expect(states()).toEqual(["ready"]);
+		expect(items()[0]?.unclear).toBe(true);
 
 		confirm.mockResolvedValue(ok({}));
 		await upload.publish();
 
 		expect(states()).toEqual(["added"]);
+		expect(items()[0]?.unclear).toBe(false);
 		expect(steps.send).toHaveBeenCalledTimes(1);
 		expect(confirm.mock.calls[confirm.mock.calls.length - 1]?.[1].batchId).toBe("batch-1");
 	});

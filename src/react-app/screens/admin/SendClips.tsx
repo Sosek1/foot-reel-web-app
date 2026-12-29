@@ -308,7 +308,7 @@ function Files({
 				<div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background px-4 py-2">
 					{incomplete && ready > 0 && !publishing && (
 						<p role="alert" className="text-sm text-destructive">
-							Nie udało się wysłać wszystkich klipów. Spróbuj ponownie.
+							Nie wiemy, czy wszystkie klipy dotarły do piłkarza. Spróbuj ponownie.
 						</p>
 					)}
 					<Button

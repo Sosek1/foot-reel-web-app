@@ -92,6 +92,8 @@ export function useUpload(onRefused: (result: ApiResult<unknown>) => void) {
 		items,
 		tooMany,
 		incomplete,
+		/** The footballer may already have some of the ready files. */
+		unclear: items.some((item) => item.unclear),
 		onTheWay,
 		publishing,
 		unfinished,
