@@ -6,7 +6,7 @@ export function ClipPicture({ src, label }: { src: string | undefined; label: st
 
 	if (!src || failed === src) {
 		return (
-			<span className="flex size-full items-center justify-center bg-muted p-1 text-center text-xs text-muted-foreground">
+			<span className="flex size-full items-center justify-center overflow-hidden bg-muted p-1 text-center text-xs wrap-anywhere text-muted-foreground">
 				{label}
 			</span>
 		);

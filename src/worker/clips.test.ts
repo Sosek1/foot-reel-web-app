@@ -285,7 +285,7 @@ describe("confirming an upload", () => {
 		const clip = { id, name: "01_06m10s-07m10s.mp4", size: 7, createdAt: expect.any(String) };
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ clip });
-		expect(await list()).toEqual([clip]);
+		expect(await list()).toEqual([{ ...clip, picture: expect.any(String) }]);
 	});
 
 	it("answers the same when repeated, keeping one row and the file", async () => {
@@ -516,6 +516,34 @@ describe("watching and deleting", () => {
 			"storage_unavailable",
 		);
 		expect(tables.rows).toHaveLength(1);
+	});
+});
+
+describe("the administrator's pictures", () => {
+	it("gives each clip its own signed picture", async () => {
+		const first = await uploaded();
+		const second = await uploaded({ name: "02.mp4", sha256: hash("b") });
+		r2.objects.delete(pictureOf(footballer, second));
+
+		const response = await call("GET", `${footballer}/clips`);
+
+		const { clips } = (await response.json()) as { clips: { id: string; picture: string }[] };
+		expect(clips.map(({ id }) => id).sort()).toEqual([first, second].sort());
+		for (const { id, picture } of clips) {
+			const url = new URL(picture);
+			expect(url.pathname).toBe(`/foot-reel-clips/${pictureOf(footballer, id)}`);
+			expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
+		}
+	});
+
+	it("fails the whole list when a picture cannot be signed", async () => {
+		await uploaded();
+		env.R2_S3_URL = "not an address";
+
+		const response = await call("GET", `${footballer}/clips`);
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual({ error: "storage_unavailable" });
 	});
 });
 

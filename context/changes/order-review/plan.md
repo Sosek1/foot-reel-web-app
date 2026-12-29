@@ -479,13 +479,13 @@ The menu is now always visible, except over a preview.
 
 #### Automated
 
-- [x] 3.1 In a scripted Chromium run, an order sent by a footballer appears first in "Zamówienia" after the tab is opened again, with its name, number of clips and day
-- [x] 3.2 In the same run, the order shows its notes with a working link, and every clip with its own name and picture; copying puts exactly that name on the clipboard, and a refused copy shows its message
-- [x] 3.3 In the same run, with the attachment header added to the local bucket's answer, "Pobierz" saves a file with the clip's bytes under its original name with Polish letters, the page stays, and two clips with one name give two different files
-- [x] 3.4 In the same run, a deleted file, an outage of each source and an expired session show the states above, and a clip that is gone shows the plain tile
-- [x] 3.5 In the same run, Back closes the preview, then the order, and keeps the list; choosing a tab from an order closes it
-- [x] 3.6 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, an order with long names and notes, and the preview match the prototype's layout and show no covered control or horizontal scrolling
-- [x] 3.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 3.1 In a scripted Chromium run, an order sent by a footballer appears first in "Zamówienia" after the tab is opened again, with its name, number of clips and day — 6e1e9ec
+- [x] 3.2 In the same run, the order shows its notes with a working link, and every clip with its own name and picture; copying puts exactly that name on the clipboard, and a refused copy shows its message — 6e1e9ec
+- [x] 3.3 In the same run, with the attachment header added to the local bucket's answer, "Pobierz" saves a file with the clip's bytes under its original name with Polish letters, the page stays, and two clips with one name give two different files — 6e1e9ec
+- [x] 3.4 In the same run, a deleted file, an outage of each source and an expired session show the states above, and a clip that is gone shows the plain tile — 6e1e9ec
+- [x] 3.5 In the same run, Back closes the preview, then the order, and keeps the list; choosing a tab from an order closes it — 6e1e9ec
+- [x] 3.6 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, an order with long names and notes, and the preview match the prototype's layout and show no covered control or horizontal scrolling — 6e1e9ec
+- [x] 3.7 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint` — 6e1e9ec
 - [ ] 3.8 The deploy run for the push succeeds
 
 #### Manual
@@ -497,14 +497,14 @@ The menu is now always visible, except over a preview.
 
 #### Automated
 
-- [ ] 4.1 Tests confirm that each clip in the administrator's list has its own signed picture, that a failed signing gives 503, and that the footballer's answer is unchanged: `npm test`
-- [ ] 4.2 In a scripted Chromium run, a footballer is added from the list and from the empty state, and gets a new password on their page
-- [ ] 4.3 In the same run, a clip is watched and deleted from the grid, the grid then lacks it, and a clip that is in an order cannot be deleted and says why
-- [ ] 4.4 In the same run, Back closes the preview, then the page; during an upload Back changes nothing, and the page's own button asks first
-- [ ] 4.5 In the same run, a preview opened during an upload closes by its button, Escape and Back while the upload goes on, and Back does not close a page that shows a new password
-- [ ] 4.6 In the same run, a pool of 100 clips opens with pictures loaded only as they come into view
-- [ ] 4.7 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, a page with clips, without clips and with a missing picture match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling
-- [ ] 4.8 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
+- [x] 4.1 Tests confirm that each clip in the administrator's list has its own signed picture, that a failed signing gives 503, and that the footballer's answer is unchanged: `npm test`
+- [x] 4.2 In a scripted Chromium run, a footballer is added from the list and from the empty state, and gets a new password on their page
+- [x] 4.3 In the same run, a clip is watched and deleted from the grid, the grid then lacks it, and a clip that is in an order cannot be deleted and says why
+- [x] 4.4 In the same run, Back closes the preview, then the page; during an upload Back changes nothing, and the page's own button asks first
+- [x] 4.5 In the same run, a preview opened during an upload closes by its button, Escape and Back while the upload goes on, and Back does not close a page that shows a new password
+- [x] 4.6 In the same run, a pool of 100 clips opens with pictures loaded only as they come into view
+- [x] 4.7 Screenshots at 390x844, 360x640 and 1280x800 of the list, the empty list, a page with clips, without clips and with a missing picture match the prototype's layout, apart from what this plan leaves out, and show no covered control or horizontal scrolling
+- [x] 4.8 Tests, types, build, dry run and lint pass: `npm test && npm run check && npm run lint`
 - [ ] 4.9 The deploy run for the push succeeds
 
 ### Phase 5: "Wyślij klipy"

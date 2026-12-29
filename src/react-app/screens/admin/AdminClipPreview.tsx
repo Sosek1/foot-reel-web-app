@@ -2,26 +2,42 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api, type ApiResult } from "@/lib/api";
+import { api, type ApiResult, type PoolClip } from "@/lib/api";
+import { DeleteClipDialog } from "./DeleteClipDialog";
 
 type State = { kind: "loading" } | { kind: "gone" } | { kind: "failed" } | { kind: "playing"; url: string };
+
+const size = (bytes: number) =>
+	`${(bytes / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB`;
+
+/** What a preview opened from a pool adds. */
+export type FromPool = {
+	clip: PoolClip;
+	footballerName: string;
+	/** The clip may be gone, so the list has to be fetched again. */
+	onChanged: () => void;
+};
 
 export function AdminClipPreview({
 	footballerId,
 	clipId,
 	name,
+	pool,
 	onRefused,
 	onClose,
 }: {
 	footballerId: string;
 	clipId: string;
 	name: string;
+	/** Missing from an order, where nothing can be deleted. */
+	pool?: FromPool;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onClose: () => void;
 }) {
 	const [state, setState] = useState<State>({ kind: "loading" });
 	const close = useRef<HTMLButtonElement>(null);
+	const [deleting, setDeleting] = useState(false);
 	/** What opened the preview, read before the screen beneath stops taking focus. */
 	const [opener] = useState(() => document.activeElement);
 
@@ -47,7 +63,8 @@ export function AdminClipPreview({
 
 	useEffect(() => {
 		const escape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") onClose();
+			// A dialog over the preview takes its own Escape, and marks it as used.
+			if (event.key === "Escape" && !event.defaultPrevented) onClose();
 		};
 		window.addEventListener("keydown", escape);
 		return () => window.removeEventListener("keydown", escape);
@@ -108,7 +125,36 @@ export function AdminClipPreview({
 						</div>
 					)}
 				</div>
+
+				{pool && (
+					<div className="flex items-center justify-between gap-3 px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+						<p className="text-sm text-white/75 tabular-nums">
+							{size(pool.clip.size)}, {new Date(pool.clip.createdAt).toLocaleDateString("pl-PL")}
+						</p>
+						<Button variant="destructive" className="h-11" onClick={() => setDeleting(true)}>
+							Usuń
+						</Button>
+					</div>
+				)}
 			</div>
+
+			{pool && deleting && (
+				<DeleteClipDialog
+					clip={pool.clip}
+					footballerName={pool.footballerName}
+					clipsPath={`/api/admin/footballers/${footballerId}/clips`}
+					onRefused={onRefused}
+					// Also after a failed attempt: the list shows what is really left.
+					onClose={() => {
+						setDeleting(false);
+						pool.onChanged();
+					}}
+					onDeleted={() => {
+						pool.onChanged();
+						onClose();
+					}}
+				/>
+			)}
 		</div>
 	);
 }

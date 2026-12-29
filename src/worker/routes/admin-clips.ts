@@ -4,7 +4,7 @@ import {
 	confirmUpload,
 	deleteClip,
 	downloadLink,
-	listClips,
+	poolClips,
 	prepareUpload,
 	UUID,
 	watchLink,
@@ -40,7 +40,7 @@ const ids = createMiddleware<Ids>(async (c, next) => {
 /** Mounted behind the administrator's guard in `index.ts`. */
 export const adminClipRoutes = new Hono<Ids>()
 	.get("/", ids, async (c) => {
-		const result = await listClips(c.env, c.var.footballerId);
+		const result = await poolClips(c.env, c.var.footballerId);
 		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
 		return c.json({ clips: result });
 	})

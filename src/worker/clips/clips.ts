@@ -152,6 +152,26 @@ export async function listClips(env: Env, footballerId: string): Promise<Clip[] 
 		.map(toClip);
 }
 
+/** A clip as an administrator's grid shows it. */
+export type PoolClip = Clip & { picture: string };
+
+/**
+ * The pool with a signed link to each clip's picture, not checked for existence. As for the
+ * footballer, one link that cannot be signed fails the whole answer.
+ */
+export async function poolClips(env: Env, footballerId: string): Promise<PoolClip[] | ClipError> {
+	const clips = await listClips(env, footballerId);
+	if (typeof clips === "string") return clips;
+	const storage = createStorage(env);
+	const signed = await Promise.all(
+		clips.map(async (clip) => {
+			const picture = await storage.signGet(pictureKey(footballerId, clip.id));
+			return picture === "storage_unavailable" ? null : { ...clip, picture };
+		}),
+	);
+	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
+}
+
 export type WatchableClip = {
 	id: string;
 	url: string;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -7,27 +8,41 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { api, type ApiResult, type Clip, type Footballer } from "@/lib/api";
+import { api, type ApiResult, type Footballer, type PoolClip } from "@/lib/api";
+import { initials } from "@/lib/initials";
+import { ClipPicture } from "../footballer/ClipTile";
 import { ClipUpload } from "./ClipUpload";
-import { DeleteClipDialog } from "./DeleteClipDialog";
-import { WatchClipDialog } from "./WatchClipDialog";
+import { NewPasswordDialog } from "./NewPasswordDialog";
+import { PasswordDialog, type Credentials } from "./PasswordDialog";
 
-type List = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; clips: Clip[] };
+type List = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; clips: PoolClip[] };
 
-type Open = { kind: "watch" | "delete"; clip: Clip } | { kind: "leave" } | null;
+type Open =
+	| { kind: "leave" }
+	| { kind: "confirm" }
+	| { kind: "password"; credentials: Credentials }
+	| null;
 
-const size = (bytes: number) =>
-	`${(bytes / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB`;
-
-/** One footballer's pool. */
+/** One footballer's page: who they are and all their clips at a glance. */
 export function FootballerClips({
 	footballer,
+	version,
+	covered,
 	onRefused,
+	onHold,
+	onPreview,
 	onBack,
 }: {
 	footballer: Footballer;
+	/** Grows when a clip may have gone, so that the list is fetched again. */
+	version: number;
+	/** A preview is over this page. */
+	covered: boolean;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
+	/** Stops the phone's Back from closing this page, and lets it again. */
+	onHold: (held: boolean) => void;
+	onPreview: (clip: PoolClip) => void;
 	onBack: () => void;
 }) {
 	const [list, setList] = useState<List>({ kind: "loading" });
@@ -40,14 +55,27 @@ export function FootballerClips({
 
 	const load = useCallback(() => {
 		const thisLoad = ++lastLoad.current;
-		void api<{ clips: Clip[] }>(clipsPath).then((result) => {
+		void api<{ clips: PoolClip[] }>(clipsPath).then((result) => {
 			if (thisLoad !== lastLoad.current) return;
 			if (result.ok) setList({ kind: "loaded", clips: result.data.clips });
 			else if (!onRefused(result)) setList({ kind: "failed" });
 		});
 	}, [clipsPath, onRefused]);
 
-	useEffect(load, [load]);
+	useEffect(load, [load, version]);
+
+	// Leaving would stop an upload, or lose a password that is shown once. Not while a preview is
+	// over the page, which Back must still close.
+	const held = !covered && (uploading || open?.kind === "password");
+	useEffect(() => {
+		onHold(held);
+		return () => onHold(false);
+	}, [held, onHold]);
+
+	function leave() {
+		onHold(false);
+		onBack();
+	}
 
 	const reload = () => {
 		setList({ kind: "loading" });
@@ -56,14 +84,33 @@ export function FootballerClips({
 
 	return (
 		<>
-			<Button
-				variant="outline"
-				className="h-11 self-start"
-				onClick={() => (uploading ? setOpen({ kind: "leave" }) : onBack())}
-			>
-				Wróć do listy
+			<div className="-mx-3 flex items-center">
+				<button
+					type="button"
+					aria-label="Wróć do piłkarzy"
+					onClick={() => (uploading ? setOpen({ kind: "leave" }) : leave())}
+					className="flex size-12 items-center justify-center"
+				>
+					<ChevronLeft aria-hidden className="size-7" />
+				</button>
+			</div>
+
+			<div className="flex items-center gap-4">
+				<span
+					aria-hidden
+					className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-secondary text-2xl font-medium"
+				>
+					{initials(footballer.name)}
+				</span>
+				<div className="min-w-0">
+					<h1 className="text-lg font-semibold tracking-tight break-words">{footballer.name}</h1>
+					<p className="text-sm break-all text-muted-foreground">{footballer.email}</p>
+				</div>
+			</div>
+
+			<Button variant="secondary" className="h-12" onClick={() => setOpen({ kind: "confirm" })}>
+				Ustaw nowe hasło
 			</Button>
-			<h1 className="text-2xl font-semibold break-words">{footballer.name}</h1>
 
 			<ClipUpload clipsPath={clipsPath} onRefused={onRefused} onBusy={setUploading} onDone={load} />
 
@@ -77,69 +124,39 @@ export function FootballerClips({
 				</div>
 			)}
 			{list.kind === "loaded" && list.clips.length === 0 && (
-				<p className="text-muted-foreground">W puli nie ma jeszcze klipów.</p>
+				<p className="px-4 py-6 text-center text-sm text-muted-foreground">
+					Ten piłkarz nie ma jeszcze klipów.
+				</p>
 			)}
 			{list.kind === "loaded" && list.clips.length > 0 && (
-				<>
-					<p className="text-sm text-muted-foreground">Klipów w puli: {list.clips.length}</p>
-					<ul className="divide-y rounded-xl border">
-						{list.clips.map((clip) => (
-							<li
-								key={clip.id}
-								className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
+				<ul aria-label="Klipy w puli" className="-mx-4 grid grid-cols-3 gap-0.5 md:grid-cols-6">
+					{list.clips.map((clip) => (
+						<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
+							<button
+								type="button"
+								aria-label={`Podgląd: ${clip.name}`}
+								onClick={() => onPreview(clip)}
+								className="absolute inset-0"
 							>
-								<div className="min-w-0">
-									<p className="font-medium break-all">{clip.name}</p>
-									<p className="text-sm text-muted-foreground">
-										{size(clip.size)}, {new Date(clip.createdAt).toLocaleDateString("pl-PL")}
-									</p>
-								</div>
-								<div className="flex shrink-0 gap-2">
-									<Button
-										variant="outline"
-										className="h-11"
-										onClick={() => setOpen({ kind: "watch", clip })}
-									>
-										Obejrzyj
-									</Button>
-									<Button
-										variant="destructive"
-										className="h-11"
-										onClick={() => setOpen({ kind: "delete", clip })}
-									>
-										Usuń
-									</Button>
-								</div>
-							</li>
-						))}
-					</ul>
-				</>
+								<ClipPicture src={clip.picture} label={clip.name} />
+							</button>
+						</li>
+					))}
+				</ul>
 			)}
 
-			{open?.kind === "watch" && (
-				<WatchClipDialog
-					clip={open.clip}
-					clipsPath={clipsPath}
+			{open?.kind === "confirm" && (
+				<NewPasswordDialog
+					footballer={footballer}
 					onRefused={onRefused}
 					onClose={() => setOpen(null)}
+					onReplaced={(password) =>
+						setOpen({ kind: "password", credentials: { email: footballer.email, password } })
+					}
 				/>
 			)}
-			{open?.kind === "delete" && (
-				<DeleteClipDialog
-					clip={open.clip}
-					footballerName={footballer.name}
-					clipsPath={clipsPath}
-					onRefused={onRefused}
-					// Also after a failed attempt: the list shows what is really left.
-					onClose={() => {
-						setOpen(null);
-						load();
-					}}
-					onDeleted={() => {
-						setOpen(null);
-						load();
-					}}
-				/>
+			{open?.kind === "password" && (
+				<PasswordDialog credentials={open.credentials} onClose={() => setOpen(null)} />
 			)}
 			{open?.kind === "leave" && (
 				<Dialog open onOpenChange={(isOpen) => !isOpen && setOpen(null)}>
@@ -150,7 +167,7 @@ export function FootballerClips({
 								Pliki, które jeszcze się nie wgrały, nie trafią do puli.
 							</DialogDescription>
 						</DialogHeader>
-						<Button variant="destructive" className="h-11 text-base" onClick={onBack}>
+						<Button variant="destructive" className="h-11 text-base" onClick={leave}>
 							Przerwij i wróć
 						</Button>
 						<Button className="h-11 text-base" onClick={() => setOpen(null)}>

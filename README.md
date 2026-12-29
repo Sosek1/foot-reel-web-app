@@ -56,7 +56,7 @@ list. If you set a new password for it, update the repository secret `SMOKE_PASS
 
 ## Clips
 
-An administrator opens a footballer with "Klipy" and uploads many files at once, straight from the
+An administrator opens a footballer on "Piłkarze" and uploads many files at once, straight from the
 browser to R2.
 
 - Accepted: `.mp4` files of up to 100 MB, at most 100 in one selection.
