@@ -7,7 +7,6 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { Clapperboard, Grid3x3, SquarePlay } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { createClipNotes } from "@/lib/clip-notes";
 import { createClipRemovals, type RemovalFailure } from "@/lib/clip-removals";
@@ -25,6 +24,7 @@ import { Library } from "./footballer/Library";
 import { NewReel } from "./footballer/NewReel";
 import { NewReelNoList } from "./footballer/NoList";
 import { NoteDrawer } from "./footballer/NoteDrawer";
+import { Profile } from "./footballer/Profile";
 import { Reel } from "./footballer/Reel";
 import { ReelFullScreen } from "./footballer/ReelFullScreen";
 import { ReelNotes } from "./footballer/ReelNotes";
@@ -254,13 +254,14 @@ export function FootballerScreen({
 		[loadOrders],
 	);
 
-	// When "Rolki" opens, and after an order was sent.
+	// When "Rolki" or the profile, which counts them, opens, and after an order was sent.
 	useEffect(() => {
-		if (tab === "reels") loadOrders();
+		if (tab === "reels" || tab === "profile") loadOrders();
 	}, [tab, sentCount, loadOrders]);
 
 	// Coming back to the app, likely from the message saying that the reel is ready.
-	const showsOrders = tab === "reels" || screens.some((over) => over.kind === "reel");
+	const showsOrders =
+		tab === "reels" || tab === "profile" || screens.some((over) => over.kind === "reel");
 	useEffect(() => {
 		const look = () => {
 			if (showsOrders && document.visibilityState === "visible") loadOrders();
@@ -382,6 +383,13 @@ export function FootballerScreen({
 	function toLibrary() {
 		setTab("library");
 		watch.current?.freshen();
+	}
+
+	/** The library as the profile's number counts it: every clip, from the top. */
+	function toAllClips() {
+		setFilter("all");
+		libraryScroll.current = 0;
+		toLibrary();
 	}
 
 	function watchFrom(clipId: string) {
@@ -668,22 +676,18 @@ export function FootballerScreen({
 				<section
 					inert={screens.length > 0}
 					aria-label="Profil"
-					className="absolute inset-0 flex flex-col gap-4 overflow-y-auto bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-(--above-menu)"
+					className="absolute inset-0 overflow-y-auto bg-background pt-[env(safe-area-inset-top)] pb-(--above-menu)"
 				>
-					<h1 className="text-xl font-semibold tracking-tight">Profil</h1>
-					<div className="min-w-0">
-						<p className="font-medium break-words">{user.name}</p>
-						<p className="text-sm break-all text-muted-foreground">{user.email}</p>
-					</div>
-					<div className="border-t pt-2">
-						<Button
-							variant="ghost"
-							className="h-14 w-full justify-start px-0 text-destructive"
-							onClick={onLogOut}
-						>
-							Wyloguj
-						</Button>
-					</div>
+					<Profile
+						user={user}
+						clips={latest ? pool.length : null}
+						saved={latest ? savedClips.length : null}
+						sent={orders.kind === "ready" ? orders.orders.length : null}
+						onClips={toAllClips}
+						onSaved={makeReel}
+						onSent={() => setTab("reels")}
+						onLogOut={onLogOut}
+					/>
 				</section>
 			)}
 

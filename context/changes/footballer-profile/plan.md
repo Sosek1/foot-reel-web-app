@@ -294,28 +294,28 @@ None. Undoing the change is reverting its commits; passwords already changed sta
 
 #### Automated
 
-- [x] 1.1 After a change the old password is refused, the new one logs in, and the same browser's next request and its next token refresh work
-- [x] 1.2 Another session of the same footballer cannot refresh after a change
-- [x] 1.3 A change with an expired access token works and leaves a working session
-- [x] 1.4 A change works with `secureChange` and a session older than 24 hours, and with `requireCurrent`
-- [x] 1.5 A wrong current password answers 422, changes nothing and leaves the session working
-- [x] 1.6 When the answer to the change is lost, the answer is 503 `unclear` within 7 seconds, the session works, and the same request sent again answers 204, also with the cookie from before the change
-- [x] 1.7 Every other refusal of the contract has a test for its status and code, and an administrator gets 403 with their password unchanged
-- [x] 1.8 After an administrator sets a new password, a phone still logged in with the old one cannot change it by giving the old one, and passwords and addresses are in no log
-- [x] 1.9 Each cookie name is set once in a response
-- [x] 1.10 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 After a change the old password is refused, the new one logs in, and the same browser's next request and its next token refresh work — 7e62158
+- [x] 1.2 Another session of the same footballer cannot refresh after a change — 7e62158
+- [x] 1.3 A change with an expired access token works and leaves a working session — 7e62158
+- [x] 1.4 A change works with `secureChange` and a session older than 24 hours, and with `requireCurrent` — 7e62158
+- [x] 1.5 A wrong current password answers 422, changes nothing and leaves the session working — 7e62158
+- [x] 1.6 When the answer to the change is lost, the answer is 503 `unclear` within 7 seconds, the session works, and the same request sent again answers 204, also with the cookie from before the change — 7e62158
+- [x] 1.7 Every other refusal of the contract has a test for its status and code, and an administrator gets 403 with their password unchanged — 7e62158
+- [x] 1.8 After an administrator sets a new password, a phone still logged in with the old one cannot change it by giving the old one, and passwords and addresses are in no log — 7e62158
+- [x] 1.9 Each cookie name is set once in a response — 7e62158
+- [x] 1.10 `npm test`, `npm run check` and `npm run lint` pass — 7e62158
 - [ ] 1.11 The deploy and its smoke test pass
-- [x] 1.12 When the session grows from one cookie to two between the refresh and the login, the browser ends up with the new session only
+- [x] 1.12 When the session grows from one cookie to two between the refresh and the login, the browser ends up with the new session only — 7e62158
 
 ### Phase 2: The profile with its numbers
 
 #### Automated
 
-- [ ] 2.1 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 2.2 Scripted browser run: the three numbers equal the contents of "Wszystkie", of the clips offered for a new reel and of "Rolki", also after saving a clip, removing a clip and sending an order
-- [ ] 2.3 Scripted browser run: each tap opens its screen, "Klipy" on "Wszystkie" also after another filter was left on, and Back from the new reel returns to the profile
-- [ ] 2.4 Scripted browser run: with the clip list or the orders failing, "–" shows instead of 0
-- [ ] 2.5 Screenshots at 360 and 390 px, with a long name and e-mail, compared with the prototype
+- [x] 2.1 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.2 Scripted browser run: the three numbers equal the contents of "Wszystkie", of the clips offered for a new reel and of "Rolki", also after saving a clip, removing a clip and sending an order
+- [x] 2.3 Scripted browser run: each tap opens its screen, "Klipy" on "Wszystkie" also after another filter was left on, and Back from the new reel returns to the profile
+- [x] 2.4 Scripted browser run: with the clip list or the orders failing, "–" shows instead of 0
+- [x] 2.5 Screenshots at 360 and 390 px, with a long name and e-mail, compared with the prototype
 - [ ] 2.6 The deploy and its smoke test pass
 
 ### Phase 3: The "Zmień hasło" screen
