@@ -36,7 +36,7 @@ them were chosen on purpose, and what does closing the rest touch?
 
 - The live prototype, version `1798571074-bcd8` (2026-12-29 19:04 UTC), still the newest on 2026-12-30. The copies in the project files are
   older; `order-review/` is the nearest. Line numbers marked P are those of the live `project/Main.dc.html`, which is **not** in the project files.
-- Both were opened in desktop Chromium at 390x844, and eight screens also at 360x640. The app was the build of this commit with
+- Both were opened in desktop Chromium at 390x844, and six screens also at 360x640. The app was the build of this commit with
   made-up API answers holding the same clips, orders and notes as the prototype.
 - Pairs of pictures, prototype on the left: project files, `footballer-look/1-ogladanie.png`, `2-klipy-i-wybor.png`,
   `3-wysylanie-i-rolki.png`, `4-pozostale.png`.
