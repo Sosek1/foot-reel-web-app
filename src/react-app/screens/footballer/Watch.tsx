@@ -63,8 +63,9 @@ function storeMemory(key: string, memory: Memory) {
 export type WatchControl = {
 	/** The clip on screen, or null. */
 	shownId: () => string | null;
-	/** Fetches the list after an undo. If it cannot be had, the next `freshen` asks again. */
-	fetchOwed: () => void;
+	/** Fetches the list after an undo, or a change without a clear answer. If it cannot be had, the
+	 * next `freshen` asks again. */
+	fetchOwed: () => Promise<WatchableClip[] | null>;
 	/** Fetches the list again, and answers with the known clips. */
 	refresh: () => Promise<WatchableClip[] | null>;
 	/** The same after the first list could not be had. */
@@ -135,8 +136,8 @@ export function Watch({
 	const fetchedAt = useRef(0);
 	/** The newest list the server gave, the one the rest of the screens show. */
 	const newest = useRef<Listed>(NOTHING);
-	/** An undo asked for a list that has not come yet. */
-	const owed = useRef(false);
+	/** A change asked for a list that has not come yet: only one asked for after this ticket will do. */
+	const owed = useRef<number | null>(null);
 	/** How many times a list was taken in. An answer asked for before the last time comes too late. */
 	const jumps = useRef(0);
 	/** A return was due a look for new clips, but the list could not be had. */
@@ -171,7 +172,7 @@ export function Watch({
 					.map((clip) => clip.id),
 				ticket,
 			);
-			owed.current = false;
+			if (owed.current !== null && ticket > owed.current) owed.current = null;
 			newest.current = list;
 			onList(list, ticket);
 			return list;
@@ -270,15 +271,18 @@ export function Watch({
 				return shown.kind === "ready" ? (shown.clips[shown.current]?.id ?? null) : null;
 			},
 			fetchOwed: () => {
-				owed.current = true;
-				void refresh();
+				owed.current = marks.ticket();
+				return refresh();
 			},
 			refresh,
 			reload,
 			freshen: () => {
 				const { kind } = poolRef.current;
 				if (kind === "failed") reload();
-				else if (kind === "ready" && (owed.current || linksAreOld(fetchedAt.current, Date.now()))) {
+				else if (
+					kind === "ready" &&
+					(owed.current !== null || linksAreOld(fetchedAt.current, Date.now()))
+				) {
 					void refresh();
 				}
 			},
@@ -291,7 +295,7 @@ export function Watch({
 				takeIn(clips, index, null);
 			},
 		}),
-		[present, refresh, reload, remember, takeIn],
+		[marks, present, refresh, reload, remember, takeIn],
 	);
 
 	const current = pool.kind === "ready" ? pool.current : null;

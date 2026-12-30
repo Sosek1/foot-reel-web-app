@@ -115,6 +115,9 @@ export function Player({
 	const problem =
 		id === null || isRemoved ? undefined : removal.gone.has(id) ? "gone" : broken.get(id);
 	const shouldPlay = id !== null && !paused && !covered && !hidden && !problem && !isRemoved;
+	/** Clips with something else in the place of their video. */
+	const unseen = (clipId: string) =>
+		broken.has(clipId) || removed.has(clipId) || removal.gone.has(clipId);
 	/** The column's buttons that belong to a clip which can still be watched. */
 	const offered = id !== null && problem !== "gone" && !isRemoved;
 
@@ -264,6 +267,8 @@ export function Player({
 			for (const clipId of restored) next.delete(clipId);
 			return next;
 		});
+		// A pause from before the removal is over too: the clip plays.
+		if (now.current.id !== null && restored.includes(now.current.id)) setPause(null);
 		for (const clipId of restored) {
 			failures.current.delete(clipId);
 			const video = elementOf(clipId);
@@ -281,12 +286,13 @@ export function Player({
 	/** Until the answer is taken in, the button the focus goes to is disabled. */
 	const waiting = id !== null && removal.pending.has(id);
 	useEffect(() => {
-		if (waiting) return;
+		// Nor can it take the focus while the note's drawer or another tab lies over it.
+		if (waiting || covered) return;
 		const before = focused.current;
 		focused.current = { id, isRemoved };
 		if (before.id !== id || before.isRemoved === isRemoved) return;
 		(isRemoved ? undoButton : binButton).current?.focus({ preventScroll: true });
-	}, [id, isRemoved, waiting]);
+	}, [id, isRemoved, waiting, covered]);
 
 	useEffect(() => {
 		const video = elementOf(id);
@@ -529,7 +535,7 @@ export function Player({
 						aria-hidden={index !== current}
 						className="flex h-full snap-start snap-always items-center justify-center"
 					>
-						{!broken.has(item.id) && !removed.has(item.id) && Math.abs(index - current) <= 1 && (
+						{!unseen(item.id) && Math.abs(index - current) <= 1 && (
 							<LoaderCircle aria-hidden className="size-8 animate-spin text-white/70" />
 						)}
 					</div>
@@ -620,11 +626,7 @@ export function Player({
 						style={{
 							top: `${(index ?? 0) * 100}%`,
 							visibility:
-								index === null ||
-								broken.has(clips[index]?.id ?? "") ||
-								removed.has(clips[index]?.id ?? "")
-									? "hidden"
-									: "visible",
+								index === null || unseen(clips[index]?.id ?? "") ? "hidden" : "visible",
 						}}
 					/>
 				))}
@@ -664,7 +666,10 @@ export function Player({
 			{!welcome && !isRemoved && removal.failure?.clipId === id && !removal.failure?.undo && (
 				<p
 					role="alert"
-					className="pointer-events-none absolute inset-x-6 top-1/2 z-20 mx-auto w-fit -translate-y-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-sm"
+					className={`pointer-events-none absolute inset-x-6 top-1/2 z-20 mx-auto w-fit rounded-2xl bg-black/75 px-4 py-2 text-center text-sm ${
+						// Below the clip's own message, when there is one.
+						problem ? "translate-y-12" : "-translate-y-1/2"
+					}`}
 				>
 					{removal.failure && failureText(removal.failure)}
 				</p>

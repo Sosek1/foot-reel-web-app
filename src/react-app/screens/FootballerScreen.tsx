@@ -309,7 +309,7 @@ export function FootballerScreen({
 		);
 		if (missing.length === 0) return;
 		for (const { id } of missing) askedFor.current.add(id);
-		watch.current?.fetchOwed();
+		void watch.current?.fetchOwed();
 	}, [latest, removedIds]);
 
 	useEffect(() => {
@@ -326,11 +326,12 @@ export function FootballerScreen({
 		setFailure(null);
 	}
 
-	/** Whether the footballer is looking at this clip, in the preview or in the player. */
+	/** Whether this clip, in the preview or in the player, can show the footballer a message. */
 	function onScreen(clipId: string) {
 		const stack = back.snapshot();
 		const top = stack[stack.length - 1];
-		if (top) return (top.kind === "preview" || top.kind === "note") && top.clipId === clipId;
+		// The note's drawer covers the clip, and a sent reel's preview knows nothing of removals.
+		if (top) return top.kind === "preview" && !top.readOnly && top.clipId === clipId;
 		return tabRef.current === "watch" && watch.current?.shownId() === clipId;
 	}
 
@@ -346,7 +347,7 @@ export function FootballerScreen({
 		});
 		if (outcome === "done") return;
 		// The server may have done it, and only its answer was lost.
-		void watch.current?.refresh();
+		const fetched = watch.current?.fetchOwed();
 		if (outcome === "gone") {
 			setGoneClips((old) => new Set(old).add(clipId));
 		} else if (onScreen(clipId)) {
@@ -354,7 +355,12 @@ export function FootballerScreen({
 		} else {
 			const what = removed ? "Klip nie został usunięty." : "Klip nie został przywrócony.";
 			const why = outcome === "offline" ? "Brak internetu." : "Spróbuj ponownie.";
-			setNotice({ text: `${what} ${why}` });
+			const told = { text: `${what} ${why}` };
+			setNotice(told);
+			// Untrue after all, when the list shows the change.
+			if ((await fetched) && removals.snapshot().has(clipId) === removed) {
+				setNotice((shown) => (shown === told ? null : shown));
+			}
 		}
 	}
 

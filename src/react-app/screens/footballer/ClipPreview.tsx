@@ -8,7 +8,7 @@ import { InReelBadge } from "./ClipTile";
 import { RemovedClip, type Removal } from "./RemovedClip";
 
 export function ClipPreview({
-	clip,
+	clip: listed,
 	sound,
 	saved,
 	inReel,
@@ -41,6 +41,9 @@ export function ClipPreview({
 	refresh: () => Promise<WatchableClip[] | null>;
 	onClose: () => void;
 }) {
+	// The server's answer to a removal may know that the clip is gone before the list does.
+	const clip = listed && removal.gone.has(listed.id) ? undefined : listed;
+	const id = clip?.id;
 	const video = useRef<HTMLVideoElement>(null);
 	const close = useRef<HTMLButtonElement>(null);
 	const [paused, setPaused] = useState(false);
@@ -51,7 +54,6 @@ export function ClipPreview({
 	const retried = useRef(false);
 	/** The footballer's own pause, which outlasts the drawer. */
 	const stopped = useRef(false);
-	const id = clip?.id;
 	const removed = Boolean(onRemove) && id !== undefined && removal.removed.has(id);
 	const waiting = id !== undefined && removal.pending.has(id);
 
@@ -68,10 +70,11 @@ export function ClipPreview({
 	const focused = useRef(removed);
 	useEffect(() => {
 		// Until the answer is taken in, the button the focus goes to is disabled.
-		if (waiting || focused.current === removed) return;
+		// Nor can it take the focus while the note's drawer lies over it.
+		if (waiting || covered || focused.current === removed) return;
 		focused.current = removed;
 		(removed ? undoButton : binButton).current?.focus();
-	}, [removed, waiting]);
+	}, [removed, waiting, covered]);
 
 	const again = useCallback(async () => {
 		setFailed(false);
@@ -83,7 +86,10 @@ export function ClipPreview({
 	useEffect(() => close.current?.focus(), []);
 
 	useEffect(() => {
-		if (removed) stopped.current = false;
+		if (removed) {
+			stopped.current = false;
+			retried.current = false;
+		}
 		const element = video.current;
 		if (!element) return;
 		element.muted = !sound;
@@ -153,7 +159,10 @@ export function ClipPreview({
 			{clip && !removed && removal.failure?.clipId === id && !removal.failure?.undo && (
 				<p
 					role="alert"
-					className="pointer-events-none absolute inset-x-6 top-1/2 z-20 mx-auto w-fit -translate-y-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-sm"
+					className={`pointer-events-none absolute inset-x-6 top-1/2 z-20 mx-auto w-fit rounded-2xl bg-black/75 px-4 py-2 text-center text-sm ${
+						// Below the clip's own message, when there is one.
+						failed ? "translate-y-12" : "-translate-y-1/2"
+					}`}
 				>
 					{removal.failure && failureText(removal.failure)}
 				</p>

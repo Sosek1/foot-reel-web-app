@@ -252,7 +252,7 @@ describe("orders and removed clips", () => {
 		expect((await send(orderId, [id])).status).toBe(200);
 	});
 
-	it("changes nothing in the administrator's order, list of orders or download", async () => {
+	it("changes nothing in the administrator's order, list of orders, download or preview", async () => {
 		const id = clip(footballer, "gol.mp4");
 		tables.notes.push({
 			footballer_id: footballer,
@@ -264,11 +264,14 @@ describe("orders and removed clips", () => {
 		const before = [await adminJson(`orders/${orderId}`), await adminJson("orders")];
 		const download = `footballers/${footballer}/clips/${id}/download`;
 		const link = await adminJson(download);
+		const watch = `footballers/${footballer}/clips/${id}/link`;
+		const watched = await adminJson(watch);
 
 		await remove(id);
 
 		expect([await adminJson(`orders/${orderId}`), await adminJson("orders")]).toEqual(before);
 		expect(await adminJson(download)).toEqual(link);
+		expect(await adminJson(watch)).toEqual(watched);
 		expect(JSON.stringify(before)).toContain("gol.mp4");
 	});
 });
