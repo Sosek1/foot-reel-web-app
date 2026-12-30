@@ -1,10 +1,10 @@
 ---
 change_id: clip-library
 title: Show the footballer all their clips on a "Klipy" screen
-status: impl_reviewed
+status: archived
 created: 2026-12-30
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T11:53:29Z
 ---
 
 ## Notes
