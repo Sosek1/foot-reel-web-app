@@ -7,11 +7,16 @@ const SWIPE_PX = 30;
 /** Lies over the first clip to be watched. A swipe up does exactly what the button does. */
 export function Welcome({
 	start,
+	total,
+	left,
 	saved,
 	onBegin,
 	onMakeReel,
 }: {
 	start: Start;
+	/** The clips in the pool, and how many of them "Nowe" counts. */
+	total: number;
+	left: number;
 	/** Saved clips that are not in a reel yet. */
 	saved: number;
 	onBegin: () => void;
@@ -19,6 +24,7 @@ export function Welcome({
 }) {
 	const from = useRef<number | null>(null);
 	if (start.kind === "end") return null;
+	const words = welcomeText({ total, left, saved });
 
 	return (
 		<div
@@ -38,18 +44,16 @@ export function Welcome({
 		>
 			<div className="flex flex-col gap-2">
 				<h1 className="text-3xl font-semibold tracking-tight text-balance">
-					{welcomeText(start.kind, start.count, saved)}
+					{words.title}
 				</h1>
-				<p className="text-base text-pretty text-white/80">
-					Zapisz te, z których chcesz mieć rolkę. Kolejne klipy przesuwasz palcem w górę.
-				</p>
+				<p className="text-base text-pretty text-white/80">{words.text}</p>
 			</div>
-			<div className="flex flex-col gap-2">
+			<div className="flex flex-col gap-1">
 				<Button className="h-12 w-full" onClick={onBegin}>
-					{start.kind === "continue" ? "Oglądaj dalej" : "Oglądaj"}
+					{words.button}
 				</Button>
 				{saved > 0 && (
-					<Button variant="secondary" className="h-12 w-full" onClick={onMakeReel}>
+					<Button variant="ghost" className="h-12 w-full" onClick={onMakeReel}>
 						Zrób rolkę
 					</Button>
 				)}

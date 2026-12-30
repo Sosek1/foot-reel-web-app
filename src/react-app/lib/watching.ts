@@ -1,6 +1,8 @@
 // The rules of watching one's clips, apart from the screen: no React, DOM, storage or clock.
 // A place in the list is an index into the pool; the place after the last clip is the end screen.
 
+import type { ClipReel } from "./clip-reels";
+
 export type WatchableClip = {
 	id: string;
 	url: string;
@@ -9,6 +11,8 @@ export type WatchableClip = {
 	marked: boolean;
 	/** In an order that was sent. */
 	inReel: boolean;
+	/** Those orders, newest first. An answer from before the reels were listed has none. */
+	reels?: ClipReel[];
 	/** Watched, as far as the server knew when it was asked. */
 	watched: boolean;
 	/** The note on the clip as the server knew it, empty when there is none. */
@@ -31,8 +35,7 @@ export type Memory = {
 
 export type StartKind = "first" | "new" | "continue" | "end";
 
-/** `count` is the number of clips the welcome speaks of. */
-export type Start = { index: number; kind: StartKind; count: number };
+export type Start = { index: number; kind: StartKind };
 
 const HIDDEN_BEFORE_FETCH_MS = 5 * 60_000;
 /** Links last 60 minutes. */
@@ -53,20 +56,20 @@ export function elementClips(current: number, count: number): (number | null)[] 
 }
 
 export function startAt(memory: Memory | null, ids: string[]): Start {
-	if (!memory) return { index: 0, kind: "first", count: ids.length };
+	if (!memory) return { index: 0, kind: "first" };
 
 	const seen = new Set(memory.ids);
 	const fresh = ids.filter((id) => !seen.has(id));
-	if (fresh.length > 0) return { index: ids.indexOf(fresh[0]!), kind: "new", count: fresh.length };
+	if (fresh.length > 0) return { index: ids.indexOf(fresh[0]!), kind: "new" };
 
-	const end: Start = { index: ids.length, kind: "end", count: 0 };
+	const end: Start = { index: ids.length, kind: "end" };
 	if (memory.at === null) return end;
 	// The clip itself, or if it was deleted the nearest one after it that is still there.
 	const stopped = memory.ids.indexOf(memory.at);
 	const following = stopped < 0 ? [] : memory.ids.slice(stopped + 1);
 	for (const id of [memory.at, ...following]) {
 		const index = ids.indexOf(id);
-		if (index >= 0) return { index, kind: "continue", count: ids.length - index };
+		if (index >= 0) return { index, kind: "continue" };
 	}
 	return end;
 }
@@ -147,12 +150,48 @@ export const toSendText = (count: number) => `${clipsText(count)} do montażu`;
 export const sentText = (count: number) =>
 	`${clipsText(count)} ${form(count, "poszedł", "poszły", "poszło")} do montażu`;
 
-/** `saved` counts the saved clips that are not in a reel yet. */
-export function welcomeText(kind: Exclude<StartKind, "end">, count: number, saved = 0) {
-	// New clips still come first.
-	if (kind === "continue" && saved > 0) return `Masz ${savedText(saved)}`;
-	const clips = form(count, "klip", "klipy", "klipów");
-	if (kind === "first") return `Masz ${count} ${clips} do obejrzenia`;
-	if (kind === "new") return `Masz ${count} ${form(count, "nowy", "nowe", "nowych")} ${clips}`;
-	return `${form(count, "Został", "Zostały", "Zostało")} ${count} ${clips} do obejrzenia`;
+const toWatch = (count: number) => `${clipsText(count)} do obejrzenia`;
+
+const leftText = (count: number) =>
+	`${form(count, "Został", "Zostały", "Zostało")} ${toWatch(count)}`;
+
+const SAVE_THEM = "Zapisz te, z których chcesz mieć rolkę.";
+
+/**
+ * The welcome over the clips. `total` is the pool, `left` is what "Nowe" counts, and `saved` the saved
+ * clips that are not in a reel yet. The first case that fits applies.
+ */
+export function welcomeText({ total, left, saved }: { total: number; left: number; saved: number }) {
+	const go = "Oglądaj dalej";
+	if (saved > 0) {
+		const one = saved === 1;
+		const text =
+			left > 0
+				? `${leftText(left)}. Zapisz kolejne albo zrób rolkę z ${one ? "tego, który już masz" : "tych, które już masz"}.`
+				: `Wszystko obejrzane. Możesz zrobić z ${one ? "niego" : "nich"} rolkę.`;
+		return { title: `Masz ${savedText(saved)}`, text, button: go };
+	}
+	if (left === total) {
+		const text = `${SAVE_THEM} Kolejne klipy przesuwasz palcem w górę.`;
+		return { title: `Masz ${toWatch(total)}`, text, button: "Oglądaj" };
+	}
+	if (left > 0) {
+		const text = `${SAVE_THEM} Potem wybierzesz, które wysłać do montażu.`;
+		return { title: leftText(left), text, button: go };
+	}
+	const text = "Obejrzyj klipy jeszcze raz i zapisz te, z których chcesz mieć rolkę.";
+	return { title: "Wszystko obejrzane", text, button: go };
+}
+
+/** After the last clip. `fresh` counts the saved clips that are not in a reel yet. */
+export function endText({ fresh, anySaved }: { fresh: number; anySaved: boolean }) {
+	const title = "To już wszystkie klipy";
+	if (fresh > 0) {
+		const ask = fresh === 1 ? "Wyślij go do montażu." : "Wybierz najlepsze i wyślij do montażu.";
+		return { title: "Czas na rolkę", text: `${title}, a Ty masz ${savedText(fresh)}. ${ask}` };
+	}
+	const text = anySaved
+		? "Wszystkie zapisane były już w rolce."
+		: "Żaden nie jest zapisany. Obejrzyj je jeszcze raz i zapisz choć jeden, żeby zrobić rolkę.";
+	return { title, text };
 }

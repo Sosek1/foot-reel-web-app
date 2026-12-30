@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	afterFailure,
 	elementClips,
+	endText,
 	linksAreOld,
 	orderText,
 	readMemory,
@@ -60,11 +61,11 @@ describe("where watching starts", () => {
 	it("is the first new clip, before the place where they stopped", () => {
 		const withNew = [...ids(41, 50), ...pool];
 
-		expect(startAt(stoppedAt12, withNew)).toEqual({ index: 0, kind: "new", count: 10 });
+		expect(startAt(stoppedAt12, withNew)).toEqual({ index: 0, kind: "new" });
 	});
 
 	it("is the place where they stopped when nothing is new", () => {
-		expect(startAt(stoppedAt12, pool)).toEqual({ index: 11, kind: "continue", count: 29 });
+		expect(startAt(stoppedAt12, pool)).toEqual({ index: 11, kind: "continue" });
 	});
 
 	it("is the second new clip after leaving there", () => {
@@ -73,14 +74,13 @@ describe("where watching starts", () => {
 		expect(startAt({ ids: withNew, at: "clip-42" }, withNew)).toEqual({
 			index: 1,
 			kind: "continue",
-			count: 49,
 		});
 	});
 
 	it("is a new clip that lies in the middle of the pool", () => {
 		const withNew = [...ids(1, 20), "clip-new", ...ids(21, 40)];
 
-		expect(startAt(stoppedAt12, withNew)).toEqual({ index: 20, kind: "new", count: 1 });
+		expect(startAt(stoppedAt12, withNew)).toEqual({ index: 20, kind: "new" });
 	});
 
 	it("is the next clip left of the remembered order when that one was deleted", () => {
@@ -101,7 +101,7 @@ describe("where watching starts", () => {
 
 	it("is the first clip when nothing readable is remembered", () => {
 		for (const text of [null, "", "nonsense", "null", "[]", '{"ids":"a","at":null}', '{"ids":[1],"at":null}', '{"ids":[]}']) {
-			expect(startAt(readMemory(text), pool)).toEqual({ index: 0, kind: "first", count: 40 });
+			expect(startAt(readMemory(text), pool)).toEqual({ index: 0, kind: "first" });
 		}
 	});
 
@@ -125,7 +125,6 @@ describe("coming back to an open page", () => {
 		expect(returnStart(seen, ids(1, 3), ["clip-4", ...ids(1, 3)])).toEqual({
 			index: 0,
 			kind: "new",
-			count: 1,
 		});
 	});
 
@@ -138,7 +137,7 @@ describe("coming back to an open page", () => {
 	});
 
 	it("welcomes the first clips to an empty pool, and nobody who has not watched yet twice", () => {
-		expect(returnStart(null, [], ids(1, 2))).toEqual({ index: 0, kind: "first", count: 2 });
+		expect(returnStart(null, [], ids(1, 2))).toEqual({ index: 0, kind: "first" });
 		expect(returnStart(null, ids(1, 2), ids(1, 2))).toBeNull();
 		expect(returnStart(null, [], [])).toBeNull();
 	});
@@ -184,37 +183,96 @@ describe("limits", () => {
 	});
 });
 
-describe("the welcome's words", () => {
+const HINT = "Zapisz te, z których chcesz mieć rolkę.";
+
+describe("the welcome", () => {
+	it("speaks of the saved clips first, with clips left to watch", () => {
+		expect(welcomeText({ total: 20, left: 6, saved: 4 })).toEqual({
+			title: "Masz 4 zapisane klipy",
+			text: "Zostało 6 klipów do obejrzenia. Zapisz kolejne albo zrób rolkę z tych, które już masz.",
+			button: "Oglądaj dalej",
+		});
+	});
+
+	it("speaks of the saved clips when everything is watched", () => {
+		expect(welcomeText({ total: 20, left: 0, saved: 4 })).toEqual({
+			title: "Masz 4 zapisane klipy",
+			text: "Wszystko obejrzane. Możesz zrobić z nich rolkę.",
+			button: "Oglądaj dalej",
+		});
+	});
+
+	it("invites to a pool of which nothing is watched, and teaches the swipe", () => {
+		expect(welcomeText({ total: 20, left: 20, saved: 0 })).toEqual({
+			title: "Masz 20 klipów do obejrzenia",
+			text: `${HINT} Kolejne klipy przesuwasz palcem w górę.`,
+			button: "Oglądaj",
+		});
+	});
+
+	it("names what is left of a pool partly watched", () => {
+		expect(welcomeText({ total: 20, left: 6, saved: 0 })).toEqual({
+			title: "Zostało 6 klipów do obejrzenia",
+			text: `${HINT} Potem wybierzesz, które wysłać do montażu.`,
+			button: "Oglądaj dalej",
+		});
+	});
+
+	it("says when everything is watched and nothing saved", () => {
+		expect(welcomeText({ total: 20, left: 0, saved: 0 })).toEqual({
+			title: "Wszystko obejrzane",
+			text: "Obejrzyj klipy jeszcze raz i zapisz te, z których chcesz mieć rolkę.",
+			button: "Oglądaj dalej",
+		});
+	});
+
+	it("speaks of one saved clip in the singular", () => {
+		expect(welcomeText({ total: 3, left: 1, saved: 1 }).text).toBe(
+			"Został 1 klip do obejrzenia. Zapisz kolejne albo zrób rolkę z tego, który już masz.",
+		);
+		expect(welcomeText({ total: 3, left: 0, saved: 1 }).text).toBe(
+			"Wszystko obejrzane. Możesz zrobić z niego rolkę.",
+		);
+	});
+
 	it.each([
-		[1, "Masz 1 klip do obejrzenia", "Masz 1 nowy klip", "Został 1 klip do obejrzenia"],
-		[2, "Masz 2 klipy do obejrzenia", "Masz 2 nowe klipy", "Zostały 2 klipy do obejrzenia"],
-		[5, "Masz 5 klipów do obejrzenia", "Masz 5 nowych klipów", "Zostało 5 klipów do obejrzenia"],
-		[12, "Masz 12 klipów do obejrzenia", "Masz 12 nowych klipów", "Zostało 12 klipów do obejrzenia"],
-		[22, "Masz 22 klipy do obejrzenia", "Masz 22 nowe klipy", "Zostały 22 klipy do obejrzenia"],
-		[25, "Masz 25 klipów do obejrzenia", "Masz 25 nowych klipów", "Zostało 25 klipów do obejrzenia"],
-	])("has the right forms for %i", (count, first, fresh, left) => {
-		expect(welcomeText("first", count)).toBe(first);
-		expect(welcomeText("new", count)).toBe(fresh);
-		expect(welcomeText("continue", count)).toBe(left);
+		[1, "1 zapisany klip", "Masz 1 klip", "Został 1 klip"],
+		[2, "2 zapisane klipy", "Masz 2 klipy", "Zostały 2 klipy"],
+		[5, "5 zapisanych klipów", "Masz 5 klipów", "Zostało 5 klipów"],
+		[12, "12 zapisanych klipów", "Masz 12 klipów", "Zostało 12 klipów"],
+		[22, "22 zapisane klipy", "Masz 22 klipy", "Zostały 22 klipy"],
+		[25, "25 zapisanych klipów", "Masz 25 klipów", "Zostało 25 klipów"],
+	])("has the right forms for %i", (count, saved, all, left) => {
+		expect(welcomeText({ total: 30, left: 0, saved: count }).title).toBe(`Masz ${saved}`);
+		expect(welcomeText({ total: count, left: count, saved: 0 }).title).toBe(`${all} do obejrzenia`);
+		expect(welcomeText({ total: 30, left: count, saved: 0 }).title).toBe(`${left} do obejrzenia`);
+		expect(endText({ fresh: count, anySaved: true }).text).toContain(`a Ty masz ${saved}.`);
 	});
 });
 
-describe("saved clips in the welcome", () => {
-	it.each([
-		[1, "Masz 1 zapisany klip"],
-		[2, "Masz 2 zapisane klipy"],
-		[6, "Masz 6 zapisanych klipów"],
-		[12, "Masz 12 zapisanych klipów"],
-		[22, "Masz 22 zapisane klipy"],
-		[25, "Masz 25 zapisanych klipów"],
-	])("names %i saved clips when the footballer continues", (saved, text) => {
-		expect(welcomeText("continue", 3, saved)).toBe(text);
+describe("the end of the clips", () => {
+	it("asks for a reel while saved clips wait", () => {
+		expect(endText({ fresh: 6, anySaved: true })).toEqual({
+			title: "Czas na rolkę",
+			text: "To już wszystkie klipy, a Ty masz 6 zapisanych klipów. Wybierz najlepsze i wyślij do montażu.",
+		});
+		expect(endText({ fresh: 1, anySaved: true }).text).toBe(
+			"To już wszystkie klipy, a Ty masz 1 zapisany klip. Wyślij go do montażu.",
+		);
 	});
 
-	it("leaves new clips first", () => {
-		expect(welcomeText("new", 3, 6)).toBe("Masz 3 nowe klipy");
-		expect(welcomeText("first", 3, 6)).toBe("Masz 3 klipy do obejrzenia");
-		expect(welcomeText("continue", 3, 0)).toBe("Zostały 3 klipy do obejrzenia");
+	it("says when every saved clip was in a reel", () => {
+		expect(endText({ fresh: 0, anySaved: true })).toEqual({
+			title: "To już wszystkie klipy",
+			text: "Wszystkie zapisane były już w rolce.",
+		});
+	});
+
+	it("asks to save one when nothing is saved", () => {
+		expect(endText({ fresh: 0, anySaved: false })).toEqual({
+			title: "To już wszystkie klipy",
+			text: "Żaden nie jest zapisany. Obejrzyj je jeszcze raz i zapisz choć jeden, żeby zrobić rolkę.",
+		});
 	});
 });
 
@@ -223,7 +281,7 @@ describe("starting from the beginning", () => {
 		const memory = seenMemory(["a", "b", "c"], "a");
 
 		expect(startAt(memory, ["a", "b", "c"]).kind).toBe("continue");
-		expect(startAt(memory, ["d", "a", "b", "c"])).toEqual({ index: 0, kind: "new", count: 1 });
+		expect(startAt(memory, ["d", "a", "b", "c"])).toEqual({ index: 0, kind: "new" });
 	});
 });
 

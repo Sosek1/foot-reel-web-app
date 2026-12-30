@@ -93,6 +93,8 @@ export function Watch({
 	onList,
 	onFailed,
 	fresh,
+	total,
+	left,
 	onMakeReel,
 	onSound,
 	onWatched,
@@ -118,6 +120,9 @@ export function Watch({
 	/** Whether there is no list because it could not be had. */
 	onFailed: (failed: boolean) => void;
 	fresh: WatchableClip[];
+	/** The welcome's numbers, the same as "Klipy" shows. */
+	total: number;
+	left: number;
 	onMakeReel: () => void;
 	onSound: (on: boolean) => void;
 	onWatched: (clipId: string) => void;
@@ -435,6 +440,8 @@ export function Watch({
 			onNote={onNote}
 			onSave={marks.tap}
 			fresh={fresh}
+			total={total}
+			left={left}
 			onMakeReel={onMakeReel}
 			onSound={onSound}
 			onWatched={onWatched}

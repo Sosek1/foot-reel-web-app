@@ -8,11 +8,12 @@ import {
 } from "react";
 import { Clapperboard, Grid3x3, SquarePlay } from "lucide-react";
 import { api } from "@/lib/api";
+import { clipReels } from "@/lib/clip-reels";
 import { createClipNotes } from "@/lib/clip-notes";
 import { createClipRemovals, type RemovalFailure } from "@/lib/clip-removals";
 import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
-import type { LibraryFilter } from "@/lib/library";
+import { library, type LibraryFilter } from "@/lib/library";
 import { createMarks, type Marks, type MarkStorage } from "@/lib/marks";
 import { useStillPage } from "@/lib/still-page";
 import { createViews } from "@/lib/views";
@@ -176,8 +177,8 @@ export function FootballerScreen({
 	const [latest, setLatest] = useState<(ClipList & { ticket: number }) | null>(null);
 	/** There is no list, because it could not be had. */
 	const [listFailed, setListFailed] = useState(false);
-	/** Known to be in an order. That list was asked for, so it may not know yet. */
-	const [sentNow, setSentNow] = useState<readonly string[]>([]);
+	/** Orders known since the list of clips was asked for, which may not name them yet. */
+	const [sentNow, setSentNow] = useState<readonly Order[]>([]);
 	/** A send found clips that are gone, and the list is being fetched again. */
 	const [rechecking, setRechecking] = useState(false);
 	/** How many orders arrived since the screen opened. */
@@ -224,7 +225,7 @@ export function FootballerScreen({
 	);
 
 	const onSent = useCallback((order: Order) => {
-		setSentNow((ids) => [...ids, ...order.clipIds]);
+		setSentNow((old) => [...old, order]);
 		setSentCount((count) => count + 1);
 	}, []);
 	const { draft, unsent } = useDraft(user.id, marks.run, onSent, onRefused);
@@ -243,7 +244,10 @@ export function FootballerScreen({
 	/** Added to those known: an order is never taken back, but an answer may be late. */
 	const onOrders = useCallback(
 		(orders: Order[]) => {
-			setSentNow((ids) => [...new Set([...ids, ...orders.flatMap((order) => order.clipIds)])]);
+			// One of each ID, so that the list does not grow with every look.
+			setSentNow((old) => [
+				...new Map([...old, ...orders].map((order) => [order.id, order])).values(),
+			]);
 			void check();
 		},
 		[check],
@@ -282,14 +286,18 @@ export function FootballerScreen({
 	/** Removed ones too, for what a removal does not take away: sent reels and their clips. */
 	const known = useMemo(() => (latest ? knownClips(latest) : []), [latest]);
 	const places = useMemo(() => new Map(pool.map((clip, index) => [clip.id, index + 1])), [pool]);
-	const inReel = useMemo(
-		() => new Set([...known.filter((clip) => clip.inReel).map((clip) => clip.id), ...sentNow]),
-		[known, sentNow],
-	);
+	/** Clip ID to the reels that hold it. */
+	const reels = useMemo(() => clipReels(known, sentNow), [known, sentNow]);
+	const inReel = useMemo(() => new Set(reels.keys()), [reels]);
 	const savedClips = useMemo(() => pool.filter((clip) => saved.has(clip.id)), [pool, saved]);
 	const fresh = useMemo(
 		() => savedClips.filter((clip) => !inReel.has(clip.id)),
 		[savedClips, inReel],
+	);
+	/** As many as "Nowe" counts in "Klipy". */
+	const left = useMemo(
+		() => library(pool, { watched, saved, inReel }).new.length,
+		[pool, watched, saved, inReel],
 	);
 	const picked = useMemo(() => new Set(unsent.clipIds), [unsent.clipIds]);
 	const pickedClips = savedClips.filter((clip) => picked.has(clip.id));
@@ -634,6 +642,8 @@ export function FootballerScreen({
 					onList={onList}
 					onFailed={setListFailed}
 					fresh={fresh}
+					total={pool.length}
+					left={left}
 					onMakeReel={makeReel}
 					onSound={setSound}
 					onWatched={views.see}

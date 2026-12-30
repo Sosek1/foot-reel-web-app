@@ -277,6 +277,48 @@ describe("sending an order", () => {
 	});
 });
 
+describe("the reels of a clip in the list", () => {
+	async function reelsOf(cookie?: string) {
+		const response = await call("GET", "/api/clips", undefined, cookie);
+		expect(response.status).toBe(200);
+		const { clips, removed } = (await response.json()) as Record<
+			"clips" | "removed",
+			{ id: string; reels: { id: string; createdAt: string }[] }[]
+		>;
+		return Object.fromEntries([...clips, ...removed].map(({ id, reels }) => [id, reels]));
+	}
+
+	it("names each order that holds the clip, newest first, and none for a clip in none", async () => {
+		const [twice, once, never] = [clip(), clip(), clip()];
+		const [older, newer] = [uuid(), uuid()];
+		await send(older, [twice, once]);
+		tables.orders[0]!.created_at = "2026-01-01T10:00:00+00:00";
+		await send(newer, [twice]);
+		tables.orders[1]!.created_at = "2026-02-01T10:00:00+00:00";
+		// A removed clip keeps its reels.
+		await call("PUT", `/api/clips/${once}/removed`);
+
+		expect(await reelsOf()).toEqual({
+			[twice]: [
+				{ id: newer, createdAt: "2026-02-01T10:00:00+00:00" },
+				{ id: older, createdAt: "2026-01-01T10:00:00+00:00" },
+			],
+			[once]: [{ id: older, createdAt: "2026-01-01T10:00:00+00:00" }],
+			[never]: [],
+		});
+	});
+
+	it("never names another footballer's order", async () => {
+		const mine = clip();
+		const theirs = clip(other);
+		await send(uuid(), [theirs], "", cookies.other);
+		// Not something the app can write: an order of another footballer with my clip's ID.
+		tables.orders.push({ ...tables.orders[0]!, id: uuid(), clip_ids: [mine] });
+
+		expect(await reelsOf()).toEqual({ [mine]: [] });
+	});
+});
+
 describe("deleting a clip that was sent", () => {
 	const remove = (id: string) =>
 		call("DELETE", `/api/admin/footballers/${footballer}/clips/${id}`, undefined, cookies.admin);

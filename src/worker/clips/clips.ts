@@ -198,6 +198,8 @@ export type WatchableClip = {
 	marked: boolean;
 	/** In an order the footballer sent. */
 	inReel: boolean;
+	/** The footballer's orders that hold the clip, newest first. */
+	reels: { id: string; createdAt: string }[];
 	/** Played on the footballer's screen at least once. */
 	watched: boolean;
 	/** The footballer's note on the clip, empty when there is none. */
@@ -233,7 +235,14 @@ export async function watchableClips(
 	const noted = new Map(notes.map(({ clip_id, note }) => [clip_id, note]));
 	const watched = new Set(views);
 	const saved = new Set(marks);
-	const sent = new Set(orders.flatMap((order) => order.clip_ids));
+	// The orders come newest first, so each clip's reels do too.
+	const sent = new Map<string, WatchableClip["reels"]>();
+	for (const order of orders) {
+		for (const clipId of new Set(order.clip_ids)) {
+			const reels = sent.get(clipId) ?? [];
+			sent.set(clipId, [...reels, { id: order.id, createdAt: order.created_at }]);
+		}
+	}
 	const storage = createStorage(env);
 	const signed = await Promise.all(
 		clips.map(async ({ id, removedAt }) => {
@@ -249,6 +258,7 @@ export async function watchableClips(
 							picture,
 							marked: saved.has(id),
 							inReel: sent.has(id),
+							reels: sent.get(id) ?? [],
 							watched: watched.has(id),
 							note: noted.get(id) ?? "",
 						},

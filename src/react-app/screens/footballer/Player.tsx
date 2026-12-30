@@ -52,6 +52,8 @@ export function Player({
 	notes,
 	onNote,
 	fresh,
+	total,
+	left,
 	onMakeReel,
 	onSound,
 	onWatched,
@@ -79,6 +81,9 @@ export function Player({
 	onNote: (clipId: string, opener: HTMLElement) => void;
 	/** The saved clips that are not in a reel yet. */
 	fresh: WatchableClip[];
+	/** The welcome's numbers. */
+	total: number;
+	left: number;
 	onMakeReel: () => void;
 	onSound: (on: boolean) => void;
 	/** The clip on screen plays with no welcome over it. Called again and again as it does. */
@@ -729,6 +734,8 @@ export function Player({
 			{welcome && (
 				<Welcome
 					start={welcome}
+					total={total}
+					left={left}
 					saved={fresh.length}
 					onBegin={begin}
 					onMakeReel={onMakeReel}
