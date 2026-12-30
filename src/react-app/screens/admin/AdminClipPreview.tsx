@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, type ApiResult, type PoolClip } from "@/lib/api";
+import { sentAt } from "@/lib/notes";
 import { DeleteClipDialog } from "./DeleteClipDialog";
 import type { PreviewWords } from "./preview-words";
 
@@ -130,9 +131,12 @@ export function AdminClipPreview({
 
 				{pool && (
 					<div className="flex items-center justify-between gap-3 px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
-						<p className="text-sm text-white/75 tabular-nums">
-							{size(pool.clip.size)}, {new Date(pool.clip.createdAt).toLocaleDateString("pl-PL")}
-						</p>
+						<div className="text-sm text-white/75 tabular-nums">
+							<p>
+								{size(pool.clip.size)}, {new Date(pool.clip.createdAt).toLocaleDateString("pl-PL")}
+							</p>
+							{pool.clip.removedAt && <p>Usunięty przez piłkarza, {sentAt(pool.clip.removedAt)}</p>}
+						</div>
 						<Button variant="destructive" className="h-11" onClick={() => setDeleting(true)}>
 							Usuń
 						</Button>

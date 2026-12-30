@@ -124,11 +124,18 @@ export function FootballerClips({
 						<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
 							<button
 								type="button"
-								aria-label={`Podgląd: ${clip.name}`}
+								aria-label={`Podgląd: ${clip.name}${clip.removedAt ? ", usunięty przez piłkarza" : ""}`}
 								onClick={() => onPreview(clip)}
 								className="absolute inset-0"
 							>
-								<ClipPicture src={clip.picture} label={clip.name} />
+								<span className={`absolute inset-0 ${clip.removedAt ? "opacity-40" : ""}`}>
+									<ClipPicture src={clip.picture} label={clip.name} />
+								</span>
+								{clip.removedAt && (
+									<span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-black/75 px-1 py-0.5 text-[11px] leading-tight text-white">
+										Usunięty przez piłkarza
+									</span>
+								)}
 							</button>
 						</li>
 					))}

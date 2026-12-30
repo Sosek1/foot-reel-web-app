@@ -44,7 +44,14 @@ export type Footballer = { id: string; name: string; email: string };
 export const isUnclear = (result: ApiResult<unknown>) =>
 	!result.ok && (result.status === 0 || result.status >= 500);
 
-export type Clip = { id: string; name: string; size: number; createdAt: string };
+export type Clip = {
+	id: string;
+	name: string;
+	size: number;
+	createdAt: string;
+	/** When the footballer removed it, or null. */
+	removedAt: string | null;
+};
 
 /** A null name is an account that is no longer a footballer's. */
 export type OrderSender = { id: string; name: string | null };
