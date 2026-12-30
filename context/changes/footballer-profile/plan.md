@@ -50,7 +50,7 @@ No setup is needed from the user before the change goes live. The minimum length
 
 ## Critical Implementation Details
 
-- **Commit cookies once the session check has passed, whatever follows.** Any later step may have replaced the browser's session, and a change without an answer may already have ended the old one. One request can now store the session up to three times, so `commit` must write each cookie name once, with its last value.
+- **Commit cookies once the session check has passed, whatever follows.** Any later step may have replaced the browser's session, and a change without an answer may already have ended the old one. One request can now store the session up to three times, so `commit` must write each cookie name once, with its last value. The library removes only the cookies it sees through `getAll`, so `getAll` must know the writes collected so far. Otherwise a session that grows from one cookie to two leaves the old one in the browser, where it is read first (reproduced in the plan review, F1).
 - **A wrong current password may be a change that already worked.** If the answer to the first try was lost, the repeat's current password is out of date. So when the login with the current password is refused, the Worker tries the new one: if that logs in, the password is already as wanted and the answer is success.
 - **401 only for a dead session.** The app leads any 401 to the login screen, so a wrong current password is 422.
 - **"Not changed" and "not known" are different answers.** A failure before the change is sent is `auth_unavailable`; no clear answer to the change itself is `unclear`.
@@ -65,11 +65,11 @@ No setup is needed from the user before the change goes live. The minimum length
 
 #### 1. The fake
 
-**File**: `test/fake-auth.ts`
+**Files**: `test/fake-auth.ts`, `test/fake-auth-server.ts`
 
 **Intent**: Make `PUT /user` change the password by Supabase's rules, so that tests can prove who stays logged in.
 
-**Contract**: `PUT /user` with a password, checked in this order: with the setting `secureChange` on, a session created over 24 hours ago gets 400 `reauthentication_needed`; with `requireCurrent` on, a missing or wrong `current_password` gets 400 (`current_password_required`, `current_password_invalid`); the present password gets 422 `same_password`; under `minPasswordLength` (8) gets 422 `weak_password`. Otherwise the password changes and all of the user's sessions end except the caller's. Sessions remember when they were created, kept through a refresh, and a test can make them older. A genuine token whose session is gone gets 403 `session_not_found`. A new fault `"lost"` does the work and never answers. `GET /user` and the administrator's functions stay as they are.
+**Contract**: `PUT /user` with a password, checked in this order: with the setting `secureChange` on, a session created over 24 hours ago gets 400 `reauthentication_needed`; with `requireCurrent` on, a missing or wrong `current_password` gets 400 (`current_password_required`, `current_password_invalid`); the present password gets 422 `same_password`; under `minPasswordLength` (8) gets 422 `weak_password`. Otherwise the password changes and all of the user's sessions end except the caller's. Sessions remember when they were created, kept through a refresh, and a test can make them older. A genuine token whose session is gone gets 403 `session_not_found`. A new fault `"lost"` does the work and never answers. `GET /user` and the administrator's functions stay as they are. The fake server gets one more `/__fake/` address that changes the settings and ends a user's sessions, for the browser runs of Phase 3.
 
 #### 2. The rules
 
@@ -92,7 +92,7 @@ No setup is needed from the user before the change goes live. The minimum length
 3. Login with the e-mail from the session's claims and the current password. 429 is `too_many_attempts`; an outage or time limit is `auth_unavailable`; refused leads to one login with the new password, where success is `"changed"`, refusal is `wrong_password`, and 429 or an outage are as before.
 4. `updateUser` with `password` and `current_password`. `weak_password` is passed on; `same_password` is `"changed"`; 429 is `too_many_attempts`, checked before `isUnavailable`; a time limit, 5xx or `isUnavailable` is `unclear`; any other refusal is logged and is `auth_unavailable`.
 
-Logs name the operation and never hold a password or an address. `commit` writes each cookie name once, with its last value, for all callers.
+Logs name the operation and never hold a password or an address. `commit` writes each cookie name once, with its last value, for all callers. In `connect`, `getAll` answers with the request's cookies as changed by the writes collected so far.
 
 #### 4. The route
 
@@ -125,6 +125,7 @@ Logs name the operation and never hold a password or an address. `commit` writes
 - Each cookie name is set once in a response
 - `npm test`, `npm run check` and `npm run lint` pass
 - The deploy and its smoke test pass
+- When the session grows from one cookie to two between the refresh and the login, the browser ends up with the new session only
 
 ---
 
@@ -197,12 +198,12 @@ The form, its messages, and the row in the profile that opens it.
 | New equals current | new | Nowe hasło musi być inne niż obecne. |
 | Repeat differs, new is fine | repeat | Hasła się różnią. |
 | `wrong_password` | current | Obecne hasło jest nieprawidłowe. |
-| `weak_password` | new | To hasło jest za słabe. Wpisz dłuższe. |
+| `weak_password` | new | To hasło jest za słabe. Wpisz dłuższe, z małą i wielką literą, cyfrą i znakiem, na przykład !. |
 | `too_many_attempts` | form | Za dużo prób. Odczekaj kilka minut i spróbuj ponownie. |
-| `network`, `unclear` | form | Nie wiemy, czy hasło się zmieniło. Sprawdź internet i naciśnij „Zapisz” jeszcze raz. |
+| `network`, `unclear`, and any status of 500 or more except 503 with `auth_unavailable` | form | Nie wiemy, czy hasło się zmieniło. Sprawdź internet i naciśnij „Zapisz” jeszcze raz. |
 | anything else | form | Nie udało się. Spróbuj ponownie za chwilę. |
 
-The server's codes for length and sameness give the same messages as the phone's checks.
+The function for the server's answers takes the status as well as the code, because `api()` gives `auth_unavailable` to every answer it cannot read. The server's codes for length and sameness give the same messages as the phone's checks.
 
 #### 2. The password field
 
@@ -304,6 +305,7 @@ None. Undoing the change is reverting its commits; passwords already changed sta
 - [ ] 1.9 Each cookie name is set once in a response
 - [ ] 1.10 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 1.11 The deploy and its smoke test pass
+- [ ] 1.12 When the session grows from one cookie to two between the refresh and the login, the browser ends up with the new session only
 
 ### Phase 2: The profile with its numbers
 
