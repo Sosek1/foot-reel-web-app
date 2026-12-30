@@ -4,7 +4,7 @@
 - **Plan**: context/changes/footballer-look/plan.md
 - **Mode**: Deep
 - **Date**: 2026-12-30
-- **Verdict**: REVISE
+- **Verdict**: SOUND after fixes (REVISE before them)
 - **Findings**: 0 critical, 2 warnings, 2 observations
 
 ## Verdicts
@@ -41,7 +41,7 @@ Checked against the code in this context, without a sub-agent:
   - Tradeoff: At most 4% of the height is lost at the top and at the bottom, about 20 px each on an iPhone 15.
   - Confidence: HIGH — calculated for every phone on the list.
   - Blind spot: The sizes come from the list, not from real phones.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-30)
 
 ### F2 — The note's field does not grow by itself
 
@@ -51,7 +51,7 @@ Checked against the code in this context, without a sub-agent:
 - **Location**: Phase 2, change 5
 - **Detail**: The field is to start at 64 px and grow with its text. The app's `Textarea` has no such behaviour, and the plan names no way. The CSS for it (`field-sizing: content`) works in Safari only from 26.2 (December 2025, caniuse.com). On an older iPhone the field would stay 64 px high, about two lines, for a note of up to 300 characters: worse than today's 104 px.
 - **Fix**: Use `field-sizing: content` with 64 to 104 px where the browser has it, and keep today's 104 px elsewhere.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-30)
 
 ### F3 — Where the preview's buttons stand
 
@@ -61,7 +61,7 @@ Checked against the code in this context, without a sub-agent:
 - **Location**: Phase 2, change 3
 - **Detail**: The buttons' foot is at `--above-menu`, and the preview gets "the same column and buttons". The preview has no menu, so they would hang 84 px above the edge. The prototype puts them at `max(16px, safe area)` there (P:148).
 - **Fix**: Say that in the preview the foot is `max(16px, env(safe-area-inset-bottom))`.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-30)
 
 ### F4 — The fix for the back arrow is checked only on a made-up history
 
@@ -71,4 +71,4 @@ Checked against the code in this context, without a sub-agent:
 - **Location**: Phase 4, Success Criteria
 - **Detail**: The unit tests use a fake history, and the browser run opens tabs only from a screen at rest. Leaving the app is the worst outcome in this phase.
 - **Fix**: Add to the browser run (4.2) a tab tapped right after the back arrow.
-- **Decision**: PENDING
+- **Decision**: FIXED (user, 2026-12-30)

@@ -158,7 +158,7 @@ The player, the end of the clips, the preview and the note's drawer.
 
 **Intent**: Fill the screen where little is lost, and otherwise show the whole clip.
 
-**Contract**: `videoFit(clip, box)`, each a width and a height, gives `"cover"` or `"contain"`. `"cover"` only when the clip's width divided by its height is within 3% of 9/16 and filling cuts at most 20% of its width or at most 5% of its height, limits included. Missing or zero sizes give `"contain"`. For 1080x1920:
+**Contract**: `videoFit(clip, box)`, each a width and a height, gives `"cover"` or `"contain"`. `"cover"` only when the clip's width divided by its height is within 3% of 9/16 and filling cuts at most 20% of its width or at most 8% of its height, limits included. Missing or zero sizes give `"contain"`. For 1080x1920:
 
 | Box | Cut | Result |
 |---|---|---|
@@ -166,6 +166,7 @@ The player, the end of the clips, the preview and the note's drawer.
 | 360x800 | 20% of the width | cover |
 | 360x640 | nothing | cover |
 | 390x664 | 4% of the height | cover |
+| 393x659 (iPhone 15 and 16 in Safari) | 6% of the height | cover |
 | 360x860 | 26% of the width | contain |
 | 430x360 | over half of the height | contain |
 
@@ -189,7 +190,7 @@ Allow for rounding at the limit: 360x800 is exactly 20%.
 - Lower left, one column with a 6 px gap: 18 px clapperboard with `usedText`, and under it the note, at most three lines, still a button. 16 px from the left, 80 px from the right, 12 px above the foot of the buttons. The pill under the sound button goes. In the player the line shows for a clip that can be watched, not for a removed or gone one.
 - Buttons 8 px apart, their foot at `--above-menu`. Bookmark 30 px. After a tap that saves, it grows and settles in 0.22 s (P: `fr-znak` in `motyw.css`).
 - The bar "Zapisane: 3" shows the last three pictures of `fresh` and slides in from above in 0.24 s.
-- The preview gets the player's two gradients, a plain 26 px "X" with a shadow in a 48 px button, and the same column and buttons. Opened from a sent reel it has no line about the reel, as in the prototype (P:170-173); its note can still be changed.
+- The preview gets the player's two gradients, a plain 26 px "X" with a shadow in a 48 px button, and the same column and buttons. There is no menu there, so the buttons' foot is at `max(16px, env(safe-area-inset-bottom))` (P:148) and the column 12 px above it. Opened from a sent reel it has no line about the reel, as in the prototype (P:170-173); its note can still be changed.
 
 #### 4. The end of the clips
 
@@ -205,7 +206,7 @@ Allow for rounding at the limit: 360x800 is exactly 20%.
 
 **Intent**: The clip behind it blurred, and a lower field.
 
-**Contract**: The backdrop darkens by 10% and blurs by 4 px; a browser without the blur keeps today's 50%. The field is 64 px high at the start and grows with its text up to today's height. Behaviour does not change.
+**Contract**: The backdrop darkens by 10% and blurs by 4 px; a browser without the blur keeps today's 50%. Where the browser has `field-sizing: content` (Safari from 26.2), the field is 64 px high at the start and grows with its text up to 104 px, then scrolls; elsewhere it keeps today's 104 px (`supports-[field-sizing:content]:`). Behaviour does not change.
 
 ### Success Criteria:
 
@@ -355,7 +356,7 @@ The menu's look and reach, the list of reels and the opened reel.
 #### Automated Verification:
 
 - Unit tests: `clear()` right after `close()` ends at the base with nothing open, for one and two screens, with and without the guard, and Back afterwards works as before
-- Scripted browser run: from a reel, the password and "sent", each tab opens its own screen, and the phone's Back afterwards behaves as on a freshly opened tab
+- Scripted browser run: from a reel, the password and "sent", each tab opens its own screen, and the phone's Back afterwards behaves as on a freshly opened tab, also when the tab is tapped right after the screen's back arrow
 - Scripted browser run: the menu is hidden in picking, notes, the preview, the note's drawer and the full screen, also when they lie over a reel
 - Scripted browser run: while a password is being sent no tab reacts, and after success the profile says "Hasło zmienione."
 - Scripted browser run: "+ Nowa rolka" shows only with reels and nothing saved, and opens watching
@@ -503,7 +504,7 @@ None. A page left open during the deploy ignores the new field, and a new page t
 #### Automated
 
 - [ ] 4.1 Unit tests: `clear()` right after `close()` ends at the base with nothing open, for one and two screens, with and without the guard, and Back afterwards works as before
-- [ ] 4.2 Scripted browser run: from a reel, the password and "sent", each tab opens its own screen, and the phone's Back afterwards behaves as on a freshly opened tab
+- [ ] 4.2 Scripted browser run: from a reel, the password and "sent", each tab opens its own screen, and the phone's Back afterwards behaves as on a freshly opened tab, also when the tab is tapped right after the screen's back arrow
 - [ ] 4.3 Scripted browser run: the menu is hidden in picking, notes, the preview, the note's drawer and the full screen, also when they lie over a reel
 - [ ] 4.4 Scripted browser run: while a password is being sent no tab reacts, and after success the profile says "Hasło zmienione."
 - [ ] 4.5 Scripted browser run: "+ Nowa rolka" shows only with reels and nothing saved, and opens watching

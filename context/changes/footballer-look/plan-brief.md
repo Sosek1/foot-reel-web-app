@@ -22,7 +22,7 @@ The footballer sees one number of unwatched clips everywhere, clips that fill th
 | Number in the welcome | All unwatched clips | "New" then means the same everywhere. | Plan (user) |
 | Used clip | Icon in grids, icon and day over a clip | The prototype's version, and the day says which reel. | Plan (user) |
 | Menu | Also on a reel, password and "sent" | As in the prototype, one tap to another tab. | Plan (user) |
-| Tall screen | A 9:16 clip fills it, cutting at most 20% of its width | As in the prototype; other proportions stay whole. | Plan (user) |
+| Tall screen | A 9:16 clip fills it, cutting at most 20% of its width or 8% of its height | As in the prototype; other proportions stay whole. | Plan (user) |
 | End of the clips | Separate screen with the prototype's content | A drawer would mean rebuilding swiping for looks only. | Plan (user) |
 | Login | Newer look, no Apple, Google or registration | The user wants the look now; the app has no such functions. | Plan (user, against the recommendation to leave it out) |
 | Login on a computer | Card in the middle, no picture beside it | The simpler of the prototype's two variants. | Plan |
