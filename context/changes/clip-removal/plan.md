@@ -375,11 +375,11 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 
 #### Automated
 
-- [ ] 2.1 Scripted run: exactly the removed clips carry the mark in the pool, and it goes after undo and a new visit
-- [ ] 2.2 Scripted run: the preview of a removed clip plays and shows the date; deleting it for good works, and is refused with today's message when it is in an order
-- [ ] 2.3 Scripted run: the order with a removed clip shows no mark and still plays and downloads it
-- [ ] 2.4 Screenshots at 390 and 1280 px are saved in `/mnt/project-files/clip-removal/`
-- [ ] 2.5 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Scripted run: exactly the removed clips carry the mark in the pool, and it goes after undo and a new visit — c597339
+- [x] 2.2 Scripted run: the preview of a removed clip plays and shows the date; deleting it for good works, and is refused with today's message when it is in an order — c597339
+- [x] 2.3 Scripted run: the order with a removed clip shows no mark and still plays and downloads it — c597339
+- [x] 2.4 Screenshots at 390 and 1280 px are saved in `/mnt/project-files/clip-removal/` — c597339
+- [x] 2.5 `npm test`, `npm run check` and `npm run lint` pass — c597339
 - [ ] 2.6 After the push, the deploy and its smoke test are green
 
 ### Phase 3: The footballer removes a clip while watching
