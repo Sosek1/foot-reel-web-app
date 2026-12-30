@@ -316,20 +316,20 @@ None. Undoing the change is reverting its commits; passwords already changed sta
 - [x] 2.3 Scripted browser run: each tap opens its screen, "Klipy" on "Wszystkie" also after another filter was left on, and Back from the new reel returns to the profile — 5146885
 - [x] 2.4 Scripted browser run: with the clip list or the orders failing, "–" shows instead of 0 — 5146885
 - [x] 2.5 Screenshots at 360 and 390 px, with a long name and e-mail, compared with the prototype — 5146885
-- [ ] 2.6 The deploy and its smoke test pass
+- [x] 2.6 The deploy and its smoke test pass — 5146885
 
 ### Phase 3: The "Zmień hasło" screen
 
 #### Automated
 
-- [x] 3.1 Unit tests cover every row of the message table, and the boundaries of 7 and 8 characters and of 72 and 73 bytes, with Polish letters
-- [x] 3.2 `npm test`, `npm run check` and `npm run lint` pass
-- [x] 3.3 Scripted browser run: change the password, see "Hasło zmienione.", reload and still be logged in, log out, be refused with the old password and log in with the new one
-- [x] 3.4 Scripted browser run: a wrong current password, a refused repeat, and a lost answer followed by "Zapisz" again, which ends in success
-- [x] 3.5 Scripted browser run: Back does nothing while sending and closes the screen otherwise, and an ended session whose access token has run out leads to the login screen
-- [x] 3.6 Scripted browser run: the login screen works and looks as before
-- [x] 3.7 Screenshots at 360 and 390 px: empty, errors, sending, unclear, a low screen as with the keyboard open, and the profile after success
-- [ ] 3.8 The deploy and its smoke test pass
+- [x] 3.1 Unit tests cover every row of the message table, and the boundaries of 7 and 8 characters and of 72 and 73 bytes, with Polish letters — 062ae45
+- [x] 3.2 `npm test`, `npm run check` and `npm run lint` pass — 062ae45
+- [x] 3.3 Scripted browser run: change the password, see "Hasło zmienione.", reload and still be logged in, log out, be refused with the old password and log in with the new one — 062ae45
+- [x] 3.4 Scripted browser run: a wrong current password, a refused repeat, and a lost answer followed by "Zapisz" again, which ends in success — 062ae45
+- [x] 3.5 Scripted browser run: Back does nothing while sending and closes the screen otherwise, and an ended session whose access token has run out leads to the login screen — 062ae45
+- [x] 3.6 Scripted browser run: the login screen works and looks as before — 062ae45
+- [x] 3.7 Screenshots at 360 and 390 px: empty, errors, sending, unclear, a low screen as with the keyboard open, and the profile after success — 062ae45
+- [x] 3.8 The deploy and its smoke test pass — 062ae45
 
 #### Manual
 
