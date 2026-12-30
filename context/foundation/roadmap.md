@@ -60,7 +60,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | done        |
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | done     |
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | done     |
-| S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | planning |
+| S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | done     |
 | S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | ready    |
 | S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | proposed |
 
@@ -171,7 +171,7 @@ None. The layers this milestone needs exist.
   - The prototype removes for good after a confirmation, while FR-012 asks for undo. Which holds? — Resolved 2026-12-30: undo, in place of the clip.
   - What happens to a clip that is in a sent order? — Resolved 2026-12-30: the order keeps it.
 - **Risk:** Losing a clip by accident cannot be repaired if removal is final.
-- **Status:** planning
+- **Status:** done
 
 ### S-14: Footballer's profile
 
@@ -247,3 +247,4 @@ None. The layers this milestone needs exist.
 - **S-10: footballer and administrator can log in on a screen refreshed in the shadcn style.** — Archived 2026-12-30 → `context/archive/2026-12-29-login-restyle/`. Lesson: —.
 - **S-11: footballer can see their clips on a "Klipy" screen, split into new, saved and in reels, and can tell that a clip was already used.** — Archived 2026-12-30 → `context/archive/2026-12-30-clip-library/`. Lesson: —.
 - **S-12: footballer can add and change a note on a clip, and the administrator reads it with the order.** — Archived 2026-12-30 → `context/archive/2026-12-30-clip-notes/`. Lesson: —.
+- **S-13: footballer can remove a clip they do not want.** — Archived 2026-12-30 → `context/archive/2026-12-30-clip-removal/`. Lesson: —.

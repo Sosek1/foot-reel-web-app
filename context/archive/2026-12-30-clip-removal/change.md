@@ -1,10 +1,10 @@
 ---
 change_id: clip-removal
 title: Footballer removes a clip
-status: impl_reviewed
+status: archived
 created: 2026-12-30
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T13:51:27Z
 ---
 
 ## Notes
