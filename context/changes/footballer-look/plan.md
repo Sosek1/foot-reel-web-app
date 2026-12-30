@@ -454,12 +454,12 @@ None. A page left open during the deploy ignores the new field, and a new page t
 
 #### Automated
 
-- [ ] 1.1 Worker tests: a clip in no order, in one and in two gives its reels newest first with the orders' IDs and days, a removed clip too, and never another footballer's order
-- [ ] 1.2 Unit tests: an order known both from the list and from a send counts once, and `usedText` covers none, one and two reels
-- [ ] 1.3 Unit tests cover every row of the welcome's table and every text of the end, with the Polish forms for 1, 2, 5, 12, 22 and 25
-- [ ] 1.4 The tests of where watching starts pass with only `count` taken out of them
-- [ ] 1.5 Scripted browser run: the number in the welcome equals the number at "Nowe", with some clips watched, with clips added since the last visit, and on a phone without memory where all were watched
-- [ ] 1.6 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 Worker tests: a clip in no order, in one and in two gives its reels newest first with the orders' IDs and days, a removed clip too, and never another footballer's order — 3790c6f
+- [x] 1.2 Unit tests: an order known both from the list and from a send counts once, and `usedText` covers none, one and two reels — 3790c6f
+- [x] 1.3 Unit tests cover every row of the welcome's table and every text of the end, with the Polish forms for 1, 2, 5, 12, 22 and 25 — 3790c6f
+- [x] 1.4 The tests of where watching starts pass with only `count` taken out of them — 3790c6f
+- [x] 1.5 Scripted browser run: the number in the welcome equals the number at "Nowe", with some clips watched, with clips added since the last visit, and on a phone without memory where all were watched — 3790c6f
+- [x] 1.6 `npm test`, `npm run check` and `npm run lint` pass — 3790c6f
 - [ ] 1.7 The deploy and its smoke test pass
 
 ### Phase 2: Watching
