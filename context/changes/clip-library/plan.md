@@ -349,7 +349,7 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 - [x] 2.4 Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen — 82637e4
 - [x] 2.5 Scripted run: a tap on the bookmark is sent at once while a view hangs — 82637e4
 - [x] 2.6 `npm test`, `npm run check` and `npm run lint` pass — 82637e4
-- [ ] 2.7 After the push, the deploy and its smoke test are green
+- [x] 2.7 After the push, the deploy and its smoke test are green — 82637e4
 
 ### Phase 3: The "Klipy" tab
 
