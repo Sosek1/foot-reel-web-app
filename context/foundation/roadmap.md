@@ -60,7 +60,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | done        |
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | done     |
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | done     |
-| S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | proposed |
+| S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | planning |
 | S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | ready    |
 | S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | proposed |
 
@@ -168,10 +168,10 @@ None. The layers this milestone needs exist.
 - **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:**
-  - The prototype removes for good after a confirmation, while FR-012 asks for undo. Which holds? — Owner: user, at planning. Block: no.
-  - What happens to a clip that is in a sent order? — Owner: user, at planning. Block: no.
+  - The prototype removes for good after a confirmation, while FR-012 asks for undo. Which holds? — Resolved 2026-12-30: undo, in place of the clip.
+  - What happens to a clip that is in a sent order? — Resolved 2026-12-30: the order keeps it.
 - **Risk:** Losing a clip by accident cannot be repaired if removal is final.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-14: Footballer's profile
 
@@ -217,7 +217,7 @@ None. The layers this milestone needs exist.
 2. **Faster clip start (`+faststart` in `Sosek1/ai-reel-montage`): do it, and when?** Not decided. — Owner: user. Block: none.
 3. **Who or what marks the player's moments in a match?** (PRD) — Owner: user. Block: none.
 4. **How does a match recording get from the footballer to the team?** (PRD) — Owner: research, then user. Block: none.
-5. **Is a removed clip hidden or deleted completely?** (PRD) — Owner: research / plan. Block: none.
+5. ~~**Is a removed clip hidden or deleted completely?**~~ (PRD) — Resolved 2026-12-30: hidden, the file is kept.
 6. **Is this after-hours work or part of the day job?** (PRD) — Owner: user. Block: none.
 
 ## Parked

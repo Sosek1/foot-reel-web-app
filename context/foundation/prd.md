@@ -99,8 +99,8 @@ The team's working time per match was considered and left without a target: it w
   > Socrates: Counter-argument considered: "one list without matches is enough at first". Resolution: accepted for the first version; a single reel may mix moments from several matches, so matches must not separate the clips. Filtering comes later.
 - FR-011: Footballer can see the stage of their order. Priority: nice-to-have
   > Socrates: Same challenge as FR-010. Resolution: kept by the user. Demoted to nice-to-have in phase 7 because of the deadline.
-- FR-012: Footballer can remove a clip themselves and undo the removal; no reel is assembled from a removed clip. Priority: nice-to-have
-  > Socrates: Added by the user in phase 5. Counter-argument considered: "while swiping quickly it is easy to remove a clip by accident". Resolution: accepted; the removal can be undone. Demoted to nice-to-have in phase 7 because of the deadline.
+- FR-012: Footballer can remove a clip themselves and undo the removal; a removed clip cannot be picked for a new reel. Priority: nice-to-have
+  > Socrates: Added by the user in phase 5. Counter-argument considered: "while swiping quickly it is easy to remove a clip by accident". Resolution: accepted; the removal can be undone. Demoted to nice-to-have in phase 7 because of the deadline. Changed by the user on 2026-12-30 (planning of S-13): an order already sent keeps a clip removed later, and its reel is made with it.
 
 Withdrawn in the challenge round: administrator uploads finished reels; footballer watches finished reels; footballer saves a reel to the device.
 
@@ -109,7 +109,7 @@ Withdrawn in the challenge round: administrator uploads finished reels; football
 - After a swipe, the next clip starts in under one second on an ordinary LTE connection.
 - The app works on current versions of the browsers on iPhone and Android.
 - An interrupted browsing session can be finished later without losing marks.
-- If clip removal (FR-012) is included: a removed clip disappears from the footballer's library and is not used in any reel, at any stage of an order.
+- If clip removal (FR-012) is included: a removed clip disappears from the footballer's library and cannot enter a new order. An order already sent does not change (user, 2026-12-30).
 
 ## Business Logic
 
@@ -148,5 +148,5 @@ All for the first version. With four days, each would take time away from browsi
 1. **Who or what marks the player's moments in a match?** The engine follows the ball, does not know a specific player, and needs the time windows given to it. The model and the engine are not connected yet. A per-player clip library depends on this. Owner: user. Block: no; in the first version the app receives ready clips, so this belongs to the model and the engine.
 2. **How does a match recording get from the footballer to the team in the first version?** Left open for research by the user (2026-12-24): compare what uploading files this large really involves, and whether to build it or start with an existing service. The user considers it an architectural, strongly technical decision. Owner: research, then user. Block: no; uploading was moved out of the first version on 2026-12-24.
    Known so far: a Veo share link does not let its recipient download the recording (https://support.veo.com/hc/en-us/articles/4451490513169); a full match downloads as MP4, by team members only (https://support.veo.com/hc/en-us/articles/4451733961361). The recording used to test the engine is about 2.5 GB (estimate from the engine's notes).
-3. **Is a removed clip moved to a "removed" folder or deleted completely?** The user calls it a technical decision. Owner: research / plan. Block: no.
+3. ~~**Is a removed clip moved to a "removed" folder or deleted completely?**~~ Resolved 2026-12-30: hidden, with its file kept, so that the removal can be undone.
 4. **Is this after-hours work or part of the day job?** Asked, not answered; `after_hours_only: true` is an assumption. Owner: user. Block: no.
