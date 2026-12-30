@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { requireUser } from "../auth/guard.ts";
 import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
 import { attachment, CLIP_TYPE, createStorage } from "../clips/storage.ts";
-import { createClipsTable, createMarksTable } from "../clips/table.ts";
+import { createClipsTable, createMarksTable, createViewsTable } from "../clips/table.ts";
 import { createOrdersTable } from "../orders/table.ts";
 import { createReelsTable } from "../reels/table.ts";
 
@@ -18,6 +18,7 @@ type Failed =
 	| "r2_download"
 	| "clips_table"
 	| "marks_table"
+	| "views_table"
 	| "orders_table"
 	| "reels_table";
 
@@ -108,6 +109,15 @@ async function checkMarks(env: Env): Promise<Failed | null> {
 	return ok ? null : "marks_table";
 }
 
+/** A view of a clip that does not exist must be refused, so nothing is stored. */
+async function checkViews(env: Env): Promise<Failed | null> {
+	const views = createViewsTable(env);
+	const ok =
+		(await views.probe()) === "ok" &&
+		(await views.insert(crypto.randomUUID(), crypto.randomUUID())) === "not_found";
+	return ok ? null : "views_table";
+}
+
 /** An order must be impossible to change, also with the Worker's own key. */
 async function checkOrders(env: Env): Promise<Failed | null> {
 	const orders = createOrdersTable(env);
@@ -149,6 +159,7 @@ export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
 			(await checkBucket(c.env)) ??
 			(await checkTable(c.env)) ??
 			(await checkMarks(c.env)) ??
+			(await checkViews(c.env)) ??
 			(await checkOrders(c.env)) ??
 			(await checkReels(c.env));
 		if (failed) return c.json({ error: "storage_unavailable", failed }, 503);

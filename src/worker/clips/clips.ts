@@ -10,7 +10,12 @@ import {
 	type StorageError,
 } from "./storage.ts";
 import { createOrdersTable } from "../orders/table.ts";
-import { createClipsTable, createMarksTable, type StoredClipRow } from "./table.ts";
+import {
+	createClipsTable,
+	createMarksTable,
+	createViewsTable,
+	type StoredClipRow,
+} from "./table.ts";
 
 /** 100 MiB, that size included. The limit of a clip and of a reel. */
 export const MAX_SIZE = 100 * 1024 * 1024;
@@ -182,26 +187,31 @@ export type WatchableClip = {
 	marked: boolean;
 	/** In an order the footballer sent. */
 	inReel: boolean;
+	/** Played on the footballer's screen at least once. */
+	watched: boolean;
 };
 
 /**
  * A footballer's whole pool, each clip with its link, so that none has to be asked for during a
  * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
- * The link to a picture is signed without asking whether there is one. Saves and orders that cannot
- * be read fail it too: a list that shows nothing saved would look like a loss.
+ * The link to a picture is signed without asking whether there is one. Saves, orders and views that
+ * cannot be read fail it too: a list that shows nothing saved would look like a loss.
  */
 export async function watchableClips(
 	env: Env,
 	footballerId: string,
 ): Promise<WatchableClip[] | ClipError> {
-	const [clips, marks, orders] = await Promise.all([
+	const [clips, marks, orders, views] = await Promise.all([
 		listClips(env, footballerId),
 		createMarksTable(env).list(footballerId),
 		createOrdersTable(env).list(footballerId),
+		createViewsTable(env).list(footballerId),
 	]);
 	if (typeof clips === "string") return clips;
 	if (typeof marks === "string") return marks;
 	if (typeof orders === "string") return orders;
+	if (typeof views === "string") return views;
+	const watched = new Set(views);
 	const saved = new Set(marks);
 	const sent = new Set(orders.flatMap((order) => order.clip_ids));
 	const storage = createStorage(env);
@@ -211,7 +221,14 @@ export async function watchableClips(
 			const picture = await storage.signGet(pictureKey(footballerId, id));
 			return url === "storage_unavailable" || picture === "storage_unavailable"
 				? null
-				: { id, url, picture, marked: saved.has(id), inReel: sent.has(id) };
+				: {
+						id,
+						url,
+						picture,
+						marked: saved.has(id),
+						inReel: sent.has(id),
+						watched: watched.has(id),
+					};
 		}),
 	);
 	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
@@ -226,6 +243,12 @@ export async function saveClip(env: Env, footballerId: string, clipId: string) {
 export async function unsaveClip(env: Env, footballerId: string, clipId: string) {
 	if (!UUID.test(clipId)) return "not_found" as const;
 	return createMarksTable(env).delete(footballerId, clipId.toLowerCase());
+}
+
+/** Like saving, safe to repeat. */
+export async function viewClip(env: Env, footballerId: string, clipId: string) {
+	if (!UUID.test(clipId)) return "not_found" as const;
+	return createViewsTable(env).insert(footballerId, clipId.toLowerCase());
 }
 
 export async function watchLink(

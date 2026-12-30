@@ -90,6 +90,7 @@ describe("POST /api/storage-check", () => {
 		expectCleanedUp();
 		expect(tables.rows).toEqual([]);
 		expect(tables.marks).toEqual([]);
+		expect(tables.views).toEqual([]);
 		expect(tables.orders).toEqual([]);
 		expect(tables.reels).toEqual([]);
 		expect(tables.requests.map(({ table, operation }) => `${operation} ${table}`)).toEqual([
@@ -99,6 +100,8 @@ describe("POST /api/storage-check", () => {
 			"select clip_marks",
 			"insert clip_marks",
 			"delete clip_marks",
+			"select clip_views",
+			"insert clip_views",
 			"select orders",
 			"insert orders",
 			"update orders",
@@ -169,6 +172,8 @@ describe("POST /api/storage-check", () => {
 		["marks_table", "select clip_marks"],
 		["marks_table", "insert clip_marks"],
 		["marks_table", "delete clip_marks"],
+		["views_table", "select clip_views"],
+		["views_table", "insert clip_views"],
 		["orders_table", "select orders"],
 		["orders_table", "insert orders"],
 		["reels_table", "select reels"],
@@ -203,6 +208,14 @@ describe("POST /api/storage-check", () => {
 		expect(lines).toEqual([expect.stringContaining(reason)]);
 		expect(lines[0]).not.toMatch(/X-Amz|checks\/|http/);
 	});
+
+	it.each(["select clip_views", "insert clip_views"] as const)(
+		"names views_table when there is no table for %s",
+		async (fault) => {
+			tables.faults.set(fault, 404);
+			await expectFailed("views_table");
+		},
+	);
 
 	it("names reels_table when there is no such table", async () => {
 		tables.faults.set("select reels", 404);

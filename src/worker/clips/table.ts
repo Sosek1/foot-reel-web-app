@@ -1,4 +1,4 @@
-// The only places that talk to the `clips` and `clip_marks` tables.
+// The only places that talk to the `clips`, `clip_marks` and `clip_views` tables.
 import { createDb, failed, limited, readAll, type TableError } from "../db.ts";
 
 export type { TableError };
@@ -111,6 +111,45 @@ export function createMarksTable(env: Env) {
 			const result = await limited("probe marks", marks().select("*").limit(1));
 			if (typeof result === "string") return result;
 			return result.error ? failed("probe marks", result.error, result.status) : "ok";
+		},
+	};
+}
+
+export type ViewInsertResult = "seen" | "not_found" | TableError;
+
+/** Which clips each footballer watched. The table's keys keep a view inside the footballer's pool. */
+export function createViewsTable(env: Env) {
+	const client = createDb(env);
+	const views = () => client.from("clip_views");
+
+	return {
+		/** The IDs of the footballer's watched clips. */
+		async list(footballerId: string): Promise<string[] | TableError> {
+			const rows = await readAll<{ clip_id: string }>("list views", (from, to) =>
+				views()
+					.select("clip_id")
+					.eq("footballer_id", footballerId)
+					.order("clip_id")
+					.range(from, to),
+			);
+			return typeof rows === "string" ? rows : rows.map(({ clip_id }) => clip_id);
+		},
+		async insert(footballerId: string, clipId: string): Promise<ViewInsertResult> {
+			const result = await limited(
+				"insert view",
+				views().insert({ footballer_id: footballerId, clip_id: clipId }),
+			);
+			if (typeof result === "string") return result;
+			// Already recorded, which is what was asked for.
+			if (!result.error || result.error.code === "23505") return "seen";
+			if (result.error.code === "23503") return "not_found";
+			return failed("insert view", result.error, result.status);
+		},
+		/** Reads at most one row, to prove that the table can be read. */
+		async probe(): Promise<"ok" | TableError> {
+			const result = await limited("probe views", views().select("*").limit(1));
+			if (typeof result === "string") return result;
+			return result.error ? failed("probe views", result.error, result.status) : "ok";
 		},
 	};
 }

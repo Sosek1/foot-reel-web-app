@@ -328,16 +328,16 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 
 #### Automated
 
-- [ ] 1.1 A view is recorded once however often it is sent, and only for the footballer's own clip
-- [ ] 1.2 `GET /api/clips` gives `watched` for each clip, and 503 when views cannot be read
-- [ ] 1.3 A deleted clip takes its view along, and another footballer's views are never shown
-- [ ] 1.4 The storage check names `views_table` for each way in which the table can fail
-- [ ] 1.5 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 A view is recorded once however often it is sent, and only for the footballer's own clip
+- [x] 1.2 `GET /api/clips` gives `watched` for each clip, and 503 when views cannot be read
+- [x] 1.3 A deleted clip takes its view along, and another footballer's views are never shown
+- [x] 1.4 The storage check names `views_table` for each way in which the table can fail
+- [x] 1.5 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 1.6 After the push, the deploy and its smoke test are green
 
 #### Manual
 
-- [ ] 1.7 The user ran `sql/004-clip-views.sql` and it returned `rls` true, `open_grants` 0, `views_grants` `INSERT, SELECT`
+- [x] 1.7 The user ran `sql/004-clip-views.sql` and it returned `rls` true, `open_grants` 0, `views_grants` `INSERT, SELECT`
 
 ### Phase 2: The phone reports what was watched
 

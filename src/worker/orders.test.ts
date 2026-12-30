@@ -365,3 +365,73 @@ describe("access and faults of the new routes", () => {
 		}
 	});
 });
+
+describe("watched clips", () => {
+	const view = (id: string, cookie?: string) =>
+		call("PUT", `/api/clips/${id}/view`, undefined, cookie);
+
+	async function watched(cookie?: string) {
+		const response = await call("GET", "/api/clips", undefined, cookie);
+		expect(response.status).toBe(200);
+		const { clips } = (await response.json()) as { clips: { id: string; watched: boolean }[] };
+		return Object.fromEntries(clips.map((one) => [one.id, one.watched]));
+	}
+
+	it("records a view once however often it is sent", async () => {
+		const [first, second] = [clip(), clip()];
+
+		expect((await view(first)).status).toBe(204);
+		expect((await view(first.toUpperCase())).status).toBe(204);
+
+		expect(tables.views).toHaveLength(1);
+		expect(await watched()).toEqual({ [first]: true, [second]: false });
+	});
+
+	it("records nothing for another footballer's clip, one that is gone or a malformed ID", async () => {
+		await expectError(await view(clip(other)), 404, "not_found");
+		await expectError(await view(uuid()), 404, "not_found");
+		await expectError(await view("clip"), 404, "not_found");
+		expect(tables.views).toEqual([]);
+	});
+
+	it("is closed to strangers and administrators", async () => {
+		const id = clip();
+		await expectError(await view(id, ""), 401, "unauthenticated");
+		await expectError(await view(id, cookies.admin), 403, "no_access");
+		expect(tables.requests).toEqual([]);
+	});
+
+	it("never shows another footballer's views", async () => {
+		const mine = clip();
+		await view(clip(other), cookies.other);
+
+		expect(await watched()).toEqual({ [mine]: false });
+	});
+
+	it("takes a view along with its deleted clip", async () => {
+		const id = clip();
+		await view(id);
+
+		const response = await call(
+			"DELETE",
+			`/api/admin/footballers/${footballer}/clips/${id}`,
+			undefined,
+			cookies.admin,
+		);
+
+		expect(response.status).toBe(204);
+		expect(tables.views).toEqual([]);
+	});
+
+	it("answers 503 to the list when views cannot be read, so nothing looks new again", async () => {
+		clip();
+		tables.faults.set("select clip_views", 500);
+		await expectError(await call("GET", "/api/clips"), 503, "storage_unavailable");
+	});
+
+	it("answers 503 when a view cannot be stored", async () => {
+		const id = clip();
+		tables.faults.set("insert clip_views", 500);
+		await expectError(await view(id), 503, "storage_unavailable");
+	});
+});
