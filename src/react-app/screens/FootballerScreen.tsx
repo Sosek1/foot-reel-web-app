@@ -480,6 +480,8 @@ export function FootballerScreen({
 						covered={covered}
 						refresh={refresh}
 						onClose={back.close}
+						removal={removal}
+						onRemove={over.readOnly ? undefined : () => removal.set(over.clipId, true)}
 					/>
 				);
 			}

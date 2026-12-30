@@ -82,6 +82,9 @@ for the previous.
 - A visit starts at the first clip that is new since "Oglądaj" was last tapped, otherwise where the
   footballer stopped. Only that phone remembers this.
 - Clips start muted. The sound button applies until the page is closed.
+- The bin removes a clip at once, while watching or in the preview opened while picking. "Cofnij" in
+  its place brings it back, until the list is taken in anew. A sent order keeps the clip, and the
+  administrator sees it in the pool as removed.
 - Links to clips last one hour; the app fetches new ones by itself.
 - A saved clip is a row on the server, so it is there on another phone too.
 - An order is one reel: the clips picked and optional notes of up to 1000 characters. It cannot be

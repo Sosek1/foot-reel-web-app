@@ -1,9 +1,11 @@
 // One saved clip on the full screen. Never log its link.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Play, SquarePen, X } from "lucide-react";
+import { Bookmark, LoaderCircle, Play, SquarePen, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { failureText } from "@/lib/clip-removals";
 import type { WatchableClip } from "@/lib/watching";
 import { InReelBadge } from "./ClipTile";
+import { RemovedClip, type Removal } from "./RemovedClip";
 
 export function ClipPreview({
 	clip,
@@ -16,8 +18,13 @@ export function ClipPreview({
 	covered,
 	refresh,
 	onClose,
+	removal,
+	onRemove,
 }: {
-	/** Undefined once it is no longer in the pool. */
+	removal: Removal;
+	/** Missing where a clip cannot be removed: from a sent reel, which plays a removed one too. */
+	onRemove?: () => void;
+	/** Undefined once it is no longer there at all. */
 	clip: WatchableClip | undefined;
 	/** Whether sound is on in the player. */
 	sound: boolean;
@@ -45,6 +52,26 @@ export function ClipPreview({
 	/** The footballer's own pause, which outlasts the drawer. */
 	const stopped = useRef(false);
 	const id = clip?.id;
+	const removed = Boolean(onRemove) && id !== undefined && removal.removed.has(id);
+	const waiting = id !== undefined && removal.pending.has(id);
+
+	// An undo brings a new video, which starts without the earlier failure.
+	const [wasRemoved, setWasRemoved] = useState(removed);
+	if (wasRemoved !== removed) {
+		setWasRemoved(removed);
+		setFailed(false);
+	}
+
+	// The focus follows a removal to "Cofnij", and an undo back to the bin.
+	const undoButton = useRef<HTMLButtonElement>(null);
+	const binButton = useRef<HTMLButtonElement>(null);
+	const focused = useRef(removed);
+	useEffect(() => {
+		// Until the answer is taken in, the button the focus goes to is disabled.
+		if (waiting || focused.current === removed) return;
+		focused.current = removed;
+		(removed ? undoButton : binButton).current?.focus();
+	}, [removed, waiting]);
 
 	const again = useCallback(async () => {
 		setFailed(false);
@@ -56,6 +83,7 @@ export function ClipPreview({
 	useEffect(() => close.current?.focus(), []);
 
 	useEffect(() => {
+		if (removed) stopped.current = false;
 		const element = video.current;
 		if (!element) return;
 		element.muted = !sound;
@@ -69,7 +97,7 @@ export function ClipPreview({
 			element.muted = true;
 			element.play().catch(() => setPaused(true));
 		});
-	}, [sound, source, covered]);
+	}, [sound, source, covered, removed]);
 
 	function toggle() {
 		const element = video.current;
@@ -86,7 +114,7 @@ export function ClipPreview({
 			aria-label="Podgląd klipu"
 			className="absolute inset-0 z-10 bg-black text-white"
 		>
-			{clip && (
+			{clip && !removed && (
 				<video
 					key={source.load}
 					ref={video}
@@ -107,7 +135,10 @@ export function ClipPreview({
 					className="size-full object-contain"
 				/>
 			)}
-			{(!clip || failed) && (
+			{removed && clip && (
+				<RemovedClip clipId={clip.id} inReel={inReel} removal={removal} undoRef={undoButton} />
+			)}
+			{!removed && (!clip || failed) && (
 				<div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-6 text-center">
 					<p role="alert" className="text-base font-medium">
 						{clip ? "Nie udało się odtworzyć klipu" : "Tego klipu już nie ma"}
@@ -119,7 +150,15 @@ export function ClipPreview({
 					)}
 				</div>
 			)}
-			{clip && paused && !failed && !covered && (
+			{clip && !removed && removal.failure?.clipId === id && !removal.failure?.undo && (
+				<p
+					role="alert"
+					className="pointer-events-none absolute inset-x-6 top-1/2 z-20 mx-auto w-fit -translate-y-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-sm"
+				>
+					{removal.failure && failureText(removal.failure)}
+				</p>
+			)}
+			{clip && !removed && paused && !failed && !covered && (
 				<div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
 					<Play className="size-16 fill-current text-white/75" />
 				</div>
@@ -133,7 +172,7 @@ export function ClipPreview({
 			>
 				<X aria-hidden className="size-7" />
 			</button>
-			{clip && note && (
+			{clip && !removed && note && (
 				<button
 					type="button"
 					onClick={(event) => onNote(event.currentTarget)}
@@ -143,8 +182,27 @@ export function ClipPreview({
 					<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
 				</button>
 			)}
-			<div className="absolute right-2 bottom-[max(16px,env(safe-area-inset-bottom))] flex flex-col items-end gap-2">
+			<div
+				hidden={removed}
+				className={`absolute right-2 bottom-[max(16px,env(safe-area-inset-bottom))] flex-col items-end gap-2 ${removed ? "" : "flex"}`}
+			>
 				{inReel && <InReelBadge />}
+				{clip && onRemove && (
+					<button
+						ref={binButton}
+						type="button"
+						aria-label="Usuń klip"
+						disabled={waiting}
+						onClick={onRemove}
+						className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
+					>
+						{waiting ? (
+							<LoaderCircle aria-hidden className="size-7 animate-spin" />
+						) : (
+							<Trash2 aria-hidden className="size-7" />
+						)}
+					</button>
+				)}
 				{clip && (
 					<button
 						type="button"
