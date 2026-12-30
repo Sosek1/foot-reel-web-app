@@ -59,7 +59,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | done        |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | done        |
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | done     |
-| S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | ready    |
+| S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | planning |
 | S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | proposed |
 | S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | ready    |
 | S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | proposed |
@@ -157,7 +157,7 @@ None. The layers this milestone needs exist.
 - **Unknowns:**
   - Does a note changed after sending reach an order already sent? — Owner: user, at planning. Block: no.
 - **Risk:** A note that the team never sees is worse than none.
-- **Status:** ready
+- **Status:** planning
 
 ### S-13: Remove a clip
 

@@ -1,7 +1,7 @@
 ---
 change_id: clip-notes
 title: Let the footballer note a clip and the administrator read it with the order
-status: preparing
+status: planned
 created: 2026-12-30
 updated: 2026-12-30
 archived_at: null
