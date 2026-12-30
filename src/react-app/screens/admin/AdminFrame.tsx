@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ClipboardList, Upload, Users } from "lucide-react";
-import { useDarkPage } from "@/lib/dark-page";
+import { useStillPage } from "@/lib/still-page";
 
 export type AdminTab = "footballers" | "send" | "orders" | "profile";
 
@@ -28,7 +28,7 @@ export function AdminFrame({
 	cover?: ReactNode;
 	children: ReactNode;
 }) {
-	useDarkPage();
+	useStillPage();
 
 	// Room for the menu, which floats over the foot of a phone's screen.
 	const scrolls = "overflow-y-auto pb-[calc(max(12px,env(safe-area-inset-bottom))+72px)] md:pb-4";

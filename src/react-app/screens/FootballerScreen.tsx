@@ -9,10 +9,10 @@ import {
 import { Clapperboard, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { useDarkPage } from "@/lib/dark-page";
 import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
 import { createMarks, type MarkStorage } from "@/lib/marks";
+import { useStillPage } from "@/lib/still-page";
 import { useBack } from "@/lib/use-back";
 import { useOrders } from "@/lib/use-orders";
 import type { WatchableClip } from "@/lib/watching";
@@ -128,7 +128,7 @@ export function FootballerScreen({
 	/** Reels whose link said that they are no longer there. */
 	const [removed, setRemoved] = useState<readonly string[]>([]);
 	const watch = useRef<WatchControl>(null);
-	useDarkPage();
+	useStillPage();
 
 	const onSent = useCallback((order: Order) => {
 		setSentNow((ids) => [...ids, ...order.clipIds]);

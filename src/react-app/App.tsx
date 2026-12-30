@@ -55,7 +55,7 @@ function App() {
 			return (
 				<Message title="Brak dostępu">
 					<p>To konto nie ma dostępu do aplikacji. Napisz do nas.</p>
-					<Button className="h-11 w-full text-base" onClick={logOut}>
+					<Button className="h-12 w-full text-base" onClick={logOut}>
 						Wyloguj
 					</Button>
 				</Message>
@@ -64,7 +64,7 @@ function App() {
 			return (
 				<Message title="Nie udało się połączyć">
 					<p>Sprawdź internet i spróbuj ponownie za chwilę.</p>
-					<Button className="h-11 w-full text-base" onClick={retry}>
+					<Button className="h-12 w-full text-base" onClick={retry}>
 						Spróbuj ponownie
 					</Button>
 				</Message>

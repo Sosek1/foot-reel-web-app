@@ -157,18 +157,18 @@ No data changes. The change goes live with the push to `main`; reverting the com
 
 #### Automated
 
-- [ ] 1.1 Tests pass: `npm test`
-- [ ] 1.2 Types, build and deploy dry run pass: `npm run check`
-- [ ] 1.3 Lint passes: `npm run lint`
-- [ ] 1.4 Nothing in `src/` mentions `useDarkPage` or `dark-page`
-- [ ] 1.5 `git diff` shows no change in existing `src/react-app/components/ui/` files or in `src/worker/`
-- [ ] 1.6 In Chromium at 390x844, 360x640, 640x360 and 1280x800 the login screen has no sideways scroll, and the eye button measures 44x44 px
-- [ ] 1.7 In Chromium, `invalid_credentials` marks both fields and `too_many_attempts`, `no_access`, `network`, `invalid_input`, `auth_unavailable` and an unknown code mark none; each shows its text
-- [ ] 1.8 In Chromium the page background is dark during loading, login, no access, no connection, and after logging out from both roles
-- [ ] 1.9 In Chromium the eye button shows and hides the password without sending the form
-- [ ] 1.10 In Chromium with the `:autofill` state forced on both inputs, the fill covers each whole field and stays inside its rounded border
+- [x] 1.1 Tests pass: `npm test`
+- [x] 1.2 Types, build and deploy dry run pass: `npm run check`
+- [x] 1.3 Lint passes: `npm run lint`
+- [x] 1.4 Nothing in `src/` mentions `useDarkPage` or `dark-page`
+- [x] 1.5 `git diff` shows no change in existing `src/react-app/components/ui/` files or in `src/worker/`
+- [x] 1.6 In Chromium at 390x844, 360x640, 640x360 and 1280x800 the login screen has no sideways scroll, and the eye button measures 44x44 px
+- [x] 1.7 In Chromium, `invalid_credentials` marks both fields and `too_many_attempts`, `no_access`, `network`, `invalid_input`, `auth_unavailable` and an unknown code mark none; each shows its text
+- [x] 1.8 In Chromium the page background is dark during loading, login, no access, no connection, and after logging out from both roles
+- [x] 1.9 In Chromium the eye button shows and hides the password without sending the form
+- [x] 1.10 In Chromium with the `:autofill` state forced on both inputs, the fill covers each whole field and stays inside its rounded border
 
 #### Manual
 
-- [ ] 1.11 Screenshots of the empty form, wrong details and another error match the reference picture's card version
+- [x] 1.11 Screenshots of the empty form, wrong details and another error match the reference picture's card version
 - [ ] 1.12 On a real phone, Safari included, login works with a saved password and the autofilled fields are readable
