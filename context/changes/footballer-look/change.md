@@ -1,7 +1,7 @@
 ---
 change_id: footballer-look
 title: Every footballer screen as the prototype shows it
-status: planned
+status: plan_reviewed
 created: 2026-12-30
 updated: 2026-12-30
 archived_at: null
