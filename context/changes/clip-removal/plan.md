@@ -405,10 +405,10 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 
 #### Automated
 
-- [ ] 4.1 Scripted run: removing in the preview takes the clip out of picking and out of the picked ones; "Cofnij" brings it back to picking, not picked, with its bookmark and note
-- [ ] 4.2 Scripted run: closing the preview after a removal leaves "Cofnij" in the clip's place in "Oglądaj"; removing the last saved clip shows picking's empty state
-- [ ] 4.3 Scripted run: a failed removal keeps the clip and shows the message, also when the preview was closed before the answer; Back closes only the preview
-- [ ] 4.4 Scripted run: the preview from a sent reel has no bin, and plays a removed clip also when its first link has expired
-- [ ] 4.5 Screenshots at 360x640 and 390 px are saved in `/mnt/project-files/clip-removal/`
-- [ ] 4.6 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 4.1 Scripted run: removing in the preview takes the clip out of picking and out of the picked ones; "Cofnij" brings it back to picking, not picked, with its bookmark and note — ba01f0f
+- [x] 4.2 Scripted run: closing the preview after a removal leaves "Cofnij" in the clip's place in "Oglądaj"; removing the last saved clip shows picking's empty state — ba01f0f
+- [x] 4.3 Scripted run: a failed removal keeps the clip and shows the message, also when the preview was closed before the answer; Back closes only the preview — ba01f0f
+- [x] 4.4 Scripted run: the preview from a sent reel has no bin, and plays a removed clip also when its first link has expired — ba01f0f
+- [x] 4.5 Screenshots at 360x640 and 390 px are saved in `/mnt/project-files/clip-removal/` — ba01f0f
+- [x] 4.6 `npm test`, `npm run check` and `npm run lint` pass — ba01f0f
 - [ ] 4.7 After the push, the deploy and its smoke test are green
