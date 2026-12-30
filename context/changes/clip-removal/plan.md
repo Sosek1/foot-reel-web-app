@@ -365,7 +365,7 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 - [x] 1.6 The administrator's pool gives `removedAt`; a removed clip outside orders can be deleted for good, and one in an order is still refused — 213952e
 - [x] 1.7 The storage check names `clips_removal` when the column cannot be written and when a clip's name can be changed — 213952e
 - [x] 1.8 `npm test`, `npm run check` and `npm run lint` pass — 213952e
-- [ ] 1.9 After the push, the deploy and its smoke test are green
+- [x] 1.9 After the push, the deploy and its smoke test are green — 40ea4ea
 
 #### Manual
 
@@ -380,7 +380,7 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 - [x] 2.3 Scripted run: the order with a removed clip shows no mark and still plays and downloads it — c597339
 - [x] 2.4 Screenshots at 390 and 1280 px are saved in `/mnt/project-files/clip-removal/` — c597339
 - [x] 2.5 `npm test`, `npm run check` and `npm run lint` pass — c597339
-- [ ] 2.6 After the push, the deploy and its smoke test are green
+- [x] 2.6 After the push, the deploy and its smoke test are green — 40ea4ea
 
 ### Phase 3: The footballer removes a clip while watching
 
@@ -395,7 +395,7 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 - [x] 3.7 Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new; with every clip removed the new empty text shows — 2d007c5
 - [x] 3.8 Screenshots at 360x640 and 390 px, with four buttons, a long note and "W rolce", and of the removed clip's place, show nothing overlapping; they are saved in `/mnt/project-files/clip-removal/` — 2d007c5
 - [x] 3.9 `npm test`, `npm run check` and `npm run lint` pass — 2d007c5
-- [ ] 3.10 After the push, the deploy and its smoke test are green
+- [x] 3.10 After the push, the deploy and its smoke test are green — 40ea4ea
 
 #### Manual
 
@@ -411,4 +411,4 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 - [x] 4.4 Scripted run: the preview from a sent reel has no bin, and plays a removed clip also when its first link has expired — ba01f0f
 - [x] 4.5 Screenshots at 360x640 and 390 px are saved in `/mnt/project-files/clip-removal/` — ba01f0f
 - [x] 4.6 `npm test`, `npm run check` and `npm run lint` pass — ba01f0f
-- [ ] 4.7 After the push, the deploy and its smoke test are green
+- [x] 4.7 After the push, the deploy and its smoke test are green — 40ea4ea
