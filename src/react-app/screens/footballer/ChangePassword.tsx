@@ -41,6 +41,7 @@ export function ChangePassword({
 	const newInput = useRef<HTMLInputElement>(null);
 	const repeatInput = useRef<HTMLInputElement>(null);
 	const alert = useRef<HTMLDivElement>(null);
+	const saveButton = useRef<HTMLButtonElement>(null);
 
 	// After the render, which switches the fields back on.
 	useEffect(() => {
@@ -49,9 +50,12 @@ export function ChangePassword({
 		input.current?.focus();
 	}, [wrong]);
 
-	// With the keyboard open it may be below what is visible.
+	// Sending switched the button off, which took its focus. With the keyboard open the message may
+	// be out of sight.
 	useEffect(() => {
-		if (problem) alert.current?.scrollIntoView({ block: "nearest" });
+		if (!problem) return;
+		saveButton.current?.focus();
+		alert.current?.scrollIntoView({ block: "nearest" });
 	}, [problem]);
 
 	function type(field: FieldName, value: string) {
@@ -150,7 +154,7 @@ export function ChangePassword({
 					disabled={sending}
 				/>
 				{problem && <FieldError ref={alert}>{problem}</FieldError>}
-				<Button type="submit" className="h-12 shrink-0" disabled={sending}>
+				<Button ref={saveButton} type="submit" className="h-12 shrink-0" disabled={sending}>
 					{sending && <LoaderCircle aria-hidden className="animate-spin" />}
 					{sending ? "Zapisywanie…" : "Zapisz"}
 				</Button>
