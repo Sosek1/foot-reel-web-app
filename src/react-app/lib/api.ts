@@ -64,8 +64,16 @@ export type AdminOrder = {
 	footballer: OrderSender;
 	createdAt: string;
 	notes: string;
-	/** Name and picture are null for a clip that is no longer in the pool. */
-	clips: { id: string; name: string | null; picture: string | null }[];
+	/** Name and picture are null for a clip that is no longer in the pool, which has no note either. */
+	clips: {
+		id: string;
+		name: string | null;
+		picture: string | null;
+		/** The footballer's note as it is now, empty when there is none. */
+		note: string;
+		/** Only when the note was written after the order was sent. */
+		noteChangedAt: string | null;
+	}[];
 	reel: { id: string; name: string; size: number; createdAt: string; picture: string } | null;
 };
 

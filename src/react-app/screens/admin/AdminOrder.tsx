@@ -74,6 +74,15 @@ export function AdminOrderScreen({
 	// On opening, and again after each of those changes.
 	useEffect(() => load(), [load, settled]);
 
+	// The team edits outside the app, so on return a note may have changed.
+	useEffect(() => {
+		const look = () => {
+			if (document.visibilityState === "visible") load();
+		};
+		document.addEventListener("visibilitychange", look);
+		return () => document.removeEventListener("visibilitychange", look);
+	}, [load]);
+
 	const order = state.kind === "loaded" ? state.order : null;
 	const footballer = order?.footballer.name ?? (order ? "Nieznany piłkarz" : "Zamówienie");
 	const parts = linkParts(order?.notes ?? "");
@@ -176,6 +185,8 @@ export function AdminOrderScreen({
 										clipId={clip.id}
 										name={clip.name}
 										picture={clip.picture ?? undefined}
+										note={clip.note}
+										noteChangedAt={clip.noteChangedAt}
 										onRefused={onRefused}
 										onPreview={onPreview}
 									/>
@@ -196,6 +207,8 @@ function ClipRow({
 	clipId,
 	name,
 	picture,
+	note,
+	noteChangedAt,
 	onRefused,
 	onPreview,
 }: {
@@ -204,6 +217,8 @@ function ClipRow({
 	clipId: string;
 	name: string;
 	picture: string | undefined;
+	note: string;
+	noteChangedAt: string | null;
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onPreview: (footballerId: string, clipId: string, name: string) => void;
 }) {
@@ -279,6 +294,16 @@ function ClipRow({
 				{copied === "refused" && (
 					<p role="alert" className="text-sm text-destructive">
 						Nie udało się skopiować. Zaznacz nazwę i skopiuj ręcznie.
+					</p>
+				)}
+				{note && (
+					<p className="-mt-2 w-full pb-1 text-sm text-pretty wrap-anywhere whitespace-pre-line text-muted-foreground">
+						{note}
+					</p>
+				)}
+				{noteChangedAt && (
+					<p className="text-xs font-medium text-foreground">
+						Zmieniona po wysłaniu, {sentAt(noteChangedAt)}
 					</p>
 				)}
 				<Button
