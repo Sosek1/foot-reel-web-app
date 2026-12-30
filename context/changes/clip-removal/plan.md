@@ -225,7 +225,7 @@ The bin, the clip's place with "Cofnij", and every other screen without the clip
 
 #### 2. The two lists
 
-**Files**: `src/react-app/screens/footballer/Watch.tsx`, `src/react-app/screens/FootballerScreen.tsx`
+**Files**: `src/react-app/screens/footballer/Watch.tsx`, `src/react-app/screens/FootballerScreen.tsx`, `src/react-app/screens/footballer/Library.tsx`, `src/react-app/screens/footballer/Reel.tsx`
 
 **Intent**: Keep removed clips known, and out of everything that offers clips.
 
@@ -234,7 +234,10 @@ The bin, the clip's place with "Cofnij", and every other screen without the clip
 - `Watch.fetchList` reads `{ clips, removed }`, gives `marks.list` the bookmarks of all known clips, and hands both lists on with the ticket. `onList` keeps one identity and feeds notes and views from the known clips, and the removals.
 - `refresh` answers with the known clips, and `relinked` uses them, so a removed clip keeps a fresh link. Wherever a list is taken in (`load`, `restart`, `show`, coming back), only clips that are not removed **now** are taken, by the removals' snapshot and not only by the list. That includes the list on screen when `restart` gets no new one.
 - In `FootballerScreen`, `pool` is the newest list's `clips` without removed ones. `places`, `savedClips`, `fresh`, `draft.keep`, "Klipy", picking and the notes screen use it. "Rolki", `Reel`, `ReelSent`, `inReel` and the preview use the known clips.
-- When a clip is restored but the newest list does not have it in `clips`, the list is fetched again, once for each such change and not in a loop when that fails.
+- When a clip is restored but the newest list does not have it in `clips`, the list is fetched again, once for each such change and not in a loop when that fails. A fetch that failed is owed, and the next `freshen` repeats it whatever the age of the links.
+- `latest` and `Watch.newest` hold their list's ticket and ignore a list with an older one. Whoever asked for the older list gets the newer one instead.
+- When the footballer has no clips left, "Oglądaj" and "Klipy" say "Nie masz teraz żadnych klipów" and "Nowe pojawią się tutaj po wgraniu.", in place of "Nie ma jeszcze Twoich klipów" and its text. The words are true for a new account too, so there is no condition.
+- In `Reel`, a clip without a number in `places` is named "Klip usunięty z biblioteki", not by its place in the order.
 - `saveNote` does not bookmark a removed clip, whose note can still be changed from a sent reel.
 
 #### 3. The clip's place
@@ -243,21 +246,23 @@ The bin, the clip's place with "Cofnij", and every other screen without the clip
 
 **Intent**: One look for a removed clip, for the player and for the preview.
 
-**Contract**: "Klip usunięty", then for a clip in a sent reel "W wysłanej rolce zostaje.", then the button "Cofnij", 48 px high, disabled while its answer is on the way. `role="status"`. On failure, `role="alert"`: "Brak internetu. Spróbuj ponownie." or "Nie udało się cofnąć. Spróbuj ponownie."; when the clip is gone, "Tego klipu już nie ma." without the button.
+**Contract**: "Klip usunięty", then for a clip in a sent reel "W wysłanej rolce zostaje.", then the button "Cofnij", 48 px high, disabled and with a spinner while its answer is on the way. `role="status"`. On failure, `role="alert"`: "Brak internetu. Spróbuj ponownie." or "Nie udało się cofnąć. Spróbuj ponownie."; when the clip is gone, "Tego klipu już nie ma." without the button.
 
 #### 4. The player
 
-**Files**: `src/react-app/screens/footballer/Player.tsx`, `Watch.tsx`
+**Files**: `src/react-app/screens/footballer/Player.tsx`, `Watch.tsx`, `src/react-app/screens/FootballerScreen.tsx`
 
 **Intent**: Remove from the clip, and show its place without moving the others.
 
 **Contract**:
 
-- At the top of the column, above the pencil, a 48 px button with lucide's `Trash2`, named "Usuń klip". It is there exactly when the bookmark is, and stops the click from pausing the clip. It is disabled while its answer is on the way; the clip plays on.
-- Being removed outranks `broken`. A removed clip shows `RemovedClip`; it does not play, stall, fail or count as watched, its video and spinner are hidden, and only the sound button stays in the column. Swiping works as always, and the list keeps its length.
+- At the top of the column, above the pencil, a 48 px button with lucide's `Trash2`, named "Usuń klip". It is there exactly when the bookmark is, and stops the click from pausing the clip. While its answer is on the way it is disabled and shows a spinner in place of the bin; the clip plays on.
+- Being removed outranks `broken`. A removed clip shows `RemovedClip`; it does not play, stall, fail or count as watched, its video and spinner are hidden, only the sound button stays in the column, and the note's text at the lower left is hidden. Swiping works as always, and the list keeps its length.
 - After undo the clip plays, and an earlier failure of it is forgotten.
 - After removal the focus goes to "Cofnij", and after undo to the bin, unless the footballer has swiped on.
-- A failed removal shows `role="alert"` over the clip: "Brak internetu. Spróbuj ponownie." or "Nie udało się usunąć klipu. Spróbuj ponownie."; it goes with the next swipe or attempt. After `offline`, `failed` or `gone` the list is fetched again, because the server may have done it.
+- A failed removal shows `role="alert"` over the clip: "Brak internetu. Spróbuj ponownie." or "Nie udało się usunąć klipu. Spróbuj ponownie."; it goes with the next swipe or attempt. When the removal answers `gone`, the clip shows today's "Tego klipu już nie ma." instead.
+- An answer can take up to 60 seconds. When an attempt fails and its clip is no longer on screen (swiped away, preview closed, another tab), `FootballerScreen` shows `role="alert"` at the top, over whatever is open, for 6 seconds: "Klip nie został usunięty." or, for undo, "Klip nie został przywrócony.", followed by "Brak internetu." or "Spróbuj ponownie." It does not cover the bookmark's own message and takes no taps. `gone` and a refused session show nothing here.
+- After `offline`, `failed` or `gone` the list is fetched again, because the server may have done it.
 - On the end screen, "Wszystkie zapisane były już w rolce." does not count removed clips.
 
 ### Success Criteria:
@@ -267,10 +272,10 @@ The bin, the clip's place with "Cofnij", and every other screen without the clip
 - Tests of `clip-removals.ts`: a late list neither brings a removed clip back nor hides a restored one, a list asked for afterwards replaces both, a failure changes nothing, a second call sends nothing, 401 and 404
 - Scripted run: removing and undoing the first, a middle and the last clip and the only one; the other clips keep their places, and the neighbours are not loaded anew
 - Scripted run: a removed clip is gone from "Klipy", "Zapisane", picking and an unsent reel; after undo it is back with its bookmark and note
-- Scripted run: after removing a clip of a sent reel, its place says that it stays there, the reel still shows its picture, plays its preview and lets its note be changed, and the administrator's order is the same
-- Scripted run: with the connection cut nothing is removed and the message shows; when only the answer was lost, the clip shows as removed after the list is fetched again
-- Scripted run: a list held back until after a removal, and another until after an undo, changes neither
-- Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new
+- Scripted run: after removing a clip of a sent reel, its place says that it stays there, the reel still shows its picture under a name of its own, plays its preview and lets its note be changed, and the administrator's order is the same
+- Scripted run: with the connection cut nothing is removed and the message shows; when only the answer was lost, the clip shows as removed after the list is fetched again; a failure that comes after a swipe or on another tab shows the short message
+- Scripted run: a list held back until after a removal, another until after an undo, and a third until after the fetch that follows the undo, change nothing
+- Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new; with every clip removed the new empty text shows
 - Screenshots at 360x640 and 390 px, with four buttons, a long note and "W rolce", and of the removed clip's place, show nothing overlapping; they are saved in `/mnt/project-files/clip-removal/`
 - `npm test`, `npm run check` and `npm run lint` pass
 - After the push, the deploy and its smoke test are green
@@ -295,7 +300,7 @@ The same bin where clips are looked at before sending.
 
 **Intent**: Remove a clip found unwanted while picking, with the same undo.
 
-**Contract**: `ClipPreview` takes `removed`, and `onRemove` only where saving can be changed, so not from a sent reel. The bin stands above the pencil. After removal the preview stays open with `RemovedClip` instead of the video, the note and the column; "Zamknij" and Back return to picking, where the clip is gone. After undo the clip plays. Failures read as in the player. From a sent reel a removed clip plays as any other, also after its link was renewed.
+**Contract**: `ClipPreview` takes `removed`, and `onRemove` only where saving can be changed, so not from a sent reel. The bin stands above the pencil. After removal the preview stays open with `RemovedClip` instead of the video, the note and the column; "Zamknij" and Back return to picking, where the clip is gone. After undo the clip plays. Waiting and failures look and read as in the player, also after the preview was closed. From a sent reel a removed clip plays as any other, also after its link was renewed.
 
 ### Success Criteria:
 
@@ -303,7 +308,7 @@ The same bin where clips are looked at before sending.
 
 - Scripted run: removing in the preview takes the clip out of picking and out of the picked ones; "Cofnij" brings it back to picking, not picked, with its bookmark and note
 - Scripted run: closing the preview after a removal leaves "Cofnij" in the clip's place in "Oglądaj"; removing the last saved clip shows picking's empty state
-- Scripted run: a failed removal keeps the clip and shows the message; Back closes only the preview
+- Scripted run: a failed removal keeps the clip and shows the message, also when the preview was closed before the answer; Back closes only the preview
 - Scripted run: the preview from a sent reel has no bin, and plays a removed clip also when its first link has expired
 - Screenshots at 360x640 and 390 px are saved in `/mnt/project-files/clip-removal/`
 - `npm test`, `npm run check` and `npm run lint` pass
@@ -384,10 +389,10 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 - [ ] 3.1 Tests of `clip-removals.ts`: a late list neither brings a removed clip back nor hides a restored one, a list asked for afterwards replaces both, a failure changes nothing, a second call sends nothing, 401 and 404
 - [ ] 3.2 Scripted run: removing and undoing the first, a middle and the last clip and the only one; the other clips keep their places, and the neighbours are not loaded anew
 - [ ] 3.3 Scripted run: a removed clip is gone from "Klipy", "Zapisane", picking and an unsent reel; after undo it is back with its bookmark and note
-- [ ] 3.4 Scripted run: after removing a clip of a sent reel, its place says that it stays there, the reel still shows its picture, plays its preview and lets its note be changed, and the administrator's order is the same
-- [ ] 3.5 Scripted run: with the connection cut nothing is removed and the message shows; when only the answer was lost, the clip shows as removed after the list is fetched again
-- [ ] 3.6 Scripted run: a list held back until after a removal, and another until after an undo, changes neither
-- [ ] 3.7 Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new
+- [ ] 3.4 Scripted run: after removing a clip of a sent reel, its place says that it stays there, the reel still shows its picture under a name of its own, plays its preview and lets its note be changed, and the administrator's order is the same
+- [ ] 3.5 Scripted run: with the connection cut nothing is removed and the message shows; when only the answer was lost, the clip shows as removed after the list is fetched again; a failure that comes after a swipe or on another tab shows the short message
+- [ ] 3.6 Scripted run: a list held back until after a removal, another until after an undo, and a third until after the fetch that follows the undo, change nothing
+- [ ] 3.7 Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new; with every clip removed the new empty text shows
 - [ ] 3.8 Screenshots at 360x640 and 390 px, with four buttons, a long note and "W rolce", and of the removed clip's place, show nothing overlapping; they are saved in `/mnt/project-files/clip-removal/`
 - [ ] 3.9 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 3.10 After the push, the deploy and its smoke test are green
@@ -402,7 +407,7 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 
 - [ ] 4.1 Scripted run: removing in the preview takes the clip out of picking and out of the picked ones; "Cofnij" brings it back to picking, not picked, with its bookmark and note
 - [ ] 4.2 Scripted run: closing the preview after a removal leaves "Cofnij" in the clip's place in "Oglądaj"; removing the last saved clip shows picking's empty state
-- [ ] 4.3 Scripted run: a failed removal keeps the clip and shows the message; Back closes only the preview
+- [ ] 4.3 Scripted run: a failed removal keeps the clip and shows the message, also when the preview was closed before the answer; Back closes only the preview
 - [ ] 4.4 Scripted run: the preview from a sent reel has no bin, and plays a removed clip also when its first link has expired
 - [ ] 4.5 Screenshots at 360x640 and 390 px are saved in `/mnt/project-files/clip-removal/`
 - [ ] 4.6 `npm test`, `npm run check` and `npm run lint` pass

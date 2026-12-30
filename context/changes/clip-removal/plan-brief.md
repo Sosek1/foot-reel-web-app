@@ -26,7 +26,7 @@ A bin above the pencil removes the clip at once. Its place says "Klip usunięty"
 | Note of a removed clip | Stays with the order and can be changed from the sent reel | The team still uses the clip | Follows from the order's choice |
 | How long undo lasts | Until the list is taken in anew | No new screen; the user approved the limits | User |
 | Storage | Column `clips.removed_at`, the only one the Worker may change | Arrives with rows already read | Research |
-| No internet | Nothing is removed, a message shows | A waiting removal would surprise later | Research |
+| No internet | Nothing is removed, a message shows, also after the footballer moved on | A waiting removal would surprise later | Research |
 
 ## Scope
 
