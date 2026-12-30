@@ -382,11 +382,11 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 
 #### Automated
 
-- [ ] 2.1 Scripted run: an order shows a note under the right file name, with the date line only for a note changed after sending, and nothing extra for a clip without a note
-- [ ] 2.2 Scripted run: a note of 300 characters, one with line breaks and one with HTML in it show as plain text and do not push the buttons off the row
-- [ ] 2.3 Scripted run: a note changed while the order is open shows after the page is hidden and visible again, without opening the order anew
-- [ ] 2.4 Screenshots at 390 and 1280 px are saved in `/mnt/project-files/clip-notes/`
-- [ ] 2.5 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Scripted run: an order shows a note under the right file name, with the date line only for a note changed after sending, and nothing extra for a clip without a note — 246d2fe
+- [x] 2.2 Scripted run: a note of 300 characters, one with line breaks and one with HTML in it show as plain text and do not push the buttons off the row — 246d2fe
+- [x] 2.3 Scripted run: a note changed while the order is open shows after the page is hidden and visible again, without opening the order anew — 246d2fe
+- [x] 2.4 Screenshots at 390 and 1280 px are saved in `/mnt/project-files/clip-notes/` — 246d2fe
+- [x] 2.5 `npm test`, `npm run check` and `npm run lint` pass — 246d2fe
 - [ ] 2.6 After the push, the deploy and its smoke test are green
 
 ### Phase 3: The footballer writes a note while watching
