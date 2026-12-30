@@ -19,6 +19,7 @@ import { createViews } from "@/lib/views";
 import { useBack } from "@/lib/use-back";
 import { useOrders } from "@/lib/use-orders";
 import { knownClips, type ClipList } from "@/lib/watching";
+import { ChangePassword } from "./footballer/ChangePassword";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { Library } from "./footballer/Library";
 import { NewReel } from "./footballer/NewReel";
@@ -136,6 +137,7 @@ type Over =
 	/** `opener` is the button that opened the drawer, which gets the focus back. */
 	| { kind: "note"; clipId: string; opener: HTMLElement }
 	| { kind: "notes" }
+	| { kind: "password" }
 	| { kind: "sent"; order: Order };
 
 /** The unsent order of one account. */
@@ -182,6 +184,8 @@ export function FootballerScreen({
 	const [sentCount, setSentCount] = useState(0);
 	const [gone, setGone] = useState(false);
 	const [sound, setSound] = useState(false);
+	/** Said in the profile until the footballer leaves it or opens a screen over it. */
+	const [passwordChanged, setPasswordChanged] = useState(false);
 	/** The reels' own setting, apart from the clips'. It lasts until the page is closed. */
 	const [reelSound, setReelSound] = useState(false);
 	/** Reels whose link said that they are no longer there. */
@@ -323,9 +327,11 @@ export function FootballerScreen({
 	// Opening or closing a screen leaves a failed attempt behind.
 	const [screenCount, setScreenCount] = useState(screens.length);
 	if (screenCount !== screens.length) {
+		if (screens.length > screenCount) setPasswordChanged(false);
 		setScreenCount(screens.length);
 		setFailure(null);
 	}
+	if (passwordChanged && tab !== "profile") setPasswordChanged(false);
 
 	/** Whether this clip, in the preview or in the player, can show the footballer a message. */
 	function onScreen(clipId: string) {
@@ -522,6 +528,19 @@ export function FootballerScreen({
 						onBack={back.close}
 					/>
 				);
+			case "password":
+				return (
+					<ChangePassword
+						email={user.email}
+						onSending={back.block}
+						onChanged={() => {
+							setPasswordChanged(true);
+							back.close();
+						}}
+						onRefused={onRefused}
+						onBack={back.close}
+					/>
+				);
 			case "sent":
 				return (
 					<ReelSent
@@ -686,6 +705,9 @@ export function FootballerScreen({
 						onClips={toAllClips}
 						onSaved={makeReel}
 						onSent={() => setTab("reels")}
+						// Only once the screen is gone: a screen reader may not hear what is under one.
+						passwordChanged={passwordChanged && screens.length === 0}
+						onPassword={() => back.open({ kind: "password" })}
 						onLogOut={onLogOut}
 					/>
 				</section>

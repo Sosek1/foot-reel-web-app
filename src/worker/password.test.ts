@@ -105,7 +105,8 @@ function refreshes(cookie: string) {
 				.replaceAll("_", "/"),
 		),
 	) as { expires_at: number };
-	stored.expires_at = 0;
+	// Not 0, which the library reads as "never expires".
+	stored.expires_at = 1;
 	const value = btoa(JSON.stringify(stored))
 		.replaceAll("+", "-")
 		.replaceAll("/", "_")
@@ -137,6 +138,7 @@ describe("POST /api/password", () => {
 		expect((await login(NEW)).status).toBe(200);
 		expect((await me(after)).status).toBe(200);
 		expect((await refreshes(after)).status).toBe(200);
+		expect(fake.requests.at(-1)?.path).toContain("grant_type=refresh_token");
 	});
 
 	it("ends the footballer's other sessions", async () => {

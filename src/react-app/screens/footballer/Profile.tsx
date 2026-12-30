@@ -1,4 +1,5 @@
 // The "Profil" tab: who is logged in, three numbers that open what they count, and logging out.
+import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api";
 import { initials } from "@/lib/initials";
@@ -34,6 +35,8 @@ export function Profile({
 	onClips,
 	onSaved,
 	onSent,
+	passwordChanged,
+	onPassword,
 	onLogOut,
 }: {
 	user: User;
@@ -44,6 +47,9 @@ export function Profile({
 	onClips: () => void;
 	onSaved: () => void;
 	onSent: () => void;
+	/** Just now, which is said until the footballer goes elsewhere. */
+	passwordChanged: boolean;
+	onPassword: () => void;
 	onLogOut: () => void;
 }) {
 	return (
@@ -65,7 +71,19 @@ export function Profile({
 				<Count label="Zapisane" value={saved} onOpen={onSaved} />
 				<Count label="Wysłane" value={sent} onOpen={onSent} />
 			</div>
+			{/* Always there, so that a screen reader hears what appears in it. */}
+			<div role="status">
+				{passwordChanged && <p className="px-4 pb-4 text-center text-sm">Hasło zmienione.</p>}
+			</div>
 			<div className="border-t pt-1">
+				<Button
+					variant="ghost"
+					className="h-16 w-full justify-between rounded-none px-4"
+					onClick={onPassword}
+				>
+					Zmień hasło
+					<ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+				</Button>
 				<Button
 					variant="ghost"
 					className="h-14 w-full justify-start rounded-none px-4 text-destructive"

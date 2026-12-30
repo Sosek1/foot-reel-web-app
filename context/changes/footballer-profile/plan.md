@@ -304,31 +304,31 @@ None. Undoing the change is reverting its commits; passwords already changed sta
 - [x] 1.8 After an administrator sets a new password, a phone still logged in with the old one cannot change it by giving the old one, and passwords and addresses are in no log — 7e62158
 - [x] 1.9 Each cookie name is set once in a response — 7e62158
 - [x] 1.10 `npm test`, `npm run check` and `npm run lint` pass — 7e62158
-- [ ] 1.11 The deploy and its smoke test pass
+- [x] 1.11 The deploy and its smoke test pass — 7e62158
 - [x] 1.12 When the session grows from one cookie to two between the refresh and the login, the browser ends up with the new session only — 7e62158
 
 ### Phase 2: The profile with its numbers
 
 #### Automated
 
-- [x] 2.1 `npm test`, `npm run check` and `npm run lint` pass
-- [x] 2.2 Scripted browser run: the three numbers equal the contents of "Wszystkie", of the clips offered for a new reel and of "Rolki", also after saving a clip, removing a clip and sending an order
-- [x] 2.3 Scripted browser run: each tap opens its screen, "Klipy" on "Wszystkie" also after another filter was left on, and Back from the new reel returns to the profile
-- [x] 2.4 Scripted browser run: with the clip list or the orders failing, "–" shows instead of 0
-- [x] 2.5 Screenshots at 360 and 390 px, with a long name and e-mail, compared with the prototype
+- [x] 2.1 `npm test`, `npm run check` and `npm run lint` pass — 5146885
+- [x] 2.2 Scripted browser run: the three numbers equal the contents of "Wszystkie", of the clips offered for a new reel and of "Rolki", also after saving a clip, removing a clip and sending an order — 5146885
+- [x] 2.3 Scripted browser run: each tap opens its screen, "Klipy" on "Wszystkie" also after another filter was left on, and Back from the new reel returns to the profile — 5146885
+- [x] 2.4 Scripted browser run: with the clip list or the orders failing, "–" shows instead of 0 — 5146885
+- [x] 2.5 Screenshots at 360 and 390 px, with a long name and e-mail, compared with the prototype — 5146885
 - [ ] 2.6 The deploy and its smoke test pass
 
 ### Phase 3: The "Zmień hasło" screen
 
 #### Automated
 
-- [ ] 3.1 Unit tests cover every row of the message table, and the boundaries of 7 and 8 characters and of 72 and 73 bytes, with Polish letters
-- [ ] 3.2 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 3.3 Scripted browser run: change the password, see "Hasło zmienione.", reload and still be logged in, log out, be refused with the old password and log in with the new one
-- [ ] 3.4 Scripted browser run: a wrong current password, a refused repeat, and a lost answer followed by "Zapisz" again, which ends in success
-- [ ] 3.5 Scripted browser run: Back does nothing while sending and closes the screen otherwise, and an ended session whose access token has run out leads to the login screen
-- [ ] 3.6 Scripted browser run: the login screen works and looks as before
-- [ ] 3.7 Screenshots at 360 and 390 px: empty, errors, sending, unclear, a low screen as with the keyboard open, and the profile after success
+- [x] 3.1 Unit tests cover every row of the message table, and the boundaries of 7 and 8 characters and of 72 and 73 bytes, with Polish letters
+- [x] 3.2 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 3.3 Scripted browser run: change the password, see "Hasło zmienione.", reload and still be logged in, log out, be refused with the old password and log in with the new one
+- [x] 3.4 Scripted browser run: a wrong current password, a refused repeat, and a lost answer followed by "Zapisz" again, which ends in success
+- [x] 3.5 Scripted browser run: Back does nothing while sending and closes the screen otherwise, and an ended session whose access token has run out leads to the login screen
+- [x] 3.6 Scripted browser run: the login screen works and looks as before
+- [x] 3.7 Screenshots at 360 and 390 px: empty, errors, sending, unclear, a low screen as with the keyboard open, and the profile after success
 - [ ] 3.8 The deploy and its smoke test pass
 
 #### Manual

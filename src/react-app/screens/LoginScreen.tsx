@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { PasswordField } from "@/components/PasswordField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -18,7 +18,6 @@ const MESSAGES: Record<string, string> = {
 export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
-	const [visible, setVisible] = useState(false);
 	const [sending, setSending] = useState(false);
 	/** The code of the last failed try, as the API gave it. */
 	const [error, setError] = useState<string | null>(null);
@@ -56,39 +55,15 @@ export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 									onChange={(event) => setEmail(event.target.value)}
 								/>
 							</Field>
-							<Field data-invalid={invalid}>
-								<FieldLabel htmlFor="password">Hasło</FieldLabel>
-								{/* Edge adds an eye of its own; ours is enough. */}
-								<div className="relative">
-									<Input
-										id="password"
-										type={visible ? "text" : "password"}
-										autoComplete="current-password"
-										autoCapitalize="none"
-										autoCorrect="off"
-										spellCheck={false}
-										required
-										aria-invalid={invalid}
-										className="h-12 pr-12 text-base text-foreground md:text-base [&::-ms-reveal]:hidden"
-										value={password}
-										onChange={(event) => setPassword(event.target.value)}
-									/>
-									<Button
-										type="button"
-										variant="ghost"
-										className="absolute top-0.5 right-0.5 size-11 text-muted-foreground"
-										aria-label="Pokaż hasło"
-										aria-pressed={visible}
-										onClick={() => setVisible(!visible)}
-									>
-										{visible ? (
-											<EyeOff aria-hidden className="size-5" />
-										) : (
-											<Eye aria-hidden className="size-5" />
-										)}
-									</Button>
-								</div>
-							</Field>
+							<PasswordField
+								label="Hasło"
+								eyeLabel="Pokaż hasło"
+								autoComplete="current-password"
+								value={password}
+								onChange={setPassword}
+								invalid={invalid}
+								required
+							/>
 							{error && <FieldError>{MESSAGES[error] ?? MESSAGES.auth_unavailable}</FieldError>}
 							<Button type="submit" className="h-12" disabled={sending}>
 								{sending ? "Logowanie…" : "Zaloguj się"}
