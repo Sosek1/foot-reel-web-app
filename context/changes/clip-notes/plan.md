@@ -393,14 +393,14 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 
 #### Automated
 
-- [ ] 3.1 Tests of `clip-notes.ts`: a late list does not bring back an old note, a list asked for after the save does replace it, a failed save changes nothing, removal, 401 and 404
-- [ ] 3.2 Scripted run: adding, changing and removing a note; a saved note that is not empty also saves the clip, and removing the note leaves the clip saved
-- [ ] 3.3 Scripted run: with the connection cut the drawer stays open with the text and the message, and "Spróbuj ponownie" saves it once the connection is back; when only the answer was lost, putting the old text back is sent too, and closing shows the server's note
-- [ ] 3.4 Scripted run: Back, Escape and a tap outside close the drawer and drop the change; while a save hangs none of them closes it; a "sent" screen that replaced the drawer during a save stays open
-- [ ] 3.5 Scripted run: the clip pauses under the drawer and stays visible behind it, then plays on; a swipe that starts on the note or its button moves the clips
-- [ ] 3.6 Scripted run: with a visible area of 360x280, as above a keyboard, and with the line about the reel and an error shown, the field can be reached and "Zapisz" stays in view
-- [ ] 3.7 Screenshots at 360x640 and 390 px, with a long note and the badge "W rolce", show nothing overlapping; they are saved in `/mnt/project-files/clip-notes/`
-- [ ] 3.8 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 3.1 Tests of `clip-notes.ts`: a late list does not bring back an old note, a list asked for after the save does replace it, a failed save changes nothing, removal, 401 and 404 — b41064b
+- [x] 3.2 Scripted run: adding, changing and removing a note; a saved note that is not empty also saves the clip, and removing the note leaves the clip saved — b41064b
+- [x] 3.3 Scripted run: with the connection cut the drawer stays open with the text and the message, and "Spróbuj ponownie" saves it once the connection is back; when only the answer was lost, putting the old text back is sent too, and closing shows the server's note — b41064b
+- [x] 3.4 Scripted run: Back, Escape and a tap outside close the drawer and drop the change; while a save hangs none of them closes it; a "sent" screen that replaced the drawer during a save stays open — b41064b
+- [x] 3.5 Scripted run: the clip pauses under the drawer and stays visible behind it, then plays on; a swipe that starts on the note or its button moves the clips — b41064b
+- [x] 3.6 Scripted run: with a visible area of 360x280, as above a keyboard, and with the line about the reel and an error shown, the field can be reached and "Zapisz" stays in view — b41064b
+- [x] 3.7 Screenshots at 360x640 and 390 px, with a long note and the badge "W rolce", show nothing overlapping; they are saved in `/mnt/project-files/clip-notes/` — b41064b
+- [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass — b41064b
 - [ ] 3.9 After the push, the deploy and its smoke test are green
 
 #### Manual
@@ -411,9 +411,9 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 
 #### Automated
 
-- [ ] 4.1 Scripted run: the icon shows on exactly the clips with a note in "Klipy", in picking, above "Jaka ma być ta rolka?" and in a sent reel, and changes at once after a save
-- [ ] 4.2 Scripted run: a note can be added and changed in the preview opened from picking and from a sent reel; the preview pauses under the drawer and Back closes only the drawer
-- [ ] 4.3 Scripted run: a note changed from a sent reel shows in the administrator's order with the date line
-- [ ] 4.4 Screenshots at 360 and 390 px of each place, with the badge "W rolce", show nothing overlapping; they are saved in `/mnt/project-files/clip-notes/`
-- [ ] 4.5 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 4.1 Scripted run: the icon shows on exactly the clips with a note in "Klipy", in picking, above "Jaka ma być ta rolka?" and in a sent reel, and changes at once after a save — c5d7f2b
+- [x] 4.2 Scripted run: a note can be added and changed in the preview opened from picking and from a sent reel; the preview pauses under the drawer and Back closes only the drawer — c5d7f2b
+- [x] 4.3 Scripted run: a note changed from a sent reel shows in the administrator's order with the date line — c5d7f2b
+- [x] 4.4 Screenshots at 360 and 390 px of each place, with the badge "W rolce", show nothing overlapping; they are saved in `/mnt/project-files/clip-notes/` — c5d7f2b
+- [x] 4.5 `npm test`, `npm run check` and `npm run lint` pass — c5d7f2b
 - [ ] 4.6 After the push, the deploy and its smoke test are green
