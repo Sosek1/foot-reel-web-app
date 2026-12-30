@@ -357,14 +357,14 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 
 #### Automated
 
-- [ ] 1.1 A clip is removed and restored; repeating either gives 204, and a repeated removal keeps the first date
-- [ ] 1.2 Another footballer's clip, a clip that does not exist and a bad ID get 404, and a table that is out gives 503
-- [ ] 1.3 `GET /api/clips` gives a removed clip only in `removed`, with its bookmark, view, note and `inReel`; after undo it is in `clips` at its old place with all of them
-- [ ] 1.4 A new order with a removed clip gets `clips_gone`, and the repeat of a stored order still succeeds after one of its clips was removed
-- [ ] 1.5 The administrator's order and list of orders are the same before and after the removal of a clip in the order, with its name, picture, note, download and count
-- [ ] 1.6 The administrator's pool gives `removedAt`; a removed clip outside orders can be deleted for good, and one in an order is still refused
-- [ ] 1.7 The storage check names `clips_removal` when the column cannot be written and when a clip's name can be changed
-- [ ] 1.8 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 A clip is removed and restored; repeating either gives 204, and a repeated removal keeps the first date — 213952e
+- [x] 1.2 Another footballer's clip, a clip that does not exist and a bad ID get 404, and a table that is out gives 503 — 213952e
+- [x] 1.3 `GET /api/clips` gives a removed clip only in `removed`, with its bookmark, view, note and `inReel`; after undo it is in `clips` at its old place with all of them — 213952e
+- [x] 1.4 A new order with a removed clip gets `clips_gone`, and the repeat of a stored order still succeeds after one of its clips was removed — 213952e
+- [x] 1.5 The administrator's order and list of orders are the same before and after the removal of a clip in the order, with its name, picture, note, download and count — 213952e
+- [x] 1.6 The administrator's pool gives `removedAt`; a removed clip outside orders can be deleted for good, and one in an order is still refused — 213952e
+- [x] 1.7 The storage check names `clips_removal` when the column cannot be written and when a clip's name can be changed — 213952e
+- [x] 1.8 `npm test`, `npm run check` and `npm run lint` pass — 213952e
 - [ ] 1.9 After the push, the deploy and its smoke test are green
 
 #### Manual
