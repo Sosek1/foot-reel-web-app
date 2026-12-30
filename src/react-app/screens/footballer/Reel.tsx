@@ -41,7 +41,7 @@ export function Reel({
 
 	return (
 		<div className="flex h-full flex-col">
-			<div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center px-1 pt-[max(4px,env(safe-area-inset-top))] pb-1">
+			<div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center border-b px-1 pt-[max(4px,env(safe-area-inset-top))] pb-1">
 				<button
 					type="button"
 					aria-label="Wróć do rolek"
@@ -54,7 +54,7 @@ export function Reel({
 			</div>
 
 			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-				<div className="flex min-h-full flex-col pb-[max(16px,env(safe-area-inset-bottom))]">
+				<div className="flex min-h-full flex-col pb-(--above-menu)">
 					<div className="px-4 pt-5 pb-7">
 						{player ?? <ReelInMaking picture={byId.get(order.clipIds[0] ?? "")?.picture} />}
 						{saving && <div className="mt-4">{saving}</div>}

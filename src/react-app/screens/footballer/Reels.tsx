@@ -1,5 +1,5 @@
 // The "Rolki" tab: what waits to be sent and what was sent.
-import { ChevronRight, LoaderCircle, Play } from "lucide-react";
+import { ChevronRight, LoaderCircle, Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Order } from "@/lib/draft";
 import { sentAt, sentDay } from "@/lib/notes";
@@ -47,9 +47,20 @@ export function Reels({
 
 	return (
 		<div className="flex min-h-full flex-col">
-			<h1 className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 text-xl font-semibold tracking-tight">
-				Rolki
-			</h1>
+			<div className="sticky top-0 z-10 mb-5 flex min-h-13 shrink-0 items-center justify-between gap-3 border-b bg-background pt-[max(4px,env(safe-area-inset-top))] pr-1 pb-1 pl-4">
+				<h1 className="text-xl font-semibold tracking-tight">Rolki</h1>
+				{/* With nothing saved there is no card, and watching is where a reel begins. */}
+				{orders.length > 0 && !noList && !card && (
+					<button
+						type="button"
+						onClick={onWatch}
+						className="flex min-h-11 items-center gap-1.5 px-3 text-sm font-semibold"
+					>
+						<Plus aria-hidden className="size-5" />
+						Nowa rolka
+					</button>
+				)}
+			</div>
 
 			{card && (
 				<div className="mx-4 mb-5 flex flex-col gap-3.5 rounded-xl bg-card p-3.5">
@@ -162,7 +173,7 @@ export function Reels({
 			)}
 
 			{list.kind === "ready" && list.orders.length === 0 && !card && !noList && (
-				<div className="flex flex-col items-center gap-1.5 px-8 pt-36 text-center">
+				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 text-center">
 					<h2 className="text-lg font-semibold tracking-tight">Nie masz jeszcze rolki</h2>
 					<p className="text-sm text-pretty text-muted-foreground">
 						Obejrzyj klipy, zapisz te najlepsze i wyślij je do montażu.

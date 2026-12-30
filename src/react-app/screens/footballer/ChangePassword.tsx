@@ -114,7 +114,7 @@ export function ChangePassword({
 			<form
 				noValidate
 				onSubmit={(event) => void submit(event)}
-				className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]"
+				className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-(--above-menu)"
 			>
 				{/* Tells the phone's password manager whose password this is. */}
 				<input type="text" autoComplete="username" value={email} readOnly hidden />

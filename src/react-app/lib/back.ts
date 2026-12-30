@@ -109,7 +109,14 @@ export function createBack<Screen>(history: BackHistory) {
 			show([screen]);
 		},
 		clear() {
-			drop(screens.length);
+			let left = screens.length;
+			// A close on its way drops one entry itself, and its arrival is then one of our own moves.
+			if (closing) {
+				closing = false;
+				own++;
+				left--;
+			}
+			drop(left);
 			show([]);
 		},
 	};

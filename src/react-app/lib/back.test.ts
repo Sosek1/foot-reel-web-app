@@ -104,6 +104,27 @@ describe("the phone's Back", () => {
 		expect(depth()).toBe(0);
 	});
 
+	it.each([
+		["one screen", ["password"]],
+		["two screens", ["reel", "preview"]],
+	])("ends at the base when everything is closed during a close, with %s", (_, stack) => {
+		const { back, arrive, open, depth } = setup();
+		for (const screen of stack) back.open(screen);
+
+		back.close();
+		back.clear();
+		arrive();
+
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(0);
+
+		back.open("pick");
+		back.close();
+		arrive();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(0);
+	});
+
 	it("closes as many screens as entries were left at once", () => {
 		const { back, history, arrive, open } = setup();
 		back.open("pick");
@@ -211,6 +232,24 @@ describe("the guard beneath the screens", () => {
 		press();
 		expect(asked()).toBe(1);
 		expect(open()).toEqual([]);
+	});
+
+	it.each([
+		["one screen", ["order"]],
+		["two screens", ["order", "preview"]],
+	])("stays when everything is closed during a close, with %s", (_, stack) => {
+		const { back, arrive, press, asked, open, depth } = guarded();
+		for (const screen of stack) back.open(screen);
+
+		back.close();
+		back.clear();
+		arrive();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(1);
+		expect(asked()).toBe(0);
+
+		press();
+		expect(asked()).toBe(1);
 	});
 
 	it("is taken away, after which Back works as before", () => {

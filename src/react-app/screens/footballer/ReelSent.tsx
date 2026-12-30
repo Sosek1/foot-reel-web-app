@@ -22,7 +22,7 @@ export function ReelSent({
 	const byId = new Map(clips.map((clip) => [clip.id, clip]));
 
 	return (
-		<div className="flex h-full flex-col justify-end gap-6 overflow-y-auto pt-[max(24px,env(safe-area-inset-top))] pb-[calc(max(16px,env(safe-area-inset-bottom))+8px)]">
+		<div className="flex h-full flex-col justify-end gap-6 overflow-y-auto pt-[max(24px,env(safe-area-inset-top))] pb-[calc(var(--above-menu)+8px)]">
 			<div aria-hidden className="flex min-h-28 flex-[0_1_220px] gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
 				{order.clipIds.map((id) => (
 					<span key={id} className="aspect-9/16 h-full shrink-0 overflow-hidden rounded-lg bg-muted">

@@ -6,13 +6,11 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { Clapperboard, Grid3x3, SquarePlay } from "lucide-react";
 import { api } from "@/lib/api";
 import { clipReels } from "@/lib/clip-reels";
 import { createClipNotes } from "@/lib/clip-notes";
 import { createClipRemovals, type RemovalFailure } from "@/lib/clip-removals";
 import { createDraft, type Order } from "@/lib/draft";
-import { initials } from "@/lib/initials";
 import { library, type LibraryFilter } from "@/lib/library";
 import { createMarks, type Marks, type MarkStorage } from "@/lib/marks";
 import { useStillPage } from "@/lib/still-page";
@@ -23,6 +21,7 @@ import { knownClips, type ClipList } from "@/lib/watching";
 import { ChangePassword } from "./footballer/ChangePassword";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { Library } from "./footballer/Library";
+import { Menu, type Tab } from "./footballer/Menu";
 import { NewReel } from "./footballer/NewReel";
 import { NewReelNoList } from "./footballer/NoList";
 import { NoteDrawer } from "./footballer/NoteDrawer";
@@ -170,7 +169,7 @@ export function FootballerScreen({
 	onLogOut,
 	onRefused,
 }: ScreenProps & { onRefused: (status: 401 | 403) => void }) {
-	const [tab, setTab] = useState<"watch" | "library" | "reels" | "profile">("watch");
+	const [tab, setTab] = useState<Tab>("watch");
 	const showClips = useCallback(() => setTab("watch"), []);
 	const { marks, saved, trouble } = useMarks(user.id, onRefused);
 	/** The newest list the server gave, or null before the first one. */
@@ -185,6 +184,8 @@ export function FootballerScreen({
 	const [sentCount, setSentCount] = useState(0);
 	const [gone, setGone] = useState(false);
 	const [sound, setSound] = useState(false);
+	/** A password is on its way, and its screen stays. */
+	const [passwordSending, setPasswordSending] = useState(false);
 	/** Said in the profile until the footballer leaves it or opens a screen over it. */
 	const [passwordChanged, setPasswordChanged] = useState(false);
 	/** The reels' own setting, apart from the clips'. It lasts until the page is closed. */
@@ -427,6 +428,13 @@ export function FootballerScreen({
 		back.clear();
 	}
 
+	/** A tab of the menu: that tab, with every screen over it closed. */
+	function openTab(next: Tab) {
+		if (next === "library") toLibrary();
+		else setTab(next);
+		back.clear();
+	}
+
 	async function send() {
 		back.block(true);
 		const outcome = await draft.send();
@@ -540,7 +548,10 @@ export function FootballerScreen({
 				return (
 					<ChangePassword
 						email={user.email}
-						onSending={back.block}
+						onSending={(sending) => {
+							back.block(sending);
+							setPasswordSending(sending);
+						}}
 						onChanged={() => {
 							setPasswordChanged(true);
 							back.close();
@@ -629,8 +640,10 @@ export function FootballerScreen({
 		}
 	}
 
-	const tabClass = (own: typeof tab) =>
-		`flex flex-1 items-center justify-center rounded-full ${tab === own ? "text-foreground" : "text-muted-foreground"}`;
+	// The menu stays over an opened reel, the password and "sent", and marks where those belong.
+	const top = screens[screens.length - 1]?.kind;
+	const withMenu = !top || top === "reel" || top === "password" || top === "sent";
+	const marked: Tab = top === "password" ? "profile" : top ? "reels" : tab;
 
 	return (
 		<div className="fixed inset-x-0 top-0 mx-auto h-dvh w-full max-w-[430px] overflow-hidden bg-background text-foreground [--above-menu:calc(max(12px,env(safe-area-inset-bottom))+72px)]">
@@ -690,7 +703,8 @@ export function FootballerScreen({
 				<section
 					aria-label="Rolki"
 					inert={screens.length > 0}
-					className="absolute inset-0 overflow-y-auto bg-background pb-(--above-menu)"
+					// `isolate` keeps the header that stays from lying above the screens.
+					className="absolute inset-0 isolate overflow-y-auto bg-background pb-(--above-menu)"
 				>
 					<Reels
 						clips={known}
@@ -731,64 +745,6 @@ export function FootballerScreen({
 				</section>
 			)}
 
-			{screens.length === 0 && (
-				<nav
-					aria-label="Menu główne"
-					className="absolute inset-x-5 bottom-[max(12px,env(safe-area-inset-bottom))] flex h-14 rounded-full bg-card/82 px-2 shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
-				>
-					<button
-						type="button"
-						aria-label="Oglądaj"
-						aria-current={tab === "watch" ? "page" : undefined}
-						onClick={showClips}
-						className={tabClass("watch")}
-					>
-						<SquarePlay aria-hidden className="size-[26px]" />
-					</button>
-					<button
-						type="button"
-						aria-label="Klipy"
-						aria-current={tab === "library" ? "page" : undefined}
-						onClick={toLibrary}
-						className={tabClass("library")}
-					>
-						<Grid3x3 aria-hidden className="size-[26px]" />
-					</button>
-					<button
-						type="button"
-						aria-label="Rolki"
-						aria-current={tab === "reels" ? "page" : undefined}
-						onClick={() => setTab("reels")}
-						className={tabClass("reels")}
-					>
-						<span className="relative flex">
-							<Clapperboard aria-hidden className="size-[26px]" />
-							{fresh.length > 0 && (
-								<span
-									aria-hidden
-									data-testid="reels-dot"
-									className="absolute -top-0.5 -right-1 size-2 rounded-full bg-saved"
-								/>
-							)}
-						</span>
-					</button>
-					<button
-						type="button"
-						aria-label="Profil"
-						aria-current={tab === "profile" ? "page" : undefined}
-						onClick={() => setTab("profile")}
-						className={tabClass("profile")}
-					>
-						<span
-							aria-hidden
-							className="flex size-[30px] items-center justify-center rounded-full border-[1.75px] border-current text-xs font-semibold"
-						>
-							{initials(user.name)}
-						</span>
-					</button>
-				</nav>
-			)}
-
 			{notice && (
 				<p
 					role="alert"
@@ -810,6 +766,18 @@ export function FootballerScreen({
 					{screen(over, index < screens.length - 1)}
 				</div>
 			))}
+
+			{/* After the screens, so that it lies above them. */}
+			{withMenu && (
+				<Menu
+					marked={marked}
+					name={user.name}
+					waiting={fresh.length > 0}
+					disabled={passwordSending}
+					underKeyboard={top === "password"}
+					onTab={openTab}
+				/>
+			)}
 		</div>
 	);
 }
