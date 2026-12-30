@@ -12,7 +12,7 @@ export type ClipRow = {
 	batch_id: string;
 };
 
-export type StoredClipRow = ClipRow & { created_at: string };
+export type StoredClipRow = ClipRow & { created_at: string; removed_at: string | null };
 
 export type InsertResult = "inserted" | "duplicate" | "unknown_footballer" | TableError;
 
@@ -64,6 +64,36 @@ export function createClipsTable(env: Env) {
 			);
 			if (typeof result === "string") return result;
 			return result.error ? failed("delete", result.error, result.status) : "deleted";
+		},
+		/** Sets or clears the date of removal. PostgreSQL reads the word `now` as the time of the write. */
+		async setRemoved(
+			footballerId: string,
+			clipId: string,
+			removed: boolean,
+		): Promise<"done" | "not_found" | TableError> {
+			const result = await limited(
+				"set removed",
+				clips()
+					.update({ removed_at: removed ? "now" : null })
+					.eq("footballer_id", footballerId)
+					.eq("id", clipId)
+					.select("id"),
+			);
+			if (typeof result === "string") return result;
+			if (result.error) return failed("set removed", result.error, result.status);
+			return result.data.length > 0 ? "done" : "not_found";
+		},
+		/** "refused" is the right answer: of a clip, only the date of removal may change. */
+		async tryRename(clipId: string): Promise<"refused" | "allowed" | TableError> {
+			const result = await limited(
+				"check clip rename",
+				clips().update({ original_name: "check.mp4" }).eq("id", clipId),
+			);
+			if (typeof result === "string") return result;
+			if (!result.error) return "allowed";
+			return result.error.code === "42501"
+				? "refused"
+				: failed("check clip rename", result.error, result.status);
 		},
 	};
 }

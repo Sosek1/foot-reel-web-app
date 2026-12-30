@@ -143,13 +143,15 @@ each one is.
 - **Tables**: [`sql/001-clips.sql`](sql/001-clips.sql), then
   [`sql/002-marks-orders.sql`](sql/002-marks-orders.sql), then
   [`sql/003-reels.sql`](sql/003-reels.sql), then [`sql/004-clip-views.sql`](sql/004-clip-views.sql),
-  then [`sql/005-clip-notes.sql`](sql/005-clip-notes.sql),
+  then [`sql/005-clip-notes.sql`](sql/005-clip-notes.sql), then
+  [`sql/006-clip-removal.sql`](sql/006-clip-removal.sql),
   each run once in Supabase's SQL editor. All must return `rls` true and `open_grants` 0, the second
   also `orders_grants` `INSERT, SELECT`, the third `reels_grants` `DELETE, INSERT, SELECT`, the fourth
-  `views_grants` `INSERT, SELECT`, the fifth `notes_grants` `DELETE, INSERT, SELECT, UPDATE`.
+  `views_grants` `INSERT, SELECT`, the fifth `notes_grants` `DELETE, INSERT, SELECT, UPDATE`, the sixth `clips_grants`
+  `DELETE, INSERT, SELECT` and `clips_updates` `removed_at`.
 
 After each deploy the smoke test calls `POST /api/storage-check`, which names the part that does not
-work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table`, `views_table`, `orders_table`, `reels_table` or `notes_table`), and checks that the CORS policy allows the live address to upload and to read.
+work (`r2_keys`, `r2_bucket`, `r2_download`, `clips_table`, `marks_table`, `views_table`, `orders_table`, `reels_table`, `notes_table` or `clips_removal`), and checks that the CORS policy allows the live address to upload and to read.
 
 ## Deployment
 

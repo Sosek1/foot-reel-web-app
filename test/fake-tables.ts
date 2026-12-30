@@ -10,6 +10,7 @@ export type FakeRow = Record<string, unknown> & {
 	footballer_id: string;
 	sha256: string;
 	created_at: string;
+	removed_at?: string | null;
 };
 
 export type FakeMark = { footballer_id: string; clip_id: string; created_at: string };
@@ -58,6 +59,9 @@ const OPERATIONS: Record<string, TableOperation> = {
 	PATCH: "update",
 	DELETE: "delete",
 };
+
+/** The one column of `clips` that `service_role` may change. */
+const CLIP_COLUMN = "removed_at";
 
 /** What `service_role` was not granted. */
 const DENIED: Record<TableName, TableOperation[]> = {
@@ -168,7 +172,7 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 
 	const inserts: Record<TableName, (input: Row, merge: boolean) => Response> = {
 		clips(input) {
-			const row = { created_at: now(), ...input } as FakeRow;
+			const row = { created_at: now(), removed_at: null, ...input } as FakeRow;
 			const unique = rows.some(
 				(other) =>
 					other.id === row.id ||
@@ -248,8 +252,16 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		if (operation === "delete") return remove(table, url.searchParams);
 		if (operation === "update") {
 			const changes = (await request.json()) as Row;
-			for (const row of matching(data[table], url.searchParams)) Object.assign(row, changes);
-			return new Response(null, { status: 204 });
+			if (table === "clips") {
+				const allowed = Object.keys(changes).every((column) => column === CLIP_COLUMN);
+				if (fault === undefined && !allowed) return failure(403, "42501");
+				if (changes[CLIP_COLUMN] === "now") changes[CLIP_COLUMN] = now();
+			}
+			const changed = matching(data[table], url.searchParams);
+			for (const row of changed) Object.assign(row, changes);
+			return (request.headers.get("prefer") ?? "").includes("return=representation")
+				? json(changed)
+				: new Response(null, { status: 204 });
 		}
 		return json(selected(table, url.searchParams));
 	}

@@ -1,7 +1,7 @@
 ---
 change_id: clip-removal
 title: Footballer removes a clip
-status: plan_reviewed
+status: implementing
 created: 2026-12-30
 updated: 2026-12-30
 archived_at: null

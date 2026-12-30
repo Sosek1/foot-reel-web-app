@@ -98,6 +98,8 @@ describe("POST /api/storage-check", () => {
 			"select clips",
 			"insert clips",
 			"delete clips",
+			"update clips",
+			"update clips",
 			"select clip_marks",
 			"insert clip_marks",
 			"delete clip_marks",
@@ -232,6 +234,20 @@ describe("POST /api/storage-check", () => {
 	it("names notes_table when there is no such table", async () => {
 		tables.faults.set("select clip_notes", 404);
 		await expectFailed("notes_table");
+	});
+
+	it.each(["denied", 404, 500] as const)(
+		"names clips_removal when the column cannot be written: %s",
+		async (fault) => {
+			tables.faults.set("update clips", fault);
+			await expectFailed("clips_removal");
+		},
+	);
+
+	it("names clips_removal when a clip's name can be changed", async () => {
+		// A grant that should not be there: every update goes through.
+		tables.faults.set("update clips", 200);
+		await expectFailed("clips_removal");
 	});
 
 	it("names orders_table when an order could be updated", async () => {

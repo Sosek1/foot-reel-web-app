@@ -22,6 +22,7 @@ type Failed =
 	| "r2_bucket"
 	| "r2_download"
 	| "clips_table"
+	| "clips_removal"
 	| "marks_table"
 	| "views_table"
 	| "notes_table"
@@ -105,6 +106,18 @@ async function checkTable(env: Env): Promise<Failed | null> {
 	return ok ? null : "clips_table";
 }
 
+/**
+ * The date of removal must be writable, and nothing else of a clip, also with the Worker's own key.
+ * The clip does not exist, so nothing changes.
+ */
+async function checkRemoval(env: Env): Promise<Failed | null> {
+	const table = createClipsTable(env);
+	const ok =
+		(await table.setRemoved(crypto.randomUUID(), crypto.randomUUID(), true)) === "not_found" &&
+		(await table.tryRename(crypto.randomUUID())) === "refused";
+	return ok ? null : "clips_removal";
+}
+
 /** The same way, and a delete of a mark that is not there must be allowed. */
 async function checkMarks(env: Env): Promise<Failed | null> {
 	const marks = createMarksTable(env);
@@ -174,6 +187,7 @@ export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
 		const failed =
 			(await checkBucket(c.env)) ??
 			(await checkTable(c.env)) ??
+			(await checkRemoval(c.env)) ??
 			(await checkMarks(c.env)) ??
 			(await checkViews(c.env)) ??
 			(await checkOrders(c.env)) ??

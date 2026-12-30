@@ -84,7 +84,8 @@ export async function placeOrder(
 
 	const pool = await createClipsTable(env).list(footballerId);
 	if (typeof pool === "string") return pool;
-	const own = new Set(pool.map((clip) => clip.id));
+	// A clip the footballer removed is not in the pool.
+	const own = new Set(pool.filter((clip) => !clip.removed_at).map((clip) => clip.id));
 	if (!content.clipIds.every((clipId) => own.has(clipId))) return "clips_gone";
 
 	const inserted = await orders.insert({

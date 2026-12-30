@@ -38,7 +38,14 @@ export type ClipError =
 	| "auth_unavailable"
 	| StorageError;
 
-export type Clip = { id: string; name: string; size: number; createdAt: string };
+export type Clip = {
+	id: string;
+	name: string;
+	size: number;
+	createdAt: string;
+	/** When the footballer removed it, or null. */
+	removedAt: string | null;
+};
 
 type NewClip = { name: string; sha256: string };
 
@@ -47,6 +54,7 @@ const toClip = (row: StoredClipRow): Clip => ({
 	name: row.original_name,
 	size: row.size_bytes,
 	createdAt: row.created_at,
+	removedAt: row.removed_at ?? null,
 });
 
 function validNewClip(body: Record<string, unknown>): NewClip | null {
@@ -196,16 +204,20 @@ export type WatchableClip = {
 	note: string;
 };
 
+/** The footballer's clips, those they removed kept apart. */
+export type WatchableClips = { clips: WatchableClip[]; removed: WatchableClip[] };
+
 /**
- * A footballer's whole pool, each clip with its link, so that none has to be asked for during a
+ * A footballer's whole pool and the clips they removed, each clip with its link, so that none has to be asked for during a
  * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
  * The link to a picture is signed without asking whether there is one. Saves, orders, views and notes
  * that cannot be read fail it too: a list that shows nothing saved would look like a loss.
+ * Both lists are in the pool's order, so a restored clip comes back to its old place.
  */
 export async function watchableClips(
 	env: Env,
 	footballerId: string,
-): Promise<WatchableClip[] | ClipError> {
+): Promise<WatchableClips | ClipError> {
 	const [clips, marks, orders, views, notes] = await Promise.all([
 		listClips(env, footballerId),
 		createMarksTable(env).list(footballerId),
@@ -224,23 +236,49 @@ export async function watchableClips(
 	const sent = new Set(orders.flatMap((order) => order.clip_ids));
 	const storage = createStorage(env);
 	const signed = await Promise.all(
-		clips.map(async ({ id }) => {
+		clips.map(async ({ id, removedAt }) => {
 			const url = await storage.signGet(clipKey(footballerId, id));
 			const picture = await storage.signGet(pictureKey(footballerId, id));
 			return url === "storage_unavailable" || picture === "storage_unavailable"
 				? null
 				: {
-						id,
-						url,
-						picture,
-						marked: saved.has(id),
-						inReel: sent.has(id),
-						watched: watched.has(id),
-						note: noted.get(id) ?? "",
+						gone: removedAt !== null,
+						clip: {
+							id,
+							url,
+							picture,
+							marked: saved.has(id),
+							inReel: sent.has(id),
+							watched: watched.has(id),
+							note: noted.get(id) ?? "",
+						},
 					};
 		}),
 	);
-	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
+	if (!signed.every((entry) => entry !== null)) return "storage_unavailable";
+	const where = (gone: boolean) =>
+		signed.filter((entry) => entry.gone === gone).map(({ clip }) => clip);
+	return { clips: where(false), removed: where(true) };
+}
+
+/**
+ * Removes a clip from the footballer's pool, or brings it back. Both are safe to repeat: nothing is
+ * written when the clip is already so, which keeps the date of the first removal.
+ */
+export async function setClipRemoved(
+	env: Env,
+	footballerId: string,
+	clipId: string,
+	removed: boolean,
+): Promise<"done" | "not_found" | StorageError> {
+	if (!UUID.test(clipId)) return "not_found";
+	const id = clipId.toLowerCase();
+	const table = createClipsTable(env);
+	const row = await table.findById(footballerId, id);
+	if (typeof row === "string") return row;
+	if (!row) return "not_found";
+	if (Boolean(row.removed_at) === removed) return "done";
+	return table.setRemoved(footballerId, id, removed);
 }
 
 /** Saving what is saved already succeeds: the phone repeats a tap it had no answer to. */

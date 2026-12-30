@@ -283,7 +283,13 @@ describe("confirming an upload", () => {
 
 		const response = await confirm(id);
 
-		const clip = { id, name: "01_06m10s-07m10s.mp4", size: 7, createdAt: expect.any(String) };
+		const clip = {
+			id,
+			name: "01_06m10s-07m10s.mp4",
+			size: 7,
+			createdAt: expect.any(String),
+			removedAt: null,
+		};
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ clip });
 		expect(await list()).toEqual([{ ...clip, picture: expect.any(String) }]);
@@ -640,7 +646,7 @@ describe("a footballer's own clips", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Cache-Control")).toBe("no-store");
-		expect(await response.json()).toEqual({ clips: [] });
+		expect(await response.json()).toEqual({ clips: [], removed: [] });
 	});
 
 	it("gives only the caller's clips, whatever ID the request carries", async () => {
