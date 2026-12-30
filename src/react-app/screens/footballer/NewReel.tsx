@@ -72,7 +72,8 @@ export function NewReel({
 				</p>
 			)}
 
-			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+			{/* The foot lies over the grid: the padding keeps a focused button clear of it. */}
+			<div className="min-h-0 flex-1 scroll-pb-[calc(max(16px,env(safe-area-inset-bottom))+72px)] overflow-y-auto overscroll-contain">
 				{clips.length === 0 ? (
 					<div className="flex h-full flex-col items-center justify-center gap-1.5 px-8 text-center">
 						<h2 className="text-lg font-semibold tracking-tight">Nie masz zapisanych klipów</h2>
@@ -106,7 +107,7 @@ export function NewReel({
 									</button>
 									<span
 										aria-hidden
-										className="pointer-events-none absolute top-2 right-2 flex text-white drop-shadow-md"
+										className="pointer-events-none absolute top-2.5 right-2.5 flex text-white drop-shadow-md"
 									>
 										{chosen ? (
 											<FilledTick
@@ -138,7 +139,7 @@ export function NewReel({
 
 			{clips.length > 0 && (
 				// Over the grid, which shows through where this fades; only the button takes taps.
-				<div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background from-60% to-transparent px-4 pt-6 pb-[max(16px,env(safe-area-inset-bottom))]">
+				<div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background from-62% to-transparent px-4 pt-10 pb-[max(16px,env(safe-area-inset-bottom))]">
 					{some ? (
 						<Button className="pointer-events-auto h-12 w-full" onClick={onContinue}>
 							Kontynuuj

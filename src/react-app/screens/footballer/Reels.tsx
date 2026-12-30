@@ -63,7 +63,7 @@ export function Reels({
 			</div>
 
 			{card && (
-				<div className="mx-4 mb-5 flex flex-col gap-3.5 rounded-xl bg-card p-3.5">
+				<div className="mx-4 mb-7 flex flex-col gap-3.5 rounded-xl bg-card p-3.5">
 					<div className="flex items-center justify-between gap-3">
 						<div className="flex min-w-0 flex-col gap-0.5">
 							<h2 className="text-base font-semibold">Nowa rolka</h2>

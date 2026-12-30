@@ -210,6 +210,14 @@ describe("the welcome", () => {
 		});
 	});
 
+	it("does not count to nought when every clip was removed beneath it", () => {
+		expect(welcomeText({ total: 0, left: 0, saved: 0 })).toEqual({
+			title: "Nie masz teraz żadnych klipów",
+			text: "Nowe pojawią się tutaj po wgraniu.",
+			button: "Oglądaj dalej",
+		});
+	});
+
 	it("names what is left of a pool partly watched", () => {
 		expect(welcomeText({ total: 20, left: 6, saved: 0 })).toEqual({
 			title: "Zostało 6 klipów do obejrzenia",

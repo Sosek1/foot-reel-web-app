@@ -1,4 +1,5 @@
 // The footballer's menu, floating over the foot of the tabs and of some of the screens above them.
+import { useState } from "react";
 import { Clapperboard, Grid3x3 } from "lucide-react";
 import { initials } from "@/lib/initials";
 import { useVisibleArea } from "@/lib/use-visible-area";
@@ -27,7 +28,11 @@ export function Menu({
 	onTab: (tab: Tab) => void;
 }) {
 	const area = useVisibleArea();
-	if (underKeyboard && area && window.innerHeight - area.height > KEYBOARD_PX) return null;
+	const [nav, setNav] = useState<HTMLElement | null>(null);
+	// Against the app's frame: whether the keyboard changes the window's own height differs by browser.
+	const frame = nav?.parentElement?.clientHeight;
+	const covered =
+		underKeyboard && area !== undefined && frame !== undefined && frame - area.height > KEYBOARD_PX;
 
 	const button = (tab: Tab, label: string) => ({
 		type: "button" as const,
@@ -40,8 +45,9 @@ export function Menu({
 
 	return (
 		<nav
+			ref={setNav}
 			aria-label="Menu główne"
-			className="absolute inset-x-5 bottom-[max(12px,env(safe-area-inset-bottom))] flex h-14 rounded-full bg-card/82 px-2 shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
+			className={`absolute inset-x-5 bottom-[max(12px,env(safe-area-inset-bottom))] h-14 rounded-full bg-card/82 px-2 shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150 ${covered ? "hidden" : "flex"}`}
 		>
 			<button {...button("watch", "Oglądaj")}>
 				<svg
@@ -59,11 +65,11 @@ export function Menu({
 				</svg>
 			</button>
 			<button {...button("library", "Klipy")}>
-				<Grid3x3 aria-hidden className="size-[26px]" />
+				<Grid3x3 aria-hidden strokeWidth={1.75} className="size-[26px]" />
 			</button>
 			<button {...button("reels", "Rolki")}>
 				<span className="relative flex">
-					<Clapperboard aria-hidden className="size-[26px]" />
+					<Clapperboard aria-hidden strokeWidth={1.75} className="size-[26px]" />
 					{waiting && (
 						<span
 							aria-hidden

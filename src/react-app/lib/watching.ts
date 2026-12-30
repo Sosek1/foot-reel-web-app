@@ -163,6 +163,10 @@ const SAVE_THEM = "Zapisz te, z których chcesz mieć rolkę.";
  */
 export function welcomeText({ total, left, saved }: { total: number; left: number; saved: number }) {
 	const go = "Oglądaj dalej";
+	// Every clip was removed since the welcome came up. Beneath it "Cofnij" still brings one back.
+	if (total === 0) {
+		return { title: "Nie masz teraz żadnych klipów", text: "Nowe pojawią się tutaj po wgraniu.", button: go };
+	}
 	if (saved > 0) {
 		const one = saved === 1;
 		const text =

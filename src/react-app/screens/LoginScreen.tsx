@@ -40,14 +40,14 @@ export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 			{/* `m-auto` centres what fits and leaves the top reachable when it does not. */}
 			<div className="m-auto flex w-full max-w-96 flex-col gap-5 px-4 py-6">
 				<div className="flex items-center justify-center gap-2">
-					<span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+					<span className="flex size-6 items-center justify-center rounded-sm bg-primary text-primary-foreground">
 						<Clapperboard aria-hidden className="size-4" />
 					</span>
 					<span className="text-base font-medium">Foot Reel</span>
 				</div>
 				<Card className="[--card-spacing:--spacing(6)]">
 					<CardContent className="flex flex-col gap-5 px-5">
-						<div className="flex flex-col gap-1 text-center">
+						<div className="flex flex-col gap-1.5 text-center">
 							<h1 className="text-xl font-semibold tracking-tight">Miło Cię widzieć</h1>
 							<p className="text-sm text-muted-foreground">Zaloguj się do Foot Reel</p>
 						</div>

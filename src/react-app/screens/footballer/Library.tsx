@@ -176,7 +176,7 @@ export function Library({
 									{isSaved && (
 										<Bookmark
 											aria-hidden
-											className="pointer-events-none absolute top-2 right-2 size-5 fill-saved text-saved drop-shadow-md"
+											className="pointer-events-none absolute top-[11px] right-[11px] size-5 fill-saved text-saved drop-shadow-md"
 										/>
 									)}
 									<TileSigns used={Boolean(usedIn)} noted={noted} className="bottom-2 left-2" />

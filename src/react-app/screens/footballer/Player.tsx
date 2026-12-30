@@ -448,7 +448,8 @@ export function Player({
 									event.stopPropagation();
 									onMakeReel();
 								}}
-								className="absolute inset-x-5 top-[max(8px,env(safe-area-inset-top))] motion-safe:animate-slide-in flex h-13 items-center gap-2.5 rounded-full bg-card/82 pr-1.5 pl-2.5 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
+								// Above the buttons, which reach up to it on a phone held sideways.
+								className="absolute inset-x-5 top-[max(8px,env(safe-area-inset-top))] z-10 motion-safe:animate-slide-in flex h-13 items-center gap-2.5 rounded-full bg-card/82 pr-1.5 pl-2.5 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
 							>
 								<span aria-hidden className="flex pl-2">
 									{fresh.slice(-3).map((item) => (
