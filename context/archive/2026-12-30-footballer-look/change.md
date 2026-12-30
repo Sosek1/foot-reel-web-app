@@ -1,10 +1,10 @@
 ---
 change_id: footballer-look
 title: Every footballer screen as the prototype shows it
-status: impl_reviewed
+status: archived
 created: 2026-12-30
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T20:17:52Z
 ---
 
 ## Notes
@@ -30,3 +30,12 @@ For research and planning:
 - Earlier changes departed from the prototype on purpose in places (for example the card and the eye
   button on the login screen, and notes not being cleared after sending). Read their plans in
   `context/archive/` before treating a difference as a gap.
+
+## At archiving
+
+Not checked when this was archived:
+
+- Production: no run holding this change had passed the deploy and smoke test
+  (run 52831752456, commit `294d47b`, was still waiting in GitHub's queue). Plan rows 1.7, 2.9, 3.9,
+  4.10 and 5.6 stay open, as does F1 of the impl review.
+- Phone: plan rows 2.10, 2.11, 3.10, 4.11 and 5.7.

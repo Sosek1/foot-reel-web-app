@@ -62,7 +62,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | done     |
 | S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | done     |
 | S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | done     |
-| S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | planning |
+| S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | done     |
 
 The recommended order is the order of the rows, one change at a time.
 
@@ -195,7 +195,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Earlier screens followed an older version of the prototype; this closes what the other slices leave.
-- **Status:** planning
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -249,3 +249,4 @@ None. The layers this milestone needs exist.
 - **S-12: footballer can add and change a note on a clip, and the administrator reads it with the order.** — Archived 2026-12-30 → `context/archive/2026-12-30-clip-notes/`. Lesson: —.
 - **S-13: footballer can remove a clip they do not want.** — Archived 2026-12-30 → `context/archive/2026-12-30-clip-removal/`. Lesson: —.
 - **S-14: footballer can see how many clips they have and saved and how many reels they sent, and can change their password.** — Archived 2026-12-30 → `context/archive/2026-12-30-footballer-profile/`. Lesson: —.
+- **S-15: footballer can go through the whole app and find every screen as the prototype shows it.** — Archived 2026-12-30 → `context/archive/2026-12-30-footballer-look/`. Archived before the deploy passed and without the checks on a phone. Lesson: —.
