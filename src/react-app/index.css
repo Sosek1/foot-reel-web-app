@@ -47,6 +47,32 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    /* The bookmark after a tap that saves, and the bar of saved clips arriving. */
+    --animate-pop: pop 0.22s ease-out;
+    --animate-slide-in: slide-in 0.24s ease-out;
+
+    @keyframes pop {
+        from {
+            transform: scale(0.7);
+        }
+        60% {
+            transform: scale(1.15);
+        }
+        to {
+            transform: scale(1);
+        }
+    }
+
+    @keyframes slide-in {
+        from {
+            transform: translateY(-12px);
+            opacity: 0.4;
+        }
+        to {
+            transform: none;
+            opacity: 1;
+        }
+    }
 }
 
 :root {

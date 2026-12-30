@@ -501,7 +501,7 @@ export function FootballerScreen({
 						clip={clip}
 						sound={sound}
 						saved={saved.has(over.clipId)}
-						inReel={inReel.has(over.clipId)}
+						reels={reels.get(over.clipId)}
 						onSave={over.readOnly ? undefined : (on) => marks.tap(over.clipId, on)}
 						note={notes.get(over.clipId) ?? ""}
 						onNote={(opener) => openNote(over.clipId, opener)}
@@ -635,7 +635,7 @@ export function FootballerScreen({
 					onRefused={onRefused}
 					marks={marks}
 					saved={saved}
-					inReel={inReel}
+					reels={reels}
 					trouble={trouble}
 					notes={notes}
 					onNote={openNote}

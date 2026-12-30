@@ -19,6 +19,7 @@ import {
 	type Start,
 	type WatchableClip,
 } from "@/lib/watching";
+import type { ClipReel } from "@/lib/clip-reels";
 import { Player } from "./Player";
 import type { Removal } from "./RemovedClip";
 
@@ -86,7 +87,7 @@ export function Watch({
 	onRefused,
 	marks,
 	saved,
-	inReel,
+	reels,
 	trouble,
 	notes,
 	onNote,
@@ -110,7 +111,8 @@ export function Watch({
 	onRefused: (status: 401 | 403) => void;
 	marks: Marks;
 	saved: ReadonlySet<string>;
-	inReel: ReadonlySet<string>;
+	/** Clip ID to the reels that hold it. */
+	reels: ReadonlyMap<string, ClipReel[]>;
 	trouble: Trouble;
 	/** Clip ID to note. */
 	notes: ReadonlyMap<string, string>;
@@ -434,7 +436,7 @@ export function Watch({
 			onRestart={() => void restart()}
 			refresh={refresh}
 			saved={saved}
-			inReel={inReel}
+			reels={reels}
 			trouble={trouble}
 			notes={notes}
 			onNote={onNote}

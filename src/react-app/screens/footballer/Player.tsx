@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
 	Bookmark,
+	Clapperboard,
 	LoaderCircle,
 	Play,
 	SquarePen,
@@ -17,10 +18,13 @@ import type { Trouble } from "@/lib/marks";
 import {
 	afterFailure,
 	elementClips,
+	endText,
 	STALL_LIMIT_MS,
 	type Start,
 	type WatchableClip,
 } from "@/lib/watching";
+import { usedText, type ClipReel } from "@/lib/clip-reels";
+import { fitVideo } from "@/lib/video-fit";
 import { ClipPicture } from "./ClipTile";
 import { RemovedClip, type Removal } from "./RemovedClip";
 import { Welcome } from "./Welcome";
@@ -46,7 +50,7 @@ export function Player({
 	onRestart,
 	refresh,
 	saved,
-	inReel,
+	reels,
 	trouble,
 	onSave,
 	notes,
@@ -72,7 +76,8 @@ export function Player({
 	onRestart: () => void;
 	refresh: () => Promise<WatchableClip[] | null>;
 	saved: ReadonlySet<string>;
-	inReel: ReadonlySet<string>;
+	/** Clip ID to the reels that hold it. */
+	reels: ReadonlyMap<string, ClipReel[]>;
 	/** Why a tap on the bookmark is not saved yet. */
 	trouble: Trouble;
 	onSave: (clipId: string, saved: boolean) => void;
@@ -104,6 +109,8 @@ export function Player({
 	const [pause, setPause] = useState<{ showing: string; paused: boolean } | null>(null);
 	const paused = pause?.showing === showing ? pause.paused : reducedMotion();
 	const [sound, setSound] = useState(false);
+	/** A tap has just saved the clip on screen: only then does the bookmark move. */
+	const [justSaved, setJustSaved] = useState(false);
 	/** Clips that show a message instead. */
 	const [broken, setBroken] = useState<ReadonlyMap<string, "failed" | "gone">>(new Map());
 	const [reloads, setReloads] = useState(0);
@@ -125,6 +132,11 @@ export function Player({
 		broken.has(clipId) || removed.has(clipId) || removal.gone.has(clipId);
 	/** The column's buttons that belong to a clip which can still be watched. */
 	const offered = id !== null && problem !== "gone" && !isRemoved;
+	const usedIn = id === null ? undefined : reels.get(id);
+	const ending = endText({
+		fresh: fresh.length,
+		anySaved: clips.some((item) => saved.has(item.id) && !removed.has(item.id)),
+	});
 
 	/** What is true now, for events that arrive later. */
 	const welcomed = welcome !== null;
@@ -339,6 +351,7 @@ export function Player({
 		if (!box) return;
 		const observer = new ResizeObserver(() => {
 			box.scrollTop = now.current.current * box.clientHeight;
+			for (const video of videos.current) if (video) fitVideo(video);
 		});
 		observer.observe(box);
 		return () => observer.disconnect();
@@ -352,6 +365,7 @@ export function Player({
 		if (index !== now.current.current) {
 			now.current.current = index;
 			setPause(null);
+			setJustSaved(false);
 			onCurrent(index);
 		}
 	}
@@ -434,10 +448,10 @@ export function Player({
 									event.stopPropagation();
 									onMakeReel();
 								}}
-								className="absolute inset-x-5 top-[max(8px,env(safe-area-inset-top))] flex h-13 items-center gap-2.5 rounded-full bg-card/82 pr-1.5 pl-2.5 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
+								className="absolute inset-x-5 top-[max(8px,env(safe-area-inset-top))] motion-safe:animate-slide-in flex h-13 items-center gap-2.5 rounded-full bg-card/82 pr-1.5 pl-2.5 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_6px_24px_rgba(0,0,0,.35)] backdrop-blur-xl backdrop-saturate-150"
 							>
 								<span aria-hidden className="flex pl-2">
-									{fresh.slice(0, 3).map((item) => (
+									{fresh.slice(-3).map((item) => (
 										<span
 											key={item.id}
 											className="-ml-2 size-8.5 overflow-hidden rounded-full bg-muted shadow-[0_0_0_2px_var(--card)]"
@@ -454,22 +468,32 @@ export function Player({
 								</span>
 							</button>
 						)}
-						{!welcome && note && offered && id !== null && (
-							<button
-								type="button"
-								onClick={(event) => {
-									event.stopPropagation();
-									onNote(id, event.currentTarget);
-								}}
-								className="absolute top-[calc(100dvh-var(--above-menu))] right-22 left-4 -translate-y-full pb-2 text-left text-sm text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
-							>
-								<span className="sr-only">Zmień notatkę: </span>
-								<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
-							</button>
+						{!welcome && offered && id !== null && (usedIn || note) && (
+							<div className="pointer-events-none absolute top-[calc(100dvh-var(--above-menu)-12px)] right-20 left-4 flex -translate-y-full flex-col items-start gap-1.5 text-sm text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
+								{usedIn && (
+									<p className="flex items-center gap-1.5 font-medium">
+										<Clapperboard aria-hidden className="size-4.5 drop-shadow-md" />
+										{usedText(usedIn)}
+									</p>
+								)}
+								{note && (
+									<button
+										type="button"
+										onClick={(event) => {
+											event.stopPropagation();
+											onNote(id, event.currentTarget);
+										}}
+										className="pointer-events-auto text-left"
+									>
+										<span className="sr-only">Zmień notatkę: </span>
+										<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
+									</button>
+								)}
+							</div>
 						)}
 						{!welcome && (
 							<div
-								className="absolute top-[calc(100dvh-var(--above-menu)-4px)] right-2 flex -translate-y-full flex-col items-center gap-1"
+								className="absolute top-[calc(100dvh-var(--above-menu))] right-2 flex -translate-y-full flex-col items-center gap-2"
 								onClick={(event) => event.stopPropagation()}
 							>
 								{offered && id !== null && (
@@ -503,12 +527,18 @@ export function Player({
 										type="button"
 										aria-label="Zapisz klip"
 										aria-pressed={saved.has(id)}
-										onClick={() => onSave(id, !saved.has(id))}
+										onClick={() => {
+											setJustSaved(!saved.has(id));
+											onSave(id, !saved.has(id));
+										}}
 										className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
 									>
 										<Bookmark
 											aria-hidden
-											className={`size-7 ${saved.has(id) ? "fill-saved text-saved" : ""}`}
+											onAnimationEnd={() => setJustSaved(false)}
+											className={`size-7.5 ${saved.has(id) ? "fill-saved text-saved" : ""} ${
+												justSaved && saved.has(id) ? "motion-safe:animate-pop" : ""
+											}`}
 										/>
 									</button>
 								)}
@@ -525,11 +555,6 @@ export function Player({
 										<VolumeX aria-hidden className="size-7" />
 									)}
 								</button>
-								{offered && id !== null && inReel.has(id) && (
-									<span className="absolute top-full right-0 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
-										W rolce
-									</span>
-								)}
 							</div>
 						)}
 					</div>
@@ -549,27 +574,27 @@ export function Player({
 					inert={current !== count}
 					className="flex h-full snap-start snap-always flex-col bg-background text-foreground"
 				>
-					<div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-						<h1 className="text-2xl font-semibold tracking-tight">
-							{fresh.length > 0 ? "Czas na rolkę" : "To już wszystkie klipy"}
-						</h1>
-						{fresh.length > 0 ? (
-							<div aria-hidden className="flex gap-1">
-								{fresh.slice(0, 4).map((item) => (
-									<span key={item.id} className="h-28 w-16 overflow-hidden rounded-md bg-muted">
+					<div className="flex flex-1 flex-col justify-center gap-5 p-4 text-center">
+						{fresh.length > 0 && (
+							<div aria-hidden className="grid grid-cols-4 gap-0.5 overflow-hidden rounded-lg">
+								{fresh.slice(0, 4).map((item, index) => (
+									<span key={item.id} className="relative h-33 overflow-hidden bg-muted">
 										<ClipPicture src={item.picture} label="" />
+										{index === 3 && fresh.length > 4 && (
+											<span className="absolute inset-0 flex items-center justify-center bg-black/55 text-lg font-semibold text-white tabular-nums">
+												+{fresh.length - 3}
+											</span>
+										)}
 									</span>
 								))}
 							</div>
-						) : (
-							<p className="text-sm text-pretty text-muted-foreground">
-								{clips.some((item) => saved.has(item.id) && !removed.has(item.id))
-									? "Wszystkie zapisane były już w rolce."
-									: "Nie masz zapisanych klipów. Obejrzyj jeszcze raz i zapisz te, z których chcesz mieć rolkę."}
-							</p>
 						)}
+						<div className="flex flex-col gap-1">
+							<h1 className="text-xl font-semibold tracking-tight">{ending.title}</h1>
+							<p className="text-sm text-pretty text-muted-foreground">{ending.text}</p>
+						</div>
 					</div>
-					<div className="flex flex-col gap-2 px-4 pb-(--above-menu)">
+					<div className="flex flex-col gap-1 px-4 pb-(--above-menu)">
 						{fresh.length > 0 && (
 							<Button
 								className="h-12 w-full"
@@ -582,7 +607,7 @@ export function Player({
 							</Button>
 						)}
 						<Button
-							variant={fresh.length > 0 ? "secondary" : "default"}
+							variant={fresh.length > 0 ? "ghost" : "default"}
 							className="h-12 w-full"
 							disabled={restarting}
 							onClick={(event) => {
@@ -614,6 +639,9 @@ export function Player({
 							const own = event.currentTarget.dataset.clip;
 							if (own && own === now.current.id) fail(own);
 						}}
+						onLoadedMetadata={(event) => fitVideo(event.currentTarget)}
+						// A new clip in the element: whole until its size is known.
+						onEmptied={(event) => fitVideo(event.currentTarget)}
 						onPlaying={(event) => {
 							const own = event.currentTarget.dataset.clip;
 							if (own === now.current.id && !event.currentTarget.paused) setPaused(false);
@@ -662,7 +690,7 @@ export function Player({
 			{!welcome && clip && isRemoved && (
 				<RemovedClip
 					clipId={clip.id}
-					inReel={inReel.has(clip.id)}
+					inReel={reels.has(clip.id)}
 					removal={removal}
 					undoRef={undoButton}
 				/>

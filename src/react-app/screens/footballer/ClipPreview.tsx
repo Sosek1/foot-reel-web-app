@@ -1,17 +1,18 @@
 // One saved clip on the full screen. Never log its link.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, LoaderCircle, Play, SquarePen, Trash2, X } from "lucide-react";
+import { Bookmark, Clapperboard, LoaderCircle, Play, SquarePen, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { failureText } from "@/lib/clip-removals";
+import { usedText, type ClipReel } from "@/lib/clip-reels";
+import { fitVideo } from "@/lib/video-fit";
 import type { WatchableClip } from "@/lib/watching";
-import { InReelBadge } from "./ClipTile";
 import { RemovedClip, type Removal } from "./RemovedClip";
 
 export function ClipPreview({
 	clip: listed,
 	sound,
 	saved,
-	inReel,
+	reels,
 	onSave,
 	note,
 	onNote,
@@ -29,7 +30,8 @@ export function ClipPreview({
 	/** Whether sound is on in the player. */
 	sound: boolean;
 	saved: boolean;
-	inReel: boolean;
+	/** The reels that hold the clip, or undefined when it is in none. */
+	reels: ClipReel[] | undefined;
 	/** Missing where saving cannot be changed. */
 	onSave?: (saved: boolean) => void;
 	/** The clip's note, empty when there is none. */
@@ -47,6 +49,8 @@ export function ClipPreview({
 	const video = useRef<HTMLVideoElement>(null);
 	const close = useRef<HTMLButtonElement>(null);
 	const [paused, setPaused] = useState(false);
+	/** A tap has just saved the clip: only then does the bookmark move. */
+	const [justSaved, setJustSaved] = useState(false);
 	/** Its own link: a newer one alone never stops a clip that plays. The number makes a new element. */
 	const [source, setSource] = useState({ url: clip?.url, load: 0 });
 	const [failed, setFailed] = useState(false);
@@ -84,6 +88,15 @@ export function ClipPreview({
 	}, [id, refresh]);
 
 	useEffect(() => close.current?.focus(), []);
+
+	// The video is made anew with each link and after an undo, and its box changes with the phone.
+	useEffect(() => {
+		const element = video.current;
+		if (!element) return;
+		const observer = new ResizeObserver(() => fitVideo(element));
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [source, removed, id]);
 
 	useEffect(() => {
 		if (removed) {
@@ -129,6 +142,7 @@ export function ClipPreview({
 					loop
 					preload="auto"
 					onClick={toggle}
+					onLoadedMetadata={(event) => fitVideo(event.currentTarget)}
 					onPlaying={() => setPaused(false)}
 					onPause={() => setPaused(true)}
 					onError={() => {
@@ -141,8 +155,14 @@ export function ClipPreview({
 					className="size-full object-contain"
 				/>
 			)}
+			{clip && !removed && (
+				<div
+					aria-hidden
+					className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,.55),rgba(0,0,0,.32)_64px,transparent_150px),linear-gradient(to_top,rgba(0,0,0,.6),rgba(0,0,0,.4)_130px,transparent_280px)]"
+				/>
+			)}
 			{removed && clip && (
-				<RemovedClip clipId={clip.id} inReel={inReel} removal={removal} undoRef={undoButton} />
+				<RemovedClip clipId={clip.id} inReel={reels !== undefined} removal={removal} undoRef={undoButton} />
 			)}
 			{!removed && (!clip || failed) && (
 				<div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-6 text-center">
@@ -177,25 +197,35 @@ export function ClipPreview({
 				type="button"
 				aria-label="Zamknij"
 				onClick={onClose}
-				className="absolute top-[max(8px,env(safe-area-inset-top))] left-2 flex size-12 items-center justify-center rounded-full bg-black/40"
+				className="absolute top-[max(4px,env(safe-area-inset-top))] left-1 flex size-12 items-center justify-center rounded-full drop-shadow-md"
 			>
-				<X aria-hidden className="size-7" />
+				<X aria-hidden className="size-6.5" />
 			</button>
-			{clip && !removed && note && (
-				<button
-					type="button"
-					onClick={(event) => onNote(event.currentTarget)}
-					className="absolute right-22 bottom-[max(16px,env(safe-area-inset-bottom))] left-4 text-left text-sm [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
-				>
-					<span className="sr-only">Zmień notatkę: </span>
-					<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
-				</button>
+			{clip && !removed && ((onSave && reels) || note) && (
+				<div className="pointer-events-none absolute right-20 bottom-[calc(max(16px,env(safe-area-inset-bottom))+12px)] left-4 flex flex-col items-start gap-1.5 text-sm [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
+					{/* Opened from a sent reel, where saving cannot change, it says nothing of reels. */}
+					{onSave && reels && (
+						<p className="flex items-center gap-1.5 font-medium">
+							<Clapperboard aria-hidden className="size-4.5 drop-shadow-md" />
+							{usedText(reels)}
+						</p>
+					)}
+					{note && (
+						<button
+							type="button"
+							onClick={(event) => onNote(event.currentTarget)}
+							className="pointer-events-auto text-left"
+						>
+							<span className="sr-only">Zmień notatkę: </span>
+							<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
+						</button>
+					)}
+				</div>
 			)}
 			<div
 				hidden={removed}
 				className={`absolute right-2 bottom-[max(16px,env(safe-area-inset-bottom))] flex-col items-end gap-2 ${removed ? "" : "flex"}`}
 			>
-				{inReel && <InReelBadge />}
 				{clip && onRemove && (
 					<button
 						ref={binButton}
@@ -227,10 +257,19 @@ export function ClipPreview({
 						type="button"
 						aria-label="Zapisz klip"
 						aria-pressed={saved}
-						onClick={() => onSave(!saved)}
+						onClick={() => {
+							setJustSaved(!saved);
+							onSave(!saved);
+						}}
 						className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
 					>
-						<Bookmark aria-hidden className={`size-7 ${saved ? "fill-saved text-saved" : ""}`} />
+						<Bookmark
+							aria-hidden
+							onAnimationEnd={() => setJustSaved(false)}
+							className={`size-7.5 ${saved ? "fill-saved text-saved" : ""} ${
+								justSaved && saved ? "motion-safe:animate-pop" : ""
+							}`}
+						/>
 					</button>
 				)}
 			</div>

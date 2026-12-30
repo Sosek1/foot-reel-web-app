@@ -84,7 +84,7 @@ export function NoteDrawer({
 
 	return (
 		<div className="relative flex h-full flex-col justify-end" style={area}>
-			<div aria-hidden className="absolute inset-0 bg-black/50" onClick={onClose} />
+			<div aria-hidden className="absolute inset-0 bg-black/50 supports-[backdrop-filter]:bg-black/10 supports-[backdrop-filter]:backdrop-blur-[4px]" onClick={onClose} />
 			<div
 				ref={sheet}
 				role="dialog"
@@ -115,7 +115,8 @@ export function NoteDrawer({
 						value={text}
 						disabled={saving || gone}
 						onChange={(event) => setText(event.target.value)}
-						className="min-h-26 shrink-0"
+						// Where the browser can, the field starts low and grows with its text.
+						className="min-h-26 shrink-0 supports-[field-sizing:content]:field-sizing-content supports-[field-sizing:content]:max-h-26 supports-[field-sizing:content]:min-h-16"
 					/>
 					{state !== "writing" && !saving && (
 						<p ref={alert} role="alert" className="text-sm text-pretty">
