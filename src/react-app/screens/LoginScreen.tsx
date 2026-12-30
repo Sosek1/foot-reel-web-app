@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Clapperboard } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,46 +36,58 @@ export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 	}
 
 	return (
-		<main className="mx-auto flex min-h-dvh w-full max-w-[432px] flex-col justify-center gap-8 py-4 pr-[max(1.5rem,env(safe-area-inset-right))] pl-[max(1.5rem,env(safe-area-inset-left))]">
-			<h1 className="text-center text-3xl font-semibold tracking-tight">Foot Reel</h1>
-			<Card className="[--card-spacing:--spacing(6)]">
-				<CardContent>
-					<form onSubmit={submit}>
-						<FieldGroup className="gap-4">
-							<Field data-invalid={invalid}>
-								<FieldLabel htmlFor="email">E-mail</FieldLabel>
-								<Input
-									id="email"
-									type="email"
-									autoComplete="username"
-									autoCapitalize="none"
+		<main className="flex min-h-dvh bg-muted pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+			{/* `m-auto` centres what fits and leaves the top reachable when it does not. */}
+			<div className="m-auto flex w-full max-w-96 flex-col gap-5 px-4 py-6">
+				<div className="flex items-center justify-center gap-2">
+					<span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+						<Clapperboard aria-hidden className="size-4" />
+					</span>
+					<span className="text-base font-medium">Foot Reel</span>
+				</div>
+				<Card className="[--card-spacing:--spacing(6)]">
+					<CardContent className="flex flex-col gap-5 px-5">
+						<div className="flex flex-col gap-1 text-center">
+							<h1 className="text-xl font-semibold tracking-tight">Miło Cię widzieć</h1>
+							<p className="text-sm text-muted-foreground">Zaloguj się do Foot Reel</p>
+						</div>
+						<form onSubmit={submit}>
+							<FieldGroup className="gap-4">
+								<Field data-invalid={invalid}>
+									<FieldLabel htmlFor="email">E-mail</FieldLabel>
+									<Input
+										id="email"
+										type="email"
+										autoComplete="username"
+										autoCapitalize="none"
+										required
+										aria-invalid={invalid}
+										className="h-12 text-base text-foreground md:text-base"
+										value={email}
+										onChange={(event) => setEmail(event.target.value)}
+									/>
+								</Field>
+								<PasswordField
+									label="Hasło"
+									eyeLabel="Pokaż hasło"
+									autoComplete="current-password"
+									value={password}
+									onChange={setPassword}
+									invalid={invalid}
 									required
-									aria-invalid={invalid}
-									className="h-12 text-base text-foreground md:text-base"
-									value={email}
-									onChange={(event) => setEmail(event.target.value)}
 								/>
-							</Field>
-							<PasswordField
-								label="Hasło"
-								eyeLabel="Pokaż hasło"
-								autoComplete="current-password"
-								value={password}
-								onChange={setPassword}
-								invalid={invalid}
-								required
-							/>
-							{error && <FieldError>{MESSAGES[error] ?? MESSAGES.auth_unavailable}</FieldError>}
-							<Button type="submit" className="h-12" disabled={sending}>
-								{sending ? "Logowanie…" : "Zaloguj się"}
-							</Button>
-						</FieldGroup>
-					</form>
-				</CardContent>
-			</Card>
-			<p className="text-center text-sm text-balance text-muted-foreground">
-				Nie pamiętasz hasła? Napisz do nas, ustawimy nowe.
-			</p>
+								{error && <FieldError>{MESSAGES[error] ?? MESSAGES.auth_unavailable}</FieldError>}
+								<Button type="submit" className="h-12" disabled={sending}>
+									{sending ? "Logowanie…" : "Zaloguj się"}
+								</Button>
+							</FieldGroup>
+						</form>
+						<p className="text-center text-sm text-balance text-muted-foreground">
+							Nie pamiętasz hasła? Napisz do nas, ustawimy nowe.
+						</p>
+					</CardContent>
+				</Card>
+			</div>
 		</main>
 	);
 }
