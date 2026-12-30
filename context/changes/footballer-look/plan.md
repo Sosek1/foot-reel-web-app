@@ -466,14 +466,14 @@ None. A page left open during the deploy ignores the new field, and a new page t
 
 #### Automated
 
-- [ ] 2.1 Unit tests cover the table of `videoFit`, a clip of 1920x1080, one of 1080x1350, and missing sizes
-- [ ] 2.2 Scripted browser run: a 9:16 clip fills 390x844 in the player and in the preview, a 16:9 clip in the same pool stays whole, also after swiping between the two and after turning the screen
-- [ ] 2.3 Scripted browser run: swiping, sound, pause, saving, removing with "Cofnij", and notes work as before, and swiping to a saved clip does not move its bookmark
-- [ ] 2.4 Scripted browser run: a clip in one reel and one in two show the right line in the player and in the preview, and a clip just sent shows today's day without a reload
-- [ ] 2.5 At 360x640 with a note of 300 characters, a used clip and the bar, nothing overlaps
-- [ ] 2.6 With reduced motion neither the bookmark nor the bar moves
-- [ ] 2.7 Screenshots at 390x844 and 360x640 next to the prototype: welcome, clip, used clip with a note, end with one, four and seven saved and with none, preview, and the drawer
-- [ ] 2.8 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Unit tests cover the table of `videoFit`, a clip of 1920x1080, one of 1080x1350, and missing sizes — 49ebec5
+- [x] 2.2 Scripted browser run: a 9:16 clip fills 390x844 in the player and in the preview, a 16:9 clip in the same pool stays whole, also after swiping between the two and after turning the screen — 49ebec5
+- [x] 2.3 Scripted browser run: swiping, sound, pause, saving, removing with "Cofnij", and notes work as before, and swiping to a saved clip does not move its bookmark — 49ebec5
+- [x] 2.4 Scripted browser run: a clip in one reel and one in two show the right line in the player and in the preview, and a clip just sent shows today's day without a reload — 49ebec5
+- [x] 2.5 At 360x640 with a note of 300 characters, a used clip and the bar, nothing overlaps — 49ebec5
+- [x] 2.6 With reduced motion neither the bookmark nor the bar moves — 49ebec5
+- [x] 2.7 Screenshots at 390x844 and 360x640 next to the prototype: welcome, clip, used clip with a note, end with one, four and seven saved and with none, preview, and the drawer — 49ebec5
+- [x] 2.8 `npm test`, `npm run check` and `npm run lint` pass — 49ebec5
 - [ ] 2.9 The deploy and its smoke test pass
 
 #### Manual
