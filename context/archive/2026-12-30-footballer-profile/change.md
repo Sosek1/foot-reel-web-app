@@ -1,10 +1,10 @@
 ---
 change_id: footballer-profile
 title: Footballer profile with clip counts and password change
-status: impl_reviewed
+status: archived
 created: 2026-12-30
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T15:11:59Z
 ---
 
 ## Notes
