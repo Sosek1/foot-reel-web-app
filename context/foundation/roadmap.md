@@ -62,7 +62,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | done     |
 | S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | done     |
 | S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | done     |
-| S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | proposed |
+| S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | planning |
 
 The recommended order is the order of the rows, one change at a time.
 
@@ -195,7 +195,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Earlier screens followed an older version of the prototype; this closes what the other slices leave.
-- **Status:** proposed
+- **Status:** planning
 
 ## Backlog Handoff
 
