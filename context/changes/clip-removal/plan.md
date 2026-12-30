@@ -386,15 +386,15 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 
 #### Automated
 
-- [ ] 3.1 Tests of `clip-removals.ts`: a late list neither brings a removed clip back nor hides a restored one, a list asked for afterwards replaces both, a failure changes nothing, a second call sends nothing, 401 and 404
-- [ ] 3.2 Scripted run: removing and undoing the first, a middle and the last clip and the only one; the other clips keep their places, and the neighbours are not loaded anew
-- [ ] 3.3 Scripted run: a removed clip is gone from "Klipy", "Zapisane", picking and an unsent reel; after undo it is back with its bookmark and note
-- [ ] 3.4 Scripted run: after removing a clip of a sent reel, its place says that it stays there, the reel still shows its picture under a name of its own, plays its preview and lets its note be changed, and the administrator's order is the same
-- [ ] 3.5 Scripted run: with the connection cut nothing is removed and the message shows; when only the answer was lost, the clip shows as removed after the list is fetched again; a failure that comes after a swipe or on another tab shows the short message
-- [ ] 3.6 Scripted run: a list held back until after a removal, another until after an undo, and a third until after the fetch that follows the undo, change nothing
-- [ ] 3.7 Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new; with every clip removed the new empty text shows
-- [ ] 3.8 Screenshots at 360x640 and 390 px, with four buttons, a long note and "W rolce", and of the removed clip's place, show nothing overlapping; they are saved in `/mnt/project-files/clip-removal/`
-- [ ] 3.9 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 3.1 Tests of `clip-removals.ts`: a late list neither brings a removed clip back nor hides a restored one, a list asked for afterwards replaces both, a failure changes nothing, a second call sends nothing, 401 and 404 — 2d007c5
+- [x] 3.2 Scripted run: removing and undoing the first, a middle and the last clip and the only one; the other clips keep their places, and the neighbours are not loaded anew — 2d007c5
+- [x] 3.3 Scripted run: a removed clip is gone from "Klipy", "Zapisane", picking and an unsent reel; after undo it is back with its bookmark and note — 2d007c5
+- [x] 3.4 Scripted run: after removing a clip of a sent reel, its place says that it stays there, the reel still shows its picture under a name of its own, plays its preview and lets its note be changed, and the administrator's order is the same — 2d007c5
+- [x] 3.5 Scripted run: with the connection cut nothing is removed and the message shows; when only the answer was lost, the clip shows as removed after the list is fetched again; a failure that comes after a swipe or on another tab shows the short message — 2d007c5
+- [x] 3.6 Scripted run: a list held back until after a removal, another until after an undo, and a third until after the fetch that follows the undo, change nothing — 2d007c5
+- [x] 3.7 Scripted run: a removed clip is not played, not marked as watched, and is left out after "Obejrzyj od początku", after opening a clip from "Klipy" and after opening the app again; undo does not make the welcome call it new; with every clip removed the new empty text shows — 2d007c5
+- [x] 3.8 Screenshots at 360x640 and 390 px, with four buttons, a long note and "W rolce", and of the removed clip's place, show nothing overlapping; they are saved in `/mnt/project-files/clip-removal/` — 2d007c5
+- [x] 3.9 `npm test`, `npm run check` and `npm run lint` pass — 2d007c5
 - [ ] 3.10 After the push, the deploy and its smoke test are green
 
 #### Manual
