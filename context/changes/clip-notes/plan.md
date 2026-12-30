@@ -372,11 +372,11 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 - [x] 1.5 A deleted clip takes its note along, and no note text reaches a log — 1a986d4
 - [x] 1.6 The storage check names `notes_table` for each way in which the table can fail — 1a986d4
 - [x] 1.7 `npm test`, `npm run check` and `npm run lint` pass — 1a986d4
-- [ ] 1.8 After the push, the deploy and its smoke test are green
+- [x] 1.8 After the push, the deploy and its smoke test are green — 240ecea
 
 #### Manual
 
-- [ ] 1.9 The user ran `sql/005-clip-notes.sql` and it returned `rls` true, `open_grants` 0, `notes_grants` `DELETE, INSERT, SELECT, UPDATE`
+- [x] 1.9 The user ran `sql/005-clip-notes.sql` and it returned `rls` true, `open_grants` 0, `notes_grants` `DELETE, INSERT, SELECT, UPDATE` — 240ecea
 
 ### Phase 2: The administrator reads notes in the order
 
@@ -387,7 +387,7 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 - [x] 2.3 Scripted run: a note changed while the order is open shows after the page is hidden and visible again, without opening the order anew — 246d2fe
 - [x] 2.4 Screenshots at 390 and 1280 px are saved in `/mnt/project-files/clip-notes/` — 246d2fe
 - [x] 2.5 `npm test`, `npm run check` and `npm run lint` pass — 246d2fe
-- [ ] 2.6 After the push, the deploy and its smoke test are green
+- [x] 2.6 After the push, the deploy and its smoke test are green — 240ecea
 
 ### Phase 3: The footballer writes a note while watching
 
@@ -401,7 +401,7 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 - [x] 3.6 Scripted run: with a visible area of 360x280, as above a keyboard, and with the line about the reel and an error shown, the field can be reached and "Zapisz" stays in view — b41064b
 - [x] 3.7 Screenshots at 360x640 and 390 px, with a long note and the badge "W rolce", show nothing overlapping; they are saved in `/mnt/project-files/clip-notes/` — b41064b
 - [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass — b41064b
-- [ ] 3.9 After the push, the deploy and its smoke test are green
+- [x] 3.9 After the push, the deploy and its smoke test are green — 240ecea
 
 #### Manual
 
@@ -416,4 +416,4 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 - [x] 4.3 Scripted run: a note changed from a sent reel shows in the administrator's order with the date line — c5d7f2b
 - [x] 4.4 Screenshots at 360 and 390 px of each place, with the badge "W rolce", show nothing overlapping; they are saved in `/mnt/project-files/clip-notes/` — c5d7f2b
 - [x] 4.5 `npm test`, `npm run check` and `npm run lint` pass — c5d7f2b
-- [ ] 4.6 After the push, the deploy and its smoke test are green
+- [x] 4.6 After the push, the deploy and its smoke test are green — 240ecea
