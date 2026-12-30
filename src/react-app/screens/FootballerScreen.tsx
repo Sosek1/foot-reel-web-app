@@ -10,6 +10,7 @@ import { Clapperboard, Grid3x3, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { createClipNotes } from "@/lib/clip-notes";
+import { createClipRemovals, type RemovalFailure } from "@/lib/clip-removals";
 import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
 import type { LibraryFilter } from "@/lib/library";
@@ -18,7 +19,7 @@ import { useStillPage } from "@/lib/still-page";
 import { createViews } from "@/lib/views";
 import { useBack } from "@/lib/use-back";
 import { useOrders } from "@/lib/use-orders";
-import type { WatchableClip } from "@/lib/watching";
+import { knownClips, type ClipList } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
 import { Library } from "./footballer/Library";
 import { NewReel } from "./footballer/NewReel";
@@ -30,12 +31,15 @@ import { ReelNotes } from "./footballer/ReelNotes";
 import { ReelPlayer } from "./footballer/ReelPlayer";
 import { ReelSaving } from "./footballer/ReelSaving";
 import { Reels } from "./footballer/Reels";
+import type { Removal } from "./footballer/RemovedClip";
 import { ReelSent } from "./footballer/ReelSent";
 import { Watch, type WatchControl } from "./footballer/Watch";
 import type { ScreenProps } from "./types";
 
 /** How often taps that did not go through are tried again while the page is visible. */
 const RETRY_MS = 30_000;
+/** How long the message about a clip that is no longer on screen stays. */
+const NOTICE_MS = 6000;
 
 function storageOrNull(): MarkStorage | null {
 	try {
@@ -108,6 +112,22 @@ function useClipNotes(marks: Marks, onRefused: (status: 401 | 403) => void) {
 	return { clipNotes, notes: useSyncExternalStore(clipNotes.subscribe, clipNotes.snapshot) };
 }
 
+/** The removed clips of one account. */
+function useClipRemovals(marks: Marks, onRefused: (status: 401 | 403) => void) {
+	const [removals] = useState(() =>
+		createClipRemovals({
+			ticket: marks.ticket,
+			send: (clipId, removed) =>
+				api(`/api/clips/${clipId}/removed`, undefined, removed ? "PUT" : "DELETE", {
+					keepalive: true,
+				}),
+			onRefused,
+		}),
+	);
+
+	return { removals, removed: useSyncExternalStore(removals.subscribe, removals.snapshot) };
+}
+
 type Over =
 	| { kind: "pick" }
 	| { kind: "preview"; clipId: string; readOnly?: boolean }
@@ -151,7 +171,7 @@ export function FootballerScreen({
 	const showClips = useCallback(() => setTab("watch"), []);
 	const { marks, saved, trouble } = useMarks(user.id, onRefused);
 	/** The newest list the server gave, or null before the first one. */
-	const [latest, setLatest] = useState<WatchableClip[] | null>(null);
+	const [latest, setLatest] = useState<(ClipList & { ticket: number }) | null>(null);
 	/** There is no list, because it could not be had. */
 	const [listFailed, setListFailed] = useState(false);
 	/** Known to be in an order. That list was asked for, so it may not know yet. */
@@ -165,9 +185,19 @@ export function FootballerScreen({
 	/** The reels' own setting, apart from the clips'. It lasts until the page is closed. */
 	const [reelSound, setReelSound] = useState(false);
 	/** Reels whose link said that they are no longer there. */
-	const [removed, setRemoved] = useState<readonly string[]>([]);
+	const [goneReels, setGoneReels] = useState<readonly string[]>([]);
 	const { views, watched } = useViews(user.id, onRefused);
 	const { clipNotes, notes } = useClipNotes(marks, onRefused);
+	const { removals, removed: removedIds } = useClipRemovals(marks, onRefused);
+	const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+	const [goneClips, setGoneClips] = useState<ReadonlySet<string>>(new Set());
+	const [failure, setFailure] = useState<RemovalFailure | null>(null);
+	/** A new object for each message, so that each stays its full time. */
+	const [notice, setNotice] = useState<{ text: string } | null>(null);
+	const tabRef = useRef(tab);
+	useEffect(() => {
+		tabRef.current = tab;
+	}, [tab]);
 	const watch = useRef<WatchControl>(null);
 	/** Where "Klipy" was, while the app is open. */
 	const [filter, setFilter] = useState<LibraryFilter>("new");
@@ -176,12 +206,17 @@ export function FootballerScreen({
 
 	/** One identity: the list is fetched again whenever it changes. */
 	const onList = useCallback(
-		(clips: WatchableClip[], ticket: number) => {
-			setLatest(clips);
-			clipNotes.list(clips, ticket);
-			views.list(clips.filter((clip) => clip.watched).map((clip) => clip.id));
+		(list: ClipList, ticket: number) => {
+			setLatest((old) => (old && ticket < old.ticket ? old : { ...list, ticket }));
+			const known = knownClips(list);
+			clipNotes.list(known, ticket);
+			removals.list(
+				list.removed.map((clip) => clip.id),
+				ticket,
+			);
+			views.list(known.filter((clip) => clip.watched).map((clip) => clip.id));
 		},
-		[views, clipNotes],
+		[views, clipNotes, removals],
 	);
 
 	const onSent = useCallback((order: Order) => {
@@ -213,7 +248,7 @@ export function FootballerScreen({
 	const { list: orders, load: loadOrders } = useOrders(onRefused, onOrders);
 	const onReelGone = useCallback(
 		(reelId: string) => {
-			setRemoved((ids) => [...ids, reelId]);
+			setGoneReels((ids) => [...ids, reelId]);
 			loadOrders();
 		},
 		[loadOrders],
@@ -234,11 +269,17 @@ export function FootballerScreen({
 		return () => document.removeEventListener("visibilitychange", look);
 	}, [showsOrders, loadOrders]);
 
-	const pool = useMemo(() => latest ?? [], [latest]);
+	/** The clips that are offered: those not removed. */
+	const pool = useMemo(
+		() => (latest?.clips ?? []).filter((clip) => !removedIds.has(clip.id)),
+		[latest, removedIds],
+	);
+	/** Removed ones too, for what a removal does not take away: sent reels and their clips. */
+	const known = useMemo(() => (latest ? knownClips(latest) : []), [latest]);
 	const places = useMemo(() => new Map(pool.map((clip, index) => [clip.id, index + 1])), [pool]);
 	const inReel = useMemo(
-		() => new Set([...pool.filter((clip) => clip.inReel).map((clip) => clip.id), ...sentNow]),
-		[pool, sentNow],
+		() => new Set([...known.filter((clip) => clip.inReel).map((clip) => clip.id), ...sentNow]),
+		[known, sentNow],
 	);
 	const savedClips = useMemo(() => pool.filter((clip) => saved.has(clip.id)), [pool, saved]);
 	const fresh = useMemo(
@@ -252,11 +293,79 @@ export function FootballerScreen({
 	useEffect(() => {
 		if (latest) {
 			draft.keep(
-				latest.map((clip) => clip.id),
+				pool.map((clip) => clip.id),
 				saved,
 			);
 		}
-	}, [draft, latest, saved, unsent.clipIds]);
+	}, [draft, latest, pool, saved, unsent.clipIds]);
+
+	// A restored clip that the newest list still has among the removed has no place in the pool
+	// until a new list. Each is asked for once, so that a failing fetch is not repeated in a loop.
+	const askedFor = useRef(new Set<string>());
+	useEffect(() => {
+		for (const id of askedFor.current) if (removedIds.has(id)) askedFor.current.delete(id);
+		const missing = (latest?.removed ?? []).filter(
+			({ id }) => !removedIds.has(id) && !askedFor.current.has(id),
+		);
+		if (missing.length === 0) return;
+		for (const { id } of missing) askedFor.current.add(id);
+		watch.current?.fetchOwed();
+	}, [latest, removedIds]);
+
+	useEffect(() => {
+		if (!notice) return;
+		const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+		return () => clearTimeout(timer);
+	}, [notice]);
+
+	const clearFailure = useCallback(() => setFailure(null), []);
+	// Opening or closing a screen leaves a failed attempt behind.
+	const [screenCount, setScreenCount] = useState(screens.length);
+	if (screenCount !== screens.length) {
+		setScreenCount(screens.length);
+		setFailure(null);
+	}
+
+	/** Whether the footballer is looking at this clip, in the preview or in the player. */
+	function onScreen(clipId: string) {
+		const stack = back.snapshot();
+		const top = stack[stack.length - 1];
+		if (top) return (top.kind === "preview" || top.kind === "note") && top.clipId === clipId;
+		return tabRef.current === "watch" && watch.current?.shownId() === clipId;
+	}
+
+	/** Removes a clip or brings it back. An answer can take long, and may find the clip left. */
+	async function setClipRemoved(clipId: string, removed: boolean) {
+		setFailure(null);
+		setPending((old) => new Set(old).add(clipId));
+		const outcome = await removals.set(clipId, removed);
+		setPending((old) => {
+			const next = new Set(old);
+			next.delete(clipId);
+			return next;
+		});
+		if (outcome === "done") return;
+		// The server may have done it, and only its answer was lost.
+		void watch.current?.refresh();
+		if (outcome === "gone") {
+			setGoneClips((old) => new Set(old).add(clipId));
+		} else if (onScreen(clipId)) {
+			setFailure({ clipId, undo: !removed, kind: outcome });
+		} else {
+			const what = removed ? "Klip nie został usunięty." : "Klip nie został przywrócony.";
+			const why = outcome === "offline" ? "Brak internetu." : "Spróbuj ponownie.";
+			setNotice({ text: `${what} ${why}` });
+		}
+	}
+
+	const removal: Removal = {
+		removed: removedIds,
+		pending,
+		gone: goneClips,
+		failure,
+		set: (clipId, removed) => void setClipRemoved(clipId, removed),
+		clearFailure,
+	};
 
 	function makeReel() {
 		setGone(false);
@@ -317,7 +426,9 @@ export function FootballerScreen({
 		back.block(false);
 		if (outcome === "saved") {
 			// A clip with a note is one they want in a reel.
-			if (text.trim() && !marks.snapshot().saved.has(clipId)) marks.tap(clipId, true);
+			// Not a removed one, whose note can still be changed from a sent reel.
+			const wanted = text.trim() && !removals.snapshot().has(clipId);
+			if (wanted && !marks.snapshot().saved.has(clipId)) marks.tap(clipId, true);
 			// The "sent" screen may have replaced the drawer meanwhile, and stays.
 			if (top() === drawer) back.close();
 		}
@@ -356,7 +467,7 @@ export function FootballerScreen({
 					/>
 				);
 			case "preview": {
-				const clip = pool.find((item) => item.id === over.clipId);
+				const clip = known.find((item) => item.id === over.clipId);
 				return (
 					<ClipPreview
 						clip={clip}
@@ -399,7 +510,7 @@ export function FootballerScreen({
 				return (
 					<ReelSent
 						order={over.order}
-						clips={pool}
+						clips={known}
 						places={places}
 						onWatch={toWatching}
 						onReels={toReels}
@@ -409,7 +520,7 @@ export function FootballerScreen({
 				const order =
 					(orders.kind === "ready" && orders.orders.find(({ id }) => id === over.order.id)) ||
 					over.order;
-				const reel = order.reel && !removed.includes(order.reel.id) ? order.reel : null;
+				const reel = order.reel && !goneReels.includes(order.reel.id) ? order.reel : null;
 				return (
 					<Reel
 						order={order}
@@ -442,7 +553,7 @@ export function FootballerScreen({
 								/>
 							)
 						}
-						clips={pool}
+						clips={known}
 						listed={latest !== null}
 						places={places}
 						notes={notes}
@@ -491,6 +602,8 @@ export function FootballerScreen({
 					onMakeReel={makeReel}
 					onSound={setSound}
 					onWatched={views.see}
+					removedNow={removals.snapshot}
+					removal={removal}
 					control={watch}
 				/>
 			</main>
@@ -527,7 +640,7 @@ export function FootballerScreen({
 					className="absolute inset-0 overflow-y-auto bg-background pb-(--above-menu)"
 				>
 					<Reels
-						clips={pool}
+						clips={known}
 						noList={latest ? null : listFailed ? "failed" : "loading"}
 						onRetryList={reload}
 						saved={savedClips}
@@ -622,6 +735,15 @@ export function FootballerScreen({
 						</span>
 					</button>
 				</nav>
+			)}
+
+			{notice && (
+				<p
+					role="alert"
+					className="pointer-events-none absolute inset-x-4 top-[calc(max(8px,env(safe-area-inset-top))+108px)] z-30 mx-auto w-fit rounded-2xl bg-black/80 px-4 py-2 text-center text-sm text-white"
+				>
+					{notice.text}
+				</p>
 			)}
 
 			{/* Each stays under the next, so that coming back finds it as it was. */}

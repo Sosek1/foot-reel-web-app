@@ -63,7 +63,12 @@ export function Reel({
 					<ul className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-7 [scrollbar-width:none]">
 						{order.clipIds.map((id, index) => {
 							const clip = byId.get(id);
-							const label = `Klip ${places.get(id) ?? index + 1}`;
+							const place = places.get(id);
+							// Without a place in the pool, a clip that is still here was removed from it.
+							const label =
+								place === undefined && clip
+									? "Klip usunięty z biblioteki"
+									: `Klip ${place ?? index + 1}`;
 							return (
 								<li key={id} className="relative h-[171px] w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
 									{clip ? (

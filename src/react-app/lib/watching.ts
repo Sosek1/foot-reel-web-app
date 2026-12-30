@@ -15,6 +15,12 @@ export type WatchableClip = {
 	note: string;
 };
 
+/** The server's answer: the footballer's pool, and the clips they removed, kept apart. */
+export type ClipList = { clips: WatchableClip[]; removed: WatchableClip[] };
+
+/** Every clip the footballer knows of, for what a removal does not take away, like a sent reel. */
+export const knownClips = (list: ClipList) => [...list.clips, ...list.removed];
+
 /** Kept on the phone. */
 export type Memory = {
 	/** The pool in its order, as of the last "Oglądaj". A clip not among them is new. */

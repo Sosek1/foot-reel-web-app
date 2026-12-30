@@ -137,7 +137,10 @@ export function Library({
 				) : shown[filter].length === 0 ? (
 					<div className="flex flex-col items-center gap-1.5 px-8 pt-28 text-center">
 						{clips.length === 0 || filter === "all" ? (
-							<Empty title="Nie ma jeszcze Twoich klipów" text="Pojawią się tutaj po wgraniu." />
+							<Empty
+								title="Nie masz teraz żadnych klipów"
+								text="Nowe pojawią się tutaj po wgraniu."
+							/>
 						) : (
 							<>
 								<Empty {...EMPTY[filter]} />

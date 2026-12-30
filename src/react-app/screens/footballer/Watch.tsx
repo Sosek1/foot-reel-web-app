@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { Marks, Trouble } from "@/lib/marks";
 import {
+	knownClips,
 	linksAreOld,
 	readMemory,
 	relink,
@@ -13,11 +14,13 @@ import {
 	seenMemory,
 	startAt,
 	writeMemory,
+	type ClipList,
 	type Memory,
 	type Start,
 	type WatchableClip,
 } from "@/lib/watching";
 import { Player } from "./Player";
+import type { Removal } from "./RemovedClip";
 
 type Pool =
 	| { kind: "loading" }
@@ -33,6 +36,11 @@ type Pool =
 	  };
 
 const idsOf = (clips: WatchableClip[]) => clips.map(({ id }) => id);
+
+/** A list as it came, with the time it was asked for. */
+type Listed = ClipList & { ticket: number };
+
+const NOTHING: Listed = { clips: [], removed: [], ticket: 0 };
 
 /** Storage can be full, blocked or missing; watching works without it. */
 function storedMemory(key: string) {
@@ -53,7 +61,11 @@ function storeMemory(key: string, memory: Memory) {
 
 /** What the other screens may ask of the watching one, which owns the list. */
 export type WatchControl = {
-	/** Fetches the list again. */
+	/** The clip on screen, or null. */
+	shownId: () => string | null;
+	/** Fetches the list after an undo. If it cannot be had, the next `freshen` asks again. */
+	fetchOwed: () => void;
+	/** Fetches the list again, and answers with the known clips. */
 	refresh: () => Promise<WatchableClip[] | null>;
 	/** The same after the first list could not be had. */
 	reload: () => void;
@@ -83,6 +95,8 @@ export function Watch({
 	onMakeReel,
 	onSound,
 	onWatched,
+	removedNow,
+	removal,
 	control,
 }: {
 	userId: string;
@@ -99,13 +113,17 @@ export function Watch({
 	notes: ReadonlyMap<string, string>;
 	onNote: (clipId: string, opener: HTMLElement) => void;
 	/** Every list the server gives, for the rest of the footballer's screens, with its ticket. */
-	onList: (clips: WatchableClip[], ticket: number) => void;
+	onList: (list: ClipList, ticket: number) => void;
 	/** Whether there is no list because it could not be had. */
 	onFailed: (failed: boolean) => void;
 	fresh: WatchableClip[];
 	onMakeReel: () => void;
 	onSound: (on: boolean) => void;
 	onWatched: (clipId: string) => void;
+	/** The clips removed at this moment, which no list on screen may take in. */
+	removedNow: () => ReadonlySet<string>;
+	/** What the player needs to remove a clip and to undo it. */
+	removal: Removal;
 	control: Ref<WatchControl>;
 }) {
 	const key = `foot-reel-place:${userId}`;
@@ -115,8 +133,10 @@ export function Watch({
 	const memory = useRef<Memory | null>(null);
 	const poolRef = useRef(pool);
 	const fetchedAt = useRef(0);
-	/** The list as the server last gave it, the one the rest of the screens show. */
-	const newest = useRef<WatchableClip[]>([]);
+	/** The newest list the server gave, the one the rest of the screens show. */
+	const newest = useRef<Listed>(NOTHING);
+	/** An undo asked for a list that has not come yet. */
+	const owed = useRef(false);
 	/** How many times a list was taken in. An answer asked for before the last time comes too late. */
 	const jumps = useRef(0);
 	/** A return was due a look for new clips, but the list could not be had. */
@@ -126,21 +146,35 @@ export function Watch({
 		poolRef.current = pool;
 	}, [pool]);
 
+	/** The pool without the clips that are removed now, whatever the list says. */
+	const present = useCallback(
+		(list: ClipList) => {
+			const removed = removedNow();
+			return list.clips.filter(({ id }) => !removed.has(id));
+		},
+		[removedNow],
+	);
+
 	/** The list as the server has it now, or null when it could not be had. */
 	const fetchList = useCallback(async () => {
 		const asked = Date.now();
 		const ticket = marks.ticket();
-		const result = await api<{ clips: WatchableClip[] }>("/api/clips");
+		const result = await api<ClipList>("/api/clips");
 		if (result.ok) {
 			fetchedAt.current = Math.max(fetchedAt.current, asked);
-			const { clips } = result.data;
+			// A newer list has arrived meanwhile: that one is the answer.
+			if (ticket < newest.current.ticket) return newest.current;
+			const list = { ...result.data, ticket };
 			marks.list(
-				clips.filter((clip) => clip.marked).map((clip) => clip.id),
+				knownClips(list)
+					.filter((clip) => clip.marked)
+					.map((clip) => clip.id),
 				ticket,
 			);
-			newest.current = clips;
-			onList(clips, ticket);
-			return clips;
+			owed.current = false;
+			newest.current = list;
+			onList(list, ticket);
+			return list;
 		}
 		if (result.status === 401 || result.status === 403) onRefused(result.status);
 		return null;
@@ -152,10 +186,12 @@ export function Watch({
 		setPool({ kind: "ready", clips, current, welcome, jump: jumps.current });
 	}, []);
 
-	/** New links for the clips already on screen; the order stays. */
-	const relinked = useCallback((fetched: WatchableClip[]) => {
+	/** New links for the clips already on screen, removed ones too; the order stays. */
+	const relinked = useCallback((fetched: ClipList) => {
 		setPool((old) =>
-			old.kind === "ready" ? { ...old, clips: relink(old.clips, fetched).clips } : old,
+			old.kind === "ready"
+				? { ...old, clips: relink(old.clips, knownClips(fetched)).clips }
+				: old,
 		);
 	}, []);
 
@@ -169,14 +205,16 @@ export function Watch({
 
 	const load = useCallback(() => {
 		const asked = jumps.current;
-		return fetchList().then((clips) => {
-			if (clips && asked !== jumps.current) relinked(clips);
-			else if (clips) open(clips, startAt(memory.current, idsOf(clips)));
-			else {
+		return fetchList().then((list) => {
+			if (list && asked !== jumps.current) relinked(list);
+			else if (list) {
+				const clips = present(list);
+				open(clips, startAt(memory.current, idsOf(clips)));
+			} else {
 				setPool((old) => (old.kind === "ready" && old.clips.length > 0 ? old : { kind: "failed" }));
 			}
 		});
-	}, [fetchList, open, relinked]);
+	}, [fetchList, open, present, relinked]);
 
 	useEffect(() => {
 		memory.current = storedMemory(key);
@@ -186,8 +224,9 @@ export function Watch({
 	const refresh = useCallback(
 		() =>
 			fetchList().then((fetched) => {
-				if (fetched) relinked(fetched);
-				return fetched;
+				if (!fetched) return null;
+				relinked(fetched);
+				return knownClips(fetched);
 			}),
 		[fetchList, relinked],
 	);
@@ -215,32 +254,44 @@ export function Watch({
 
 	const remember = useCallback(
 		(clips: WatchableClip[], at: string | null) => {
-			memory.current = seenMemory(idsOf(clips), at);
+			// Removed clips were seen too: an undo must not make the welcome call them new.
+			const ids = new Set([...idsOf(clips), ...idsOf(newest.current.removed), ...removedNow()]);
+			memory.current = seenMemory([...ids], at);
 			storeMemory(key, memory.current);
 		},
-		[key],
+		[key, removedNow],
 	);
 
 	useImperativeHandle(
 		control,
 		() => ({
+			shownId: () => {
+				const shown = poolRef.current;
+				return shown.kind === "ready" ? (shown.clips[shown.current]?.id ?? null) : null;
+			},
+			fetchOwed: () => {
+				owed.current = true;
+				void refresh();
+			},
 			refresh,
 			reload,
 			freshen: () => {
 				const { kind } = poolRef.current;
 				if (kind === "failed") reload();
-				else if (kind === "ready" && linksAreOld(fetchedAt.current, Date.now())) void refresh();
+				else if (kind === "ready" && (owed.current || linksAreOld(fetchedAt.current, Date.now()))) {
+					void refresh();
+				}
 			},
 			// The pool on screen counts as seen from now on, as after "Oglądaj".
 			show: (clipId) => {
-				const clips = newest.current;
+				const clips = present(newest.current);
 				const index = clips.findIndex(({ id }) => id === clipId);
 				if (index < 0) return;
 				remember(clips, clipId);
 				takeIn(clips, index, null);
 			},
 		}),
-		[refresh, reload, remember, takeIn],
+		[present, refresh, reload, remember, takeIn],
 	);
 
 	const current = pool.kind === "ready" ? pool.current : null;
@@ -257,14 +308,19 @@ export function Watch({
 			const look = lookOwed.current || returnFetches(away);
 			if (!look && !linksAreOld(fetchedAt.current, Date.now())) return;
 			const asked = jumps.current;
+			const known = idsOf([...shown.clips, ...newest.current.removed]);
 			const fetched = await fetchList();
 			lookOwed.current = look && !fetched;
 			if (!fetched) return;
 			const start = look && asked === jumps.current
-				? returnStart(memory.current, idsOf(shown.clips), idsOf(fetched))
+				? returnStart(
+						memory.current,
+						known,
+						idsOf(present(fetched)),
+					)
 				: null;
 			if (start) {
-				open(fetched, start);
+				open(present(fetched), start);
 				onWelcome();
 				return;
 			}
@@ -284,7 +340,7 @@ export function Watch({
 
 		document.addEventListener("visibilitychange", changed);
 		return () => document.removeEventListener("visibilitychange", changed);
-	}, [fetchList, open, onWelcome, relinked]);
+	}, [fetchList, open, onWelcome, present, relinked]);
 
 	// The place, saved from "Oglądaj" on. Nothing is saved while a welcome is shown.
 	useEffect(() => {
@@ -309,7 +365,8 @@ export function Watch({
 		if (shown.kind !== "ready") return;
 		// They may have swiped back to the clips, or been shown new ones, while the list was coming.
 		if (asked === jumps.current && shown.current === shown.clips.length) {
-			const clips = fetched ?? shown.clips;
+			const removed = removedNow();
+			const clips = fetched ? present(fetched) : shown.clips.filter(({ id }) => !removed.has(id));
 			remember(clips, clips[0]?.id ?? null);
 			takeIn(clips, 0, null);
 		} else if (fetched) relinked(fetched);
@@ -343,8 +400,8 @@ export function Watch({
 	if (pool.clips.length === 0) {
 		return (
 			<div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-				<h1 className="text-xl font-semibold tracking-tight">Nie ma jeszcze Twoich klipów</h1>
-				<p className="text-sm text-muted-foreground">Pojawią się tutaj po wgraniu.</p>
+				<h1 className="text-xl font-semibold tracking-tight">Nie masz teraz żadnych klipów</h1>
+				<p className="text-sm text-muted-foreground">Nowe pojawią się tutaj po wgraniu.</p>
 				<Button variant="ghost" className="h-11 px-4" disabled={busy} onClick={() => void checkAgain()}>
 					Sprawdź ponownie
 				</Button>
@@ -377,6 +434,7 @@ export function Watch({
 			onMakeReel={onMakeReel}
 			onSound={onSound}
 			onWatched={onWatched}
+			removal={removal}
 		/>
 	);
 }

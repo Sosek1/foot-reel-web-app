@@ -2,8 +2,17 @@
 // always uses element `i % 3`, and no element is ever moved, so a phone keeps its permission for
 // sound. Never log a link: anyone who has one can watch the clip.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bookmark, LoaderCircle, Play, SquarePen, Volume2, VolumeX } from "lucide-react";
+import {
+	Bookmark,
+	LoaderCircle,
+	Play,
+	SquarePen,
+	Trash2,
+	Volume2,
+	VolumeX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { failureText } from "@/lib/clip-removals";
 import type { Trouble } from "@/lib/marks";
 import {
 	afterFailure,
@@ -13,6 +22,7 @@ import {
 	type WatchableClip,
 } from "@/lib/watching";
 import { ClipPicture } from "./ClipTile";
+import { RemovedClip, type Removal } from "./RemovedClip";
 import { Welcome } from "./Welcome";
 
 /** A pause this soon after a start with sound means the phone refused the sound. */
@@ -45,6 +55,7 @@ export function Player({
 	onMakeReel,
 	onSound,
 	onWatched,
+	removal,
 }: {
 	clips: WatchableClip[];
 	/** `clips.length` is the end screen. */
@@ -72,6 +83,7 @@ export function Player({
 	onSound: (on: boolean) => void;
 	/** The clip on screen plays with no welcome over it. Called again and again as it does. */
 	onWatched: (clipId: string) => void;
+	removal: Removal;
 }) {
 	const count = clips.length;
 	const clip = clips[current];
@@ -97,14 +109,20 @@ export function Player({
 
 	useEffect(() => onSound(sound), [sound, onSound]);
 
-	const problem = id === null ? undefined : broken.get(id);
-	const shouldPlay = id !== null && !paused && !covered && !hidden && !problem;
+	const { removed, clearFailure } = removal;
+	const isRemoved = id !== null && removed.has(id);
+	// Being removed outranks any failure of the clip.
+	const problem =
+		id === null || isRemoved ? undefined : removal.gone.has(id) ? "gone" : broken.get(id);
+	const shouldPlay = id !== null && !paused && !covered && !hidden && !problem && !isRemoved;
+	/** The column's buttons that belong to a clip which can still be watched. */
+	const offered = id !== null && problem !== "gone" && !isRemoved;
 
 	/** What is true now, for events that arrive later. */
 	const welcomed = welcome !== null;
-	const now = useRef({ id, showing, current, welcomed, sound, wanted: shouldPlay });
+	const now = useRef({ id, showing, current, welcomed, sound, removed, wanted: shouldPlay });
 	useLayoutEffect(() => {
-		now.current = { id, showing, current, welcomed, sound, wanted: shouldPlay };
+		now.current = { id, showing, current, welcomed, sound, removed, wanted: shouldPlay };
 	});
 
 	const elementOf = useCallback(
@@ -165,7 +183,7 @@ export function Player({
 
 	const fail = useCallback(
 		(clipId: string) => {
-			if (retrying.current.has(clipId)) return;
+			if (retrying.current.has(clipId) || now.current.removed.has(clipId)) return;
 			const before = failures.current.get(clipId);
 			failures.current.set(clipId, Date.now());
 			if (afterFailure(before, Date.now()) === "retry") void reload(clipId);
@@ -235,6 +253,41 @@ export function Player({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [jump, elementOf]);
 
+	// An undone removal forgets an earlier failure of the clip.
+	const removedBefore = useRef(removed);
+	useLayoutEffect(() => {
+		const restored = [...removedBefore.current].filter((clipId) => !removed.has(clipId));
+		removedBefore.current = removed;
+		if (restored.length === 0) return;
+		setBroken((map) => {
+			const next = new Map(map);
+			for (const clipId of restored) next.delete(clipId);
+			return next;
+		});
+		for (const clipId of restored) {
+			failures.current.delete(clipId);
+			const video = elementOf(clipId);
+			if (video?.error) video.load();
+		}
+	}, [removed, elementOf]);
+
+	// A failed attempt is shown until the next swipe.
+	useEffect(() => clearFailure(), [showing, clearFailure]);
+
+	// The focus follows a removal to "Cofnij", and an undo back to the bin.
+	const undoButton = useRef<HTMLButtonElement>(null);
+	const binButton = useRef<HTMLButtonElement>(null);
+	const focused = useRef({ id, isRemoved });
+	/** Until the answer is taken in, the button the focus goes to is disabled. */
+	const waiting = id !== null && removal.pending.has(id);
+	useEffect(() => {
+		if (waiting) return;
+		const before = focused.current;
+		focused.current = { id, isRemoved };
+		if (before.id !== id || before.isRemoved === isRemoved) return;
+		(isRemoved ? undoButton : binButton).current?.focus({ preventScroll: true });
+	}, [id, isRemoved, waiting]);
+
 	useEffect(() => {
 		const video = elementOf(id);
 		if (!video || id === null) return;
@@ -303,7 +356,7 @@ export function Player({
 	// The handlers below call `play` themselves: a phone allows sound only from the tap.
 	function toggle() {
 		const video = elementOf(id);
-		if (!video || problem) return;
+		if (!video || problem || isRemoved) return;
 		if (video.paused) {
 			setPaused(false);
 			play(video);
@@ -323,7 +376,7 @@ export function Player({
 	function begin() {
 		const video = elementOf(id);
 		muteAll(!sound);
-		if (video) {
+		if (video && !isRemoved) {
 			if (!video.muted) soundStartedAt.current = performance.now();
 			setPaused(false);
 			play(video);
@@ -390,7 +443,7 @@ export function Player({
 								</span>
 							</button>
 						)}
-						{!welcome && note && problem !== "gone" && id !== null && (
+						{!welcome && note && offered && id !== null && (
 							<button
 								type="button"
 								onClick={(event) => {
@@ -408,7 +461,23 @@ export function Player({
 								className="absolute top-[calc(100dvh-var(--above-menu)-4px)] right-2 flex -translate-y-full flex-col items-center gap-1"
 								onClick={(event) => event.stopPropagation()}
 							>
-								{id !== null && problem !== "gone" && (
+								{offered && id !== null && (
+									<button
+										ref={binButton}
+										type="button"
+										aria-label="Usuń klip"
+										disabled={removal.pending.has(id)}
+										onClick={() => removal.set(id, true)}
+										className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
+									>
+										{removal.pending.has(id) ? (
+											<LoaderCircle aria-hidden className="size-7 animate-spin" />
+										) : (
+											<Trash2 aria-hidden className="size-7" />
+										)}
+									</button>
+								)}
+								{offered && id !== null && (
 									<button
 										type="button"
 										aria-label={note ? "Zmień notatkę" : "Dodaj notatkę"}
@@ -418,7 +487,7 @@ export function Player({
 										<SquarePen aria-hidden className="size-7" />
 									</button>
 								)}
-								{id !== null && problem !== "gone" && (
+								{offered && id !== null && (
 									<button
 										type="button"
 										aria-label="Zapisz klip"
@@ -445,7 +514,7 @@ export function Player({
 										<VolumeX aria-hidden className="size-7" />
 									)}
 								</button>
-								{id !== null && problem !== "gone" && inReel.has(id) && (
+								{offered && id !== null && inReel.has(id) && (
 									<span className="absolute top-full right-0 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
 										W rolce
 									</span>
@@ -460,7 +529,7 @@ export function Player({
 						aria-hidden={index !== current}
 						className="flex h-full snap-start snap-always items-center justify-center"
 					>
-						{!broken.has(item.id) && Math.abs(index - current) <= 1 && (
+						{!broken.has(item.id) && !removed.has(item.id) && Math.abs(index - current) <= 1 && (
 							<LoaderCircle aria-hidden className="size-8 animate-spin text-white/70" />
 						)}
 					</div>
@@ -483,7 +552,7 @@ export function Player({
 							</div>
 						) : (
 							<p className="text-sm text-pretty text-muted-foreground">
-								{clips.some((item) => saved.has(item.id))
+								{clips.some((item) => saved.has(item.id) && !removed.has(item.id))
 									? "Wszystkie zapisane były już w rolce."
 									: "Nie masz zapisanych klipów. Obejrzyj jeszcze raz i zapisz te, z których chcesz mieć rolkę."}
 							</p>
@@ -551,7 +620,11 @@ export function Player({
 						style={{
 							top: `${(index ?? 0) * 100}%`,
 							visibility:
-								index === null || broken.has(clips[index]?.id ?? "") ? "hidden" : "visible",
+								index === null ||
+								broken.has(clips[index]?.id ?? "") ||
+								removed.has(clips[index]?.id ?? "")
+									? "hidden"
+									: "visible",
 						}}
 					/>
 				))}
@@ -573,10 +646,28 @@ export function Player({
 				</p>
 			)}
 
-			{!welcome && clip && paused && !problem && (
+			{!welcome && clip && paused && !problem && !isRemoved && (
 				<div aria-hidden className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
 					<Play data-testid="play-sign" className="size-16 fill-current text-white/75" />
 				</div>
+			)}
+
+			{!welcome && clip && isRemoved && (
+				<RemovedClip
+					clipId={clip.id}
+					inReel={inReel.has(clip.id)}
+					removal={removal}
+					undoRef={undoButton}
+				/>
+			)}
+
+			{!welcome && !isRemoved && removal.failure?.clipId === id && !removal.failure?.undo && (
+				<p
+					role="alert"
+					className="pointer-events-none absolute inset-x-6 top-1/2 z-20 mx-auto w-fit -translate-y-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-sm"
+				>
+					{removal.failure && failureText(removal.failure)}
+				</p>
 			)}
 
 			{!welcome && clip && problem && (
