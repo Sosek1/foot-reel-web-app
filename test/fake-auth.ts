@@ -14,10 +14,11 @@ export type FakeUser = {
 export type FaultTarget = "login" | "refresh" | "logout" | "user" | "jwks" | "admin";
 
 /**
- * A number is the status to answer with. "hang" never answers. "bad_key" is the refusal of the
- * secret key by the gateway in front of Auth, which carries no error code.
+ * A number is the status to answer with. "hang" never answers. "lost" does the work and never
+ * answers. "bad_key" is the refusal of the secret key by the gateway in front of Auth, which
+ * carries no error code.
  */
-export type Fault = number | "network" | "hang" | "bad_key";
+export type Fault = number | "network" | "hang" | "lost" | "bad_key";
 
 export type RecordedRequest = { method: string; path: string; headers: Headers };
 
@@ -56,10 +57,19 @@ export function createFakeAuth() {
 	const users = new Map<string, FakeUser>();
 	/** Refresh token to session. */
 	const refreshTokens = new Map<string, { userId: string; sessionId: string }>();
-	const sessions = new Set<string>();
+	/** Session ID to the time the session was created, which a refresh keeps. */
+	const sessions = new Map<string, number>();
 	const faults = new Map<FaultTarget, Fault>();
 	const requests: RecordedRequest[] = [];
-	const settings = { accessTokenTtl: 3600, refuseRefresh: false };
+	const settings = {
+		accessTokenTtl: 3600,
+		refuseRefresh: false,
+		/** The dashboard's "Secure password change". */
+		secureChange: false,
+		/** The dashboard's "Require current password". */
+		requireCurrent: false,
+		minPasswordLength: 8,
+	};
 
 	const keys = crypto.subtle.generateKey(ALGORITHM, true, ["sign", "verify"]).then((result) => {
 		// Narrowed by hand: the Worker types say "a key or a key pair".
@@ -84,13 +94,18 @@ export function createFakeAuth() {
 		return user;
 	}
 
-	function endSessions(userId: string) {
+	function endSessions(userId: string, keep?: string) {
 		for (const [token, session] of refreshTokens) {
-			if (session.userId === userId) {
+			if (session.userId === userId && session.sessionId !== keep) {
 				refreshTokens.delete(token);
 				sessions.delete(session.sessionId);
 			}
 		}
+	}
+
+	/** Makes every session as old as if it had been created that long ago. */
+	function ageSessions(milliseconds: number) {
+		for (const [sessionId, createdAt] of sessions) sessions.set(sessionId, createdAt - milliseconds);
 	}
 
 	const publicUser = (user: FakeUser) => ({
@@ -127,7 +142,7 @@ export function createFakeAuth() {
 	async function newSession(user: FakeUser, sessionId: string = crypto.randomUUID()) {
 		const expiresAt = Math.floor(Date.now() / 1000) + settings.accessTokenTtl;
 		const refreshToken = crypto.randomUUID();
-		sessions.add(sessionId);
+		if (!sessions.has(sessionId)) sessions.set(sessionId, Date.now());
 		refreshTokens.set(refreshToken, { userId: user.id, sessionId });
 		return {
 			access_token: await accessToken(user, sessionId, expiresAt),
@@ -139,8 +154,8 @@ export function createFakeAuth() {
 		};
 	}
 
-	/** The caller's user and session, if the bearer token is genuine and still live. */
-	async function bearer(request: Request) {
+	/** The user and session of a genuine, unexpired bearer token, whether the session lives or not. */
+	async function tokenHolder(request: Request) {
 		const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
 		const [header, payload, signature] = token.split(".");
 		if (!header || !payload || !signature) return null;
@@ -158,11 +173,32 @@ export function createFakeAuth() {
 				exp: number;
 			};
 			const user = users.get(claims.sub);
-			if (!user || !sessions.has(claims.session_id) || claims.exp * 1000 < Date.now()) return null;
+			if (!user || claims.exp * 1000 < Date.now()) return null;
 			return { user, sessionId: claims.session_id };
 		} catch {
 			return null;
 		}
+	}
+
+	/** `PUT /user`, with Supabase's rules in Supabase's order. */
+	async function changePassword(request: Request, user: FakeUser, sessionId: string) {
+		const body = (await request.json()) as { password?: string; current_password?: string };
+		if (!body.password) return json(publicUser(user));
+		const createdAt = sessions.get(sessionId) ?? 0;
+		if (settings.secureChange && Date.now() - createdAt > 24 * 60 * 60 * 1000) {
+			return failure(400, "reauthentication_needed");
+		}
+		if (settings.requireCurrent) {
+			if (!body.current_password) return failure(400, "current_password_required");
+			if (body.current_password !== user.password) {
+				return failure(400, "current_password_invalid");
+			}
+		}
+		if (body.password === user.password) return failure(422, "same_password");
+		if (body.password.length < settings.minPasswordLength) return failure(422, "weak_password");
+		user.password = body.password;
+		endSessions(user.id, sessionId);
+		return json(publicUser(user));
 	}
 
 	async function admin(request: Request, url: URL, id: string | undefined) {
@@ -247,10 +283,18 @@ export function createFakeAuth() {
 				headers: { "content-type": "application/json" },
 			});
 		}
+		if (fault === "lost") {
+			await respond(request, url, target);
+			return new Promise<Response>(() => {});
+		}
 		if (fault !== undefined) {
 			return failure(fault, fault === 429 ? "over_request_rate_limit" : "unexpected_failure");
 		}
 
+		return respond(request, url, target);
+	}
+
+	async function respond(request: Request, url: URL, target: FaultTarget): Promise<Response> {
 		if (target === "jwks") {
 			const jwk = await crypto.subtle.exportKey("jwk", (await keys).publicKey);
 			return json({ keys: [{ ...jwk, kid: keyId, alg: "ES256", use: "sig" }] });
@@ -280,8 +324,14 @@ export function createFakeAuth() {
 			return admin(request, url, url.pathname.split("/admin/users/")[1]);
 		}
 
-		const caller = await bearer(request);
+		const caller = await tokenHolder(request);
 		if (!caller) return failure(403, "bad_jwt");
+		const live = sessions.has(caller.sessionId);
+		if (target === "user" && request.method === "PUT") {
+			if (!live) return failure(403, "session_not_found");
+			return changePassword(request, caller.user, caller.sessionId);
+		}
+		if (!live) return failure(403, "bad_jwt");
 		if (target === "user") return json(publicUser(caller.user));
 
 		// Logout with scope "local" ends only the caller's session.
@@ -292,7 +342,7 @@ export function createFakeAuth() {
 		return new Response(null, { status: 204 });
 	}
 
-	return { fetch: handle, addUser, users, faults, requests, settings, endSessions };
+	return { fetch: handle, addUser, users, faults, requests, settings, endSessions, ageSessions };
 }
 
 export type FakeAuth = ReturnType<typeof createFakeAuth>;

@@ -40,6 +40,8 @@ Nobody registers on their own. There are two roles.
 - **Footballers** are added by an administrator on the "Piłkarze" screen. The app shows a generated
   password once. A forgotten password is replaced there with "Ustaw nowe hasło". That ends the
   footballer's sessions, although a phone already logged in keeps access for up to an hour.
+  A footballer who knows their password can change it in their profile. That needs the current
+  password and ends their other sessions, with the same hour of access left.
 - **Administrators** are added in the Supabase dashboard: Authentication, Users, Add user with
   "Auto Confirm User" on, then this in the SQL editor, which must return exactly one row:
 
@@ -52,7 +54,8 @@ Nobody registers on their own. There are two roles.
   ```
 
 One footballer account exists only for the deploy's smoke test, which logs in as it. It shows in the
-list. If you set a new password for it, update the repository secret `SMOKE_PASSWORD`.
+list. If you set a new password for it, or change it in the app, update the repository secret
+`SMOKE_PASSWORD`.
 
 ## Clips
 

@@ -41,6 +41,21 @@ createServer(async (incoming, outgoing) => {
 		return;
 	}
 
+	// Changes the settings and ends a user's sessions, e.g.
+	// {"settings": {"secureChange": true}, "endSessions": "footballer@example.com"}.
+	if (incoming.url === "/__fake/auth") {
+		const { settings, endSessions } = JSON.parse(body || "{}") as {
+			settings?: Partial<typeof fake.settings>;
+			endSessions?: string;
+		};
+		Object.assign(fake.settings, settings);
+		for (const user of fake.users.values()) {
+			if (user.email === endSessions) fake.endSessions(user.id);
+		}
+		outgoing.writeHead(204).end();
+		return;
+	}
+
 	try {
 		const server = incoming.url?.startsWith("/rest/") ? tables : fake;
 		const response = await server.fetch(
