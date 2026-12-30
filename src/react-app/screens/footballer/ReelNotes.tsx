@@ -1,31 +1,13 @@
 // The last step before sending: the picked clips and what the reel should be like.
-import { useEffect, useState } from "react";
 import { ChevronLeft, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { DraftSnapshot } from "@/lib/draft";
+import { useVisibleArea } from "@/lib/use-visible-area";
 import { toSendText, type WatchableClip } from "@/lib/watching";
 import { ClipPicture } from "./ClipTile";
 
 const MAX_NOTES = 1000;
-
-/** The part of the screen the phone's keyboard leaves visible. */
-function useVisibleArea() {
-	const [area, setArea] = useState<{ top: number; height: number }>();
-	useEffect(() => {
-		const view = window.visualViewport;
-		if (!view) return;
-		const measure = () => setArea({ top: view.offsetTop, height: view.height });
-		measure();
-		view.addEventListener("resize", measure);
-		view.addEventListener("scroll", measure);
-		return () => {
-			view.removeEventListener("resize", measure);
-			view.removeEventListener("scroll", measure);
-		};
-	}, []);
-	return area;
-}
 
 export function ReelNotes({
 	clips,

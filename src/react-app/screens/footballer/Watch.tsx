@@ -75,6 +75,8 @@ export function Watch({
 	saved,
 	inReel,
 	trouble,
+	notes,
+	onNote,
 	onList,
 	onFailed,
 	fresh,
@@ -93,8 +95,11 @@ export function Watch({
 	saved: ReadonlySet<string>;
 	inReel: ReadonlySet<string>;
 	trouble: Trouble;
-	/** Every list the server gives, for the rest of the footballer's screens. */
-	onList: (clips: WatchableClip[]) => void;
+	/** Clip ID to note. */
+	notes: ReadonlyMap<string, string>;
+	onNote: (clipId: string, opener: HTMLElement) => void;
+	/** Every list the server gives, for the rest of the footballer's screens, with its ticket. */
+	onList: (clips: WatchableClip[], ticket: number) => void;
 	/** Whether there is no list because it could not be had. */
 	onFailed: (failed: boolean) => void;
 	fresh: WatchableClip[];
@@ -134,7 +139,7 @@ export function Watch({
 				ticket,
 			);
 			newest.current = clips;
-			onList(clips);
+			onList(clips, ticket);
 			return clips;
 		}
 		if (result.status === 401 || result.status === 403) onRefused(result.status);
@@ -365,6 +370,8 @@ export function Watch({
 			saved={saved}
 			inReel={inReel}
 			trouble={trouble}
+			notes={notes}
+			onNote={onNote}
 			onSave={marks.tap}
 			fresh={fresh}
 			onMakeReel={onMakeReel}

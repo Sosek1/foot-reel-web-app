@@ -11,6 +11,8 @@ export type WatchableClip = {
 	inReel: boolean;
 	/** Watched, as far as the server knew when it was asked. */
 	watched: boolean;
+	/** The note on the clip as the server knew it, empty when there is none. */
+	note: string;
 };
 
 /** Kept on the phone. */

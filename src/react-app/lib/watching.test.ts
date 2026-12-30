@@ -152,6 +152,7 @@ describe("a list fetched again while watching", () => {
 		marked: false,
 		inReel: false,
 		watched: false,
+		note: "",
 	});
 	const watched = [clip("a", 1), clip("b", 1), clip("c", 1)];
 

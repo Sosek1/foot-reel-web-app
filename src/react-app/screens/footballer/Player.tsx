@@ -2,7 +2,7 @@
 // always uses element `i % 3`, and no element is ever moved, so a phone keeps its permission for
 // sound. Never log a link: anyone who has one can watch the clip.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bookmark, LoaderCircle, Play, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, LoaderCircle, Play, SquarePen, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Trouble } from "@/lib/marks";
 import {
@@ -39,6 +39,8 @@ export function Player({
 	inReel,
 	trouble,
 	onSave,
+	notes,
+	onNote,
 	fresh,
 	onMakeReel,
 	onSound,
@@ -61,6 +63,9 @@ export function Player({
 	/** Why a tap on the bookmark is not saved yet. */
 	trouble: Trouble;
 	onSave: (clipId: string, saved: boolean) => void;
+	/** Clip ID to note. */
+	notes: ReadonlyMap<string, string>;
+	onNote: (clipId: string, opener: HTMLElement) => void;
 	/** The saved clips that are not in a reel yet. */
 	fresh: WatchableClip[];
 	onMakeReel: () => void;
@@ -71,6 +76,7 @@ export function Player({
 	const count = clips.length;
 	const clip = clips[current];
 	const id = clip?.id ?? null;
+	const note = id === null ? undefined : notes.get(id);
 	const places = elementClips(current, count);
 
 	const scroller = useRef<HTMLDivElement>(null);
@@ -384,11 +390,34 @@ export function Player({
 								</span>
 							</button>
 						)}
+						{!welcome && note && problem !== "gone" && id !== null && (
+							<button
+								type="button"
+								onClick={(event) => {
+									event.stopPropagation();
+									onNote(id, event.currentTarget);
+								}}
+								className="absolute top-[calc(100dvh-var(--above-menu))] right-22 left-4 -translate-y-full pb-2 text-left text-sm text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
+							>
+								<span className="sr-only">Zmień notatkę: </span>
+								<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
+							</button>
+						)}
 						{!welcome && (
 							<div
-								className="absolute top-[calc(100dvh-var(--above-menu))] right-2 flex -translate-y-full flex-col items-center gap-1"
+								className="absolute top-[calc(100dvh-var(--above-menu)-4px)] right-2 flex -translate-y-full flex-col items-center gap-1"
 								onClick={(event) => event.stopPropagation()}
 							>
+								{id !== null && problem !== "gone" && (
+									<button
+										type="button"
+										aria-label={note ? "Zmień notatkę" : "Dodaj notatkę"}
+										onClick={(event) => onNote(id, event.currentTarget)}
+										className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
+									>
+										<SquarePen aria-hidden className="size-7" />
+									</button>
+								)}
 								{id !== null && problem !== "gone" && (
 									<button
 										type="button"

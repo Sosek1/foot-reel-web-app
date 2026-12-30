@@ -9,10 +9,11 @@ import {
 import { Clapperboard, Grid3x3, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { createClipNotes } from "@/lib/clip-notes";
 import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
 import type { LibraryFilter } from "@/lib/library";
-import { createMarks, type MarkStorage } from "@/lib/marks";
+import { createMarks, type Marks, type MarkStorage } from "@/lib/marks";
 import { useStillPage } from "@/lib/still-page";
 import { createViews } from "@/lib/views";
 import { useBack } from "@/lib/use-back";
@@ -22,6 +23,7 @@ import { ClipPreview } from "./footballer/ClipPreview";
 import { Library } from "./footballer/Library";
 import { NewReel } from "./footballer/NewReel";
 import { NewReelNoList } from "./footballer/NoList";
+import { NoteDrawer } from "./footballer/NoteDrawer";
 import { Reel } from "./footballer/Reel";
 import { ReelFullScreen } from "./footballer/ReelFullScreen";
 import { ReelNotes } from "./footballer/ReelNotes";
@@ -93,11 +95,26 @@ function useViews(userId: string, onRefused: (status: 401 | 403) => void) {
 	return { views, watched: useSyncExternalStore(views.subscribe, views.snapshot) };
 }
 
+/** The notes on the clips of one account. */
+function useClipNotes(marks: Marks, onRefused: (status: 401 | 403) => void) {
+	const [clipNotes] = useState(() =>
+		createClipNotes({
+			ticket: marks.ticket,
+			send: (clipId, note) => api(`/api/clips/${clipId}/note`, { note }, "PUT"),
+			onRefused,
+		}),
+	);
+
+	return { clipNotes, notes: useSyncExternalStore(clipNotes.subscribe, clipNotes.snapshot) };
+}
+
 type Over =
 	| { kind: "pick" }
 	| { kind: "preview"; clipId: string; readOnly?: boolean }
 	| { kind: "reel"; order: Order }
 	| { kind: "full"; orderId: string; reelId: string; url: string }
+	/** `opener` is the button that opened the drawer, which gets the focus back. */
+	| { kind: "note"; clipId: string; opener: HTMLElement }
 	| { kind: "notes" }
 	| { kind: "sent"; order: Order };
 
@@ -150,6 +167,7 @@ export function FootballerScreen({
 	/** Reels whose link said that they are no longer there. */
 	const [removed, setRemoved] = useState<readonly string[]>([]);
 	const { views, watched } = useViews(user.id, onRefused);
+	const { clipNotes, notes } = useClipNotes(marks, onRefused);
 	const watch = useRef<WatchControl>(null);
 	/** Where "Klipy" was, while the app is open. */
 	const [filter, setFilter] = useState<LibraryFilter>("new");
@@ -158,11 +176,12 @@ export function FootballerScreen({
 
 	/** One identity: the list is fetched again whenever it changes. */
 	const onList = useCallback(
-		(clips: WatchableClip[]) => {
+		(clips: WatchableClip[], ticket: number) => {
 			setLatest(clips);
+			clipNotes.list(clips, ticket);
 			views.list(clips.filter((clip) => clip.watched).map((clip) => clip.id));
 		},
-		[views],
+		[views, clipNotes],
 	);
 
 	const onSent = useCallback((order: Order) => {
@@ -285,8 +304,29 @@ export function FootballerScreen({
 		else if (outcome.kind === "clips_gone") back.close();
 	}
 
+	const openNote = useCallback(
+		(clipId: string, opener: HTMLElement) => back.open({ kind: "note", clipId, opener }),
+		[back],
+	);
+
+	async function saveNote(clipId: string, text: string) {
+		const top = () => back.snapshot()[back.snapshot().length - 1];
+		const drawer = top();
+		back.block(true);
+		const outcome = await clipNotes.save(clipId, text);
+		back.block(false);
+		if (outcome === "saved") {
+			// A clip with a note is one they want in a reel.
+			if (text.trim() && !marks.snapshot().saved.has(clipId)) marks.tap(clipId, true);
+			// The "sent" screen may have replaced the drawer meanwhile, and stays.
+			if (top() === drawer) back.close();
+		}
+		return outcome;
+	}
+
 	const reload = () => watch.current?.reload();
 	const refresh = useCallback(async () => (await watch.current?.refresh()) ?? null, []);
+	const refreshList = useCallback(() => void refresh(), [refresh]);
 
 	/** One screen of the stack. */
 	function screen(over: Over, covered: boolean) {
@@ -328,6 +368,17 @@ export function FootballerScreen({
 					/>
 				);
 			}
+			case "note":
+				return (
+					<NoteDrawer
+						note={notes.get(over.clipId) ?? ""}
+						inReel={inReel.has(over.clipId)}
+						save={(text) => saveNote(over.clipId, text)}
+						opener={over.opener}
+						refresh={refreshList}
+						onClose={back.close}
+					/>
+				);
 			case "notes":
 				return (
 					<ReelNotes
@@ -426,6 +477,8 @@ export function FootballerScreen({
 					saved={saved}
 					inReel={inReel}
 					trouble={trouble}
+					notes={notes}
+					onNote={openNote}
 					onList={onList}
 					onFailed={setListFailed}
 					fresh={fresh}
@@ -568,7 +621,9 @@ export function FootballerScreen({
 			{screens.map((over, index) => (
 				<div
 					key={index}
-					className="absolute inset-0 bg-background"
+					// The note's drawer lets the clip show through it. `isolate` keeps a screen's own
+					// stacking below the next one.
+					className={`absolute inset-0 isolate ${over.kind === "note" ? "" : "bg-background"}`}
 					inert={index < screens.length - 1}
 				>
 					{screen(over, index < screens.length - 1)}
