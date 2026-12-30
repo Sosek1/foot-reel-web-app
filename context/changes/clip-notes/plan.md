@@ -365,13 +365,13 @@ SQL first, then the code. The table is new and empty and changes nothing that ex
 
 #### Automated
 
-- [ ] 1.1 A note is stored, replaced and removed; repeating the same text keeps its date; 300 characters pass and 301 do not; only whitespace removes the note
-- [ ] 1.2 Another footballer's clip and a bad ID get 404, and another footballer's notes are never shown
-- [ ] 1.3 `GET /api/clips` gives `note` for each clip, and both it and the administrator's order answer 503 when notes cannot be read
-- [ ] 1.4 The administrator's order gives the current note, and `noteChangedAt` only when the note is newer than the order; a clip in two orders shows one note in both
-- [ ] 1.5 A deleted clip takes its note along, and no note text reaches a log
-- [ ] 1.6 The storage check names `notes_table` for each way in which the table can fail
-- [ ] 1.7 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 A note is stored, replaced and removed; repeating the same text keeps its date; 300 characters pass and 301 do not; only whitespace removes the note — 1a986d4
+- [x] 1.2 Another footballer's clip and a bad ID get 404, and another footballer's notes are never shown — 1a986d4
+- [x] 1.3 `GET /api/clips` gives `note` for each clip, and both it and the administrator's order answer 503 when notes cannot be read — 1a986d4
+- [x] 1.4 The administrator's order gives the current note, and `noteChangedAt` only when the note is newer than the order; a clip in two orders shows one note in both — 1a986d4
+- [x] 1.5 A deleted clip takes its note along, and no note text reaches a log — 1a986d4
+- [x] 1.6 The storage check names `notes_table` for each way in which the table can fail — 1a986d4
+- [x] 1.7 `npm test`, `npm run check` and `npm run lint` pass — 1a986d4
 - [ ] 1.8 After the push, the deploy and its smoke test are green
 
 #### Manual
