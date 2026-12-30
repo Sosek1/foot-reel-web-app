@@ -58,6 +58,7 @@ export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 							</Field>
 							<Field data-invalid={invalid}>
 								<FieldLabel htmlFor="password">Hasło</FieldLabel>
+								{/* Edge adds an eye of its own; ours is enough. */}
 								<div className="relative">
 									<Input
 										id="password"
@@ -68,7 +69,7 @@ export function LoginScreen({ onLogin }: { onLogin: (user: User) => void }) {
 										spellCheck={false}
 										required
 										aria-invalid={invalid}
-										className="h-12 pr-12 text-base text-foreground md:text-base"
+										className="h-12 pr-12 text-base text-foreground md:text-base [&::-ms-reveal]:hidden"
 										value={password}
 										onChange={(event) => setPassword(event.target.value)}
 									/>
