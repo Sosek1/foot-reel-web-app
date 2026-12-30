@@ -244,12 +244,16 @@ describe("GET /api/admin/orders/:id", () => {
 					id: second,
 					name: "b.mp4",
 					picture: `/foot-reel-clips/footballers/${franek}/${second}.jpg`,
+					note: "",
+					noteChangedAt: null,
 				},
-				{ id: gone, name: null, picture: null },
+				{ id: gone, name: null, picture: null, note: "", noteChangedAt: null },
 				{
 					id: first,
 					name: "a.mp4",
 					picture: `/foot-reel-clips/footballers/${franek}/${first}.jpg`,
+					note: "",
+					noteChangedAt: null,
 				},
 			],
 		});

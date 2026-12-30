@@ -4,7 +4,7 @@
 import { listFootballers } from "../accounts/footballers.ts";
 import { UUID } from "../clips/clips.ts";
 import { createStorage, pictureKey, reelPictureKey, type StorageError } from "../clips/storage.ts";
-import { createClipsTable } from "../clips/table.ts";
+import { createClipsTable, createNotesTable } from "../clips/table.ts";
 import { toReel, type Reel } from "../reels/reels.ts";
 import { createReelsTable } from "../reels/table.ts";
 import { createOrdersTable, type StoredOrderRow } from "./table.ts";
@@ -25,8 +25,16 @@ export type AdminOrderSummary = {
 	hasReel: boolean;
 };
 
-/** Name and picture are null for a clip that is no longer in the pool. */
-export type AdminOrderClip = { id: string; name: string | null; picture: string | null };
+/** Name and picture are null for a clip that is no longer in the pool, which has no note either. */
+export type AdminOrderClip = {
+	id: string;
+	name: string | null;
+	picture: string | null;
+	/** The footballer's note on the clip as it is now, empty when there is none. */
+	note: string;
+	/** When the note was last written, only if that was after the order was sent. */
+	noteChangedAt: string | null;
+};
 
 export type AdminOrder = {
 	id: string;
@@ -80,22 +88,33 @@ export async function adminOrder(env: Env, orderId: string): Promise<AdminOrder 
 	const row = await createOrdersTable(env).find(orderId.toLowerCase());
 	if (typeof row === "string") return row;
 	if (!row) return "not_found";
-	const [pool, sender, reels] = await Promise.all([
+	const [pool, sender, reels, notes] = await Promise.all([
 		createClipsTable(env).list(row.footballer_id),
 		senders(env),
 		createReelsTable(env).listOrder(row.footballer_id, row.id),
+		createNotesTable(env).list(row.footballer_id),
 	]);
 	if (typeof pool === "string") return pool;
 	if (typeof sender === "string") return sender;
 	if (typeof reels === "string") return reels;
+	if (typeof notes === "string") return notes;
+	const noted = new Map(notes.map((note) => [note.clip_id, note]));
+	const sentAt = Date.parse(row.created_at);
+	const noteOf = (clipId: string) => {
+		const stored = noted.get(clipId);
+		const changed = stored !== undefined && Date.parse(stored.updated_at) > sentAt;
+		return { note: stored?.note ?? "", noteChangedAt: changed ? stored.updated_at : null };
+	};
 	const names = new Map(pool.map((clip) => [clip.id, clip.original_name]));
 	const storage = createStorage(env);
 	const clips = await Promise.all(
 		row.clip_ids.map(async (id) => {
 			const name = names.get(id);
-			if (name === undefined) return { id, name: null, picture: null };
+			if (name === undefined) {
+				return { id, name: null, picture: null, note: "", noteChangedAt: null };
+			}
 			const picture = await storage.signGet(pictureKey(row.footballer_id, id));
-			return picture === "storage_unavailable" ? null : { id, name, picture };
+			return picture === "storage_unavailable" ? null : { id, name, picture, ...noteOf(id) };
 		}),
 	);
 	if (!clips.every((clip) => clip !== null)) return "storage_unavailable";

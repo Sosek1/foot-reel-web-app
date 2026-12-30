@@ -13,10 +13,13 @@ import { createOrdersTable } from "../orders/table.ts";
 import {
 	createClipsTable,
 	createMarksTable,
+	createNotesTable,
 	createViewsTable,
 	type StoredClipRow,
 } from "./table.ts";
 
+/** The longest note on a clip, counted as JavaScript counts a string's length. */
+const MAX_NOTE = 300;
 /** 100 MiB, that size included. The limit of a clip and of a reel. */
 export const MAX_SIZE = 100 * 1024 * 1024;
 const MAX_NAME = 255;
@@ -189,28 +192,33 @@ export type WatchableClip = {
 	inReel: boolean;
 	/** Played on the footballer's screen at least once. */
 	watched: boolean;
+	/** The footballer's note on the clip, empty when there is none. */
+	note: string;
 };
 
 /**
  * A footballer's whole pool, each clip with its link, so that none has to be asked for during a
  * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
- * The link to a picture is signed without asking whether there is one. Saves, orders and views that
- * cannot be read fail it too: a list that shows nothing saved would look like a loss.
+ * The link to a picture is signed without asking whether there is one. Saves, orders, views and notes
+ * that cannot be read fail it too: a list that shows nothing saved would look like a loss.
  */
 export async function watchableClips(
 	env: Env,
 	footballerId: string,
 ): Promise<WatchableClip[] | ClipError> {
-	const [clips, marks, orders, views] = await Promise.all([
+	const [clips, marks, orders, views, notes] = await Promise.all([
 		listClips(env, footballerId),
 		createMarksTable(env).list(footballerId),
 		createOrdersTable(env).list(footballerId),
 		createViewsTable(env).list(footballerId),
+		createNotesTable(env).list(footballerId),
 	]);
 	if (typeof clips === "string") return clips;
 	if (typeof marks === "string") return marks;
 	if (typeof orders === "string") return orders;
 	if (typeof views === "string") return views;
+	if (typeof notes === "string") return notes;
+	const noted = new Map(notes.map(({ clip_id, note }) => [clip_id, note]));
 	const watched = new Set(views);
 	const saved = new Set(marks);
 	const sent = new Set(orders.flatMap((order) => order.clip_ids));
@@ -228,6 +236,7 @@ export async function watchableClips(
 						marked: saved.has(id),
 						inReel: sent.has(id),
 						watched: watched.has(id),
+						note: noted.get(id) ?? "",
 					};
 		}),
 	);
@@ -249,6 +258,31 @@ export async function unsaveClip(env: Env, footballerId: string, clipId: string)
 export async function viewClip(env: Env, footballerId: string, clipId: string) {
 	if (!UUID.test(clipId)) return "not_found" as const;
 	return createViewsTable(env).insert(footballerId, clipId.toLowerCase());
+}
+
+/**
+ * Stores, replaces or, with an empty text, removes the note on a clip. The same text is not written
+ * again: a phone repeats a save whose answer was lost, and the note's date must not move with it.
+ */
+export async function noteClip(
+	env: Env,
+	footballerId: string,
+	clipId: string,
+	body: Record<string, unknown>,
+): Promise<"saved" | "invalid_input" | "not_found" | StorageError> {
+	if (typeof body.note !== "string") return "invalid_input";
+	const note = body.note.trim();
+	if (note.length > MAX_NOTE) return "invalid_input";
+	if (!UUID.test(clipId)) return "not_found";
+	const id = clipId.toLowerCase();
+	const table = createNotesTable(env);
+	const stored = await table.find(footballerId, id);
+	if (typeof stored === "string") return stored;
+	// An empty text where there is no note, or the very text that is there.
+	if (note === (stored?.note ?? "")) return "saved";
+	if (note) return table.put(footballerId, id, note);
+	const deleted = await table.delete(footballerId, id);
+	return deleted === "deleted" ? "saved" : deleted;
 }
 
 export async function watchLink(

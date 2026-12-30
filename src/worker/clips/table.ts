@@ -1,4 +1,4 @@
-// The only places that talk to the `clips`, `clip_marks` and `clip_views` tables.
+// The only places that talk to the `clips`, `clip_marks`, `clip_views` and `clip_notes` tables.
 import { createDb, failed, limited, readAll, type TableError } from "../db.ts";
 
 export type { TableError };
@@ -150,6 +150,73 @@ export function createViewsTable(env: Env) {
 			const result = await limited("probe views", views().select("*").limit(1));
 			if (typeof result === "string") return result;
 			return result.error ? failed("probe views", result.error, result.status) : "ok";
+		},
+	};
+}
+
+export type NoteRow = { clip_id: string; note: string; updated_at: string };
+
+export type NotePutResult = "saved" | "not_found" | TableError;
+
+/** The current note of each clip. The table's keys keep a note inside the footballer's pool. */
+export function createNotesTable(env: Env) {
+	const client = createDb(env);
+	const notes = () => client.from("clip_notes");
+
+	return {
+		/** The footballer's notes, in no useful order. */
+		list: (footballerId: string) =>
+			readAll<NoteRow>("list notes", (from, to) =>
+				notes()
+					.select("clip_id,note,updated_at")
+					.eq("footballer_id", footballerId)
+					.order("clip_id")
+					.range(from, to),
+			),
+		/** The one clip's note, or null. */
+		async find(footballerId: string, clipId: string): Promise<NoteRow | null | TableError> {
+			const result = await limited(
+				"find note",
+				notes()
+					.select("clip_id,note,updated_at")
+					.eq("footballer_id", footballerId)
+					.eq("clip_id", clipId)
+					.limit(1),
+			);
+			if (typeof result === "string") return result;
+			if (result.error) return failed("find note", result.error, result.status);
+			return (result.data[0] as NoteRow | undefined) ?? null;
+		},
+		/**
+		 * Adds or replaces. PostgreSQL reads the word `now` as the time of the write, also when it
+		 * replaces: the date is compared with an order's, which the database sets too.
+		 */
+		async put(footballerId: string, clipId: string, note: string): Promise<NotePutResult> {
+			const result = await limited(
+				"put note",
+				notes().upsert(
+					{ footballer_id: footballerId, clip_id: clipId, note, updated_at: "now" },
+					{ onConflict: "footballer_id,clip_id" },
+				),
+			);
+			if (typeof result === "string") return result;
+			if (!result.error) return "saved";
+			if (result.error.code === "23503") return "not_found";
+			return failed("put note", result.error, result.status);
+		},
+		async delete(footballerId: string, clipId: string): Promise<"deleted" | TableError> {
+			const result = await limited(
+				"delete note",
+				notes().delete().eq("footballer_id", footballerId).eq("clip_id", clipId),
+			);
+			if (typeof result === "string") return result;
+			return result.error ? failed("delete note", result.error, result.status) : "deleted";
+		},
+		/** Reads at most one row, to prove that the table can be read. */
+		async probe(): Promise<"ok" | TableError> {
+			const result = await limited("probe notes", notes().select("*").limit(1));
+			if (typeof result === "string") return result;
+			return result.error ? failed("probe notes", result.error, result.status) : "ok";
 		},
 	};
 }

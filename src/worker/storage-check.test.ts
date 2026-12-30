@@ -93,6 +93,7 @@ describe("POST /api/storage-check", () => {
 		expect(tables.views).toEqual([]);
 		expect(tables.orders).toEqual([]);
 		expect(tables.reels).toEqual([]);
+		expect(tables.notes).toEqual([]);
 		expect(tables.requests.map(({ table, operation }) => `${operation} ${table}`)).toEqual([
 			"select clips",
 			"insert clips",
@@ -108,6 +109,9 @@ describe("POST /api/storage-check", () => {
 			"select reels",
 			"insert reels",
 			"delete reels",
+			"select clip_notes",
+			"insert clip_notes",
+			"delete clip_notes",
 		]);
 	});
 
@@ -179,6 +183,9 @@ describe("POST /api/storage-check", () => {
 		["reels_table", "select reels"],
 		["reels_table", "insert reels"],
 		["reels_table", "delete reels"],
+		["notes_table", "select clip_notes"],
+		["notes_table", "insert clip_notes"],
+		["notes_table", "delete clip_notes"],
 	] as const)("names %s when %s is refused", async (failed, fault) => {
 		tables.faults.set(fault, "denied");
 		await expectFailed(failed);
@@ -220,6 +227,11 @@ describe("POST /api/storage-check", () => {
 	it("names reels_table when there is no such table", async () => {
 		tables.faults.set("select reels", 404);
 		await expectFailed("reels_table");
+	});
+
+	it("names notes_table when there is no such table", async () => {
+		tables.faults.set("select clip_notes", 404);
+		await expectFailed("notes_table");
 	});
 
 	it("names orders_table when an order could be updated", async () => {

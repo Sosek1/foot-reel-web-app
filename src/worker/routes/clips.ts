@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { saveClip, unsaveClip, viewClip, watchableClips } from "../clips/clips.ts";
+import { noteClip, saveClip, unsaveClip, viewClip, watchableClips } from "../clips/clips.ts";
+import { bodyOf } from "./body.ts";
 import type { User } from "../auth/user.ts";
 
 /**
@@ -22,6 +23,13 @@ export const clipRoutes = new Hono<{ Bindings: Env; Variables: { user: User } }>
 		const result = await viewClip(c.env, c.var.user.id, c.req.param("id"));
 		if (result === "seen") return c.body(null, 204);
 		return c.json({ error: result }, result === "not_found" ? 404 : 503);
+	})
+	.put("/:id/note", async (c) => {
+		const body = await bodyOf(c.req.raw);
+		const result = await noteClip(c.env, c.var.user.id, c.req.param("id"), body);
+		if (result === "saved") return c.body(null, 204);
+		const status = result === "invalid_input" ? 400 : result === "not_found" ? 404 : 503;
+		return c.json({ error: result }, status);
 	})
 	.delete("/:id/mark", async (c) => {
 		const result = await unsaveClip(c.env, c.var.user.id, c.req.param("id"));

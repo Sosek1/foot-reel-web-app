@@ -1,5 +1,5 @@
 // A stand-in for Supabase's table API, as far as the Worker uses it: our reading of it, not
-// Supabase. It knows the five tables with their keys, foreign keys, cascade and missing grants.
+// Supabase. It knows the six tables with their keys, foreign keys, cascade, upsert and missing grants.
 import { FAKE_SECRET_KEY } from "./fake-auth.ts";
 
 /** The server's own limit on one answer. */
@@ -15,6 +15,13 @@ export type FakeRow = Record<string, unknown> & {
 export type FakeMark = { footballer_id: string; clip_id: string; created_at: string };
 
 export type FakeView = FakeMark;
+
+export type FakeNote = {
+	footballer_id: string;
+	clip_id: string;
+	note: string;
+	updated_at: string;
+};
 
 export type FakeOrder = {
 	id: string;
@@ -33,7 +40,7 @@ export type FakeReel = {
 	created_at: string;
 };
 
-export type TableName = "clips" | "clip_marks" | "clip_views" | "orders" | "reels";
+export type TableName = "clips" | "clip_marks" | "clip_views" | "clip_notes" | "orders" | "reels";
 
 export type TableOperation = "select" | "insert" | "update" | "delete";
 
@@ -57,6 +64,7 @@ const DENIED: Record<TableName, TableOperation[]> = {
 	clips: [],
 	clip_marks: ["update"],
 	clip_views: ["update", "delete"],
+	clip_notes: [],
 	orders: ["update", "delete"],
 	reels: ["update"],
 };
@@ -81,9 +89,17 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 	const rows: FakeRow[] = [];
 	const marks: FakeMark[] = [];
 	const views: FakeView[] = [];
+	const notes: FakeNote[] = [];
 	const orders: FakeOrder[] = [];
 	const reels: FakeReel[] = [];
-	const data: Record<TableName, Row[]> = { clips: rows, clip_marks: marks, clip_views: views, orders, reels };
+	const data: Record<TableName, Row[]> = {
+		clips: rows,
+		clip_marks: marks,
+		clip_views: views,
+		clip_notes: notes,
+		orders,
+		reels,
+	};
 	/** For every table, or for one: "select" or "select orders". */
 	const faults = new Map<TableOperation | `${TableOperation} ${TableName}`, TableFault>();
 	const requests: { operation: TableOperation; table: TableName; search: string }[] = [];
@@ -126,7 +142,31 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		return stored();
 	}
 
-	const inserts: Record<TableName, (input: Row) => Response> = {
+	/**
+	 * One note for each clip, under the same keys as a mark. `merge` is the upsert. PostgreSQL reads
+	 * the word `now` as the time of the write.
+	 */
+	function insertNote(input: Row, merge: boolean) {
+		const added = { updated_at: later(), ...input } as FakeNote;
+		if (added.updated_at === "now") added.updated_at = later();
+		if (added.note === "") return failure(400, "23514");
+		const same = notes.find(
+			(other) => other.footballer_id === added.footballer_id && other.clip_id === added.clip_id,
+		);
+		if (same) {
+			if (!merge) return taken();
+			Object.assign(same, added);
+			return stored();
+		}
+		const own = rows.some(
+			(clip) => clip.footballer_id === added.footballer_id && clip.id === added.clip_id,
+		);
+		if (!own) return orphan();
+		notes.push(added);
+		return stored();
+	}
+
+	const inserts: Record<TableName, (input: Row, merge: boolean) => Response> = {
 		clips(input) {
 			const row = { created_at: now(), ...input } as FakeRow;
 			const unique = rows.some(
@@ -141,6 +181,7 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		},
 		clip_marks: (input) => insertOwn(marks, input),
 		clip_views: (input) => insertOwn(views, input),
+		clip_notes: insertNote,
 		orders(input) {
 			const order = { notes: "", created_at: now(), ...input } as FakeOrder;
 			if (orders.some((other) => other.id === order.id)) return taken();
@@ -168,8 +209,9 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		for (const row of matching(data[table], params)) {
 			data[table].splice(data[table].indexOf(row), 1);
 			if (table !== "clips") continue;
-			// `on delete cascade`: a clip takes its saved mark and its view with it.
-			for (const list of [marks, views]) {
+			// `on delete cascade`: a clip takes its saved mark, its view and its note with it.
+			const own: { clip_id: string }[][] = [marks, views, notes];
+			for (const list of own) {
 				for (const one of list.filter(({ clip_id }) => clip_id === row.id)) {
 					list.splice(list.indexOf(one), 1);
 				}
@@ -197,7 +239,12 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		if (fault !== undefined && fault >= 300) return failure(fault, "XX000");
 		if (fault === undefined && DENIED[table].includes(operation)) return failure(403, "42501");
 
-		if (operation === "insert") return inserts[table]((await request.json()) as Row);
+		if (operation === "insert") {
+			const merge =
+				url.searchParams.has("on_conflict") &&
+				(request.headers.get("prefer") ?? "").includes("resolution=merge-duplicates");
+			return inserts[table]((await request.json()) as Row, merge);
+		}
 		if (operation === "delete") return remove(table, url.searchParams);
 		if (operation === "update") {
 			const changes = (await request.json()) as Row;
@@ -207,7 +254,7 @@ export function createFakeTables(isAccount: (id: string) => boolean) {
 		return json(selected(table, url.searchParams));
 	}
 
-	return { fetch: handle, rows, marks, views, orders, reels, faults, requests };
+	return { fetch: handle, rows, marks, views, notes, orders, reels, faults, requests };
 }
 
 export type FakeTables = ReturnType<typeof createFakeTables>;

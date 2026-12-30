@@ -3,7 +3,12 @@ import { Hono } from "hono";
 import { requireUser } from "../auth/guard.ts";
 import { TIMED_OUT, withTimeout } from "../auth/timeout.ts";
 import { attachment, CLIP_TYPE, createStorage } from "../clips/storage.ts";
-import { createClipsTable, createMarksTable, createViewsTable } from "../clips/table.ts";
+import {
+	createClipsTable,
+	createMarksTable,
+	createNotesTable,
+	createViewsTable,
+} from "../clips/table.ts";
 import { createOrdersTable } from "../orders/table.ts";
 import { createReelsTable } from "../reels/table.ts";
 
@@ -19,6 +24,7 @@ type Failed =
 	| "clips_table"
 	| "marks_table"
 	| "views_table"
+	| "notes_table"
 	| "orders_table"
 	| "reels_table";
 
@@ -118,6 +124,16 @@ async function checkViews(env: Env): Promise<Failed | null> {
 	return ok ? null : "views_table";
 }
 
+/** A note on a clip that does not exist must be refused, and a delete of nothing is allowed. */
+async function checkNotes(env: Env): Promise<Failed | null> {
+	const notes = createNotesTable(env);
+	const ok =
+		(await notes.probe()) === "ok" &&
+		(await notes.put(crypto.randomUUID(), crypto.randomUUID(), "check")) === "not_found" &&
+		(await notes.delete(crypto.randomUUID(), crypto.randomUUID())) === "deleted";
+	return ok ? null : "notes_table";
+}
+
 /** An order must be impossible to change, also with the Worker's own key. */
 async function checkOrders(env: Env): Promise<Failed | null> {
 	const orders = createOrdersTable(env);
@@ -161,7 +177,8 @@ export const storageCheckRoutes = new Hono<{ Bindings: Env }>().post(
 			(await checkMarks(c.env)) ??
 			(await checkViews(c.env)) ??
 			(await checkOrders(c.env)) ??
-			(await checkReels(c.env));
+			(await checkReels(c.env)) ??
+			(await checkNotes(c.env));
 		if (failed) return c.json({ error: "storage_unavailable", failed }, 503);
 		return c.json({ status: "ok" });
 	},
