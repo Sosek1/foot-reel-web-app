@@ -342,6 +342,7 @@ export function FootballerScreen({
 						places={places}
 						picked={picked}
 						inReel={inReel}
+						notes={notes}
 						gone={gone}
 						onToggle={draft.toggle}
 						onPickAll={draft.pick}
@@ -363,6 +364,9 @@ export function FootballerScreen({
 						saved={saved.has(over.clipId)}
 						inReel={inReel.has(over.clipId)}
 						onSave={over.readOnly ? undefined : (on) => marks.tap(over.clipId, on)}
+						note={notes.get(over.clipId) ?? ""}
+						onNote={(opener) => openNote(over.clipId, opener)}
+						covered={covered}
 						refresh={refresh}
 						onClose={back.close}
 					/>
@@ -384,6 +388,7 @@ export function FootballerScreen({
 					<ReelNotes
 						clips={pickedClips}
 						places={places}
+						notes={notes}
 						draft={rechecking ? { ...unsent, status: "sending" } : unsent}
 						onNotes={draft.setNotes}
 						onSend={() => void send()}
@@ -440,6 +445,7 @@ export function FootballerScreen({
 						clips={pool}
 						listed={latest !== null}
 						places={places}
+						notes={notes}
 						onPreview={(clipId) => back.open({ kind: "preview", clipId, readOnly: true })}
 						onAnother={() => (savedClips.length > 0 ? makeReel() : toWatching())}
 						onBack={back.close}
@@ -503,6 +509,7 @@ export function FootballerScreen({
 						watched={watched}
 						saved={saved}
 						inReel={inReel}
+						notes={notes}
 						filter={filter}
 						onFilter={setFilter}
 						scrollRef={libraryScroll}

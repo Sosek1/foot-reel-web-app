@@ -5,13 +5,14 @@ import { Textarea } from "@/components/ui/textarea";
 import type { DraftSnapshot } from "@/lib/draft";
 import { useVisibleArea } from "@/lib/use-visible-area";
 import { toSendText, type WatchableClip } from "@/lib/watching";
-import { ClipPicture } from "./ClipTile";
+import { ClipPicture, NoteIcon } from "./ClipTile";
 
 const MAX_NOTES = 1000;
 
 export function ReelNotes({
 	clips,
 	places,
+	notes,
 	draft,
 	onNotes,
 	onSend,
@@ -20,6 +21,8 @@ export function ReelNotes({
 	/** The picked clips. */
 	clips: WatchableClip[];
 	places: ReadonlyMap<string, number>;
+	/** Clip ID to note. */
+	notes: ReadonlyMap<string, string>;
 	draft: DraftSnapshot;
 	onNotes: (notes: string) => void;
 	onSend: () => void;
@@ -48,8 +51,12 @@ export function ReelNotes({
 				<div className="flex flex-col gap-2">
 					<div aria-hidden className="flex shrink-0 gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
 						{clips.map((clip) => (
-							<span key={clip.id} className="h-24 w-13.5 shrink-0 overflow-hidden rounded-md bg-muted">
+							<span
+								key={clip.id}
+								className="relative h-24 w-13.5 shrink-0 overflow-hidden rounded-md bg-muted"
+							>
 								<ClipPicture src={clip.picture} label={`Klip ${places.get(clip.id)}`} />
+								{notes.has(clip.id) && <NoteIcon className="absolute bottom-1 left-1 size-4" />}
 							</span>
 						))}
 					</div>
@@ -86,7 +93,8 @@ export function ReelNotes({
 					</p>
 				) : (
 					<p className="text-center text-sm text-balance text-muted-foreground">
-						Po wysłaniu nie zmienisz już klipów ani uwag.
+						Po wysłaniu nie zmienisz już klipów ani uwag do całej rolki. Uwagi do klipów możesz
+						zmienić.
 					</p>
 				)}
 				<Button className="h-12 w-full" disabled={sending || clips.length === 0} onClick={onSend}>

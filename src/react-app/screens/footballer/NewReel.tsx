@@ -2,13 +2,14 @@
 import { Check, ChevronLeft, Circle, Expand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { WatchableClip } from "@/lib/watching";
-import { ClipPicture, InReelBadge } from "./ClipTile";
+import { ClipPicture, InReelBadge, NoteIcon } from "./ClipTile";
 
 export function NewReel({
 	clips,
 	places,
 	picked,
 	inReel,
+	notes,
 	gone,
 	onToggle,
 	onPickAll,
@@ -23,6 +24,8 @@ export function NewReel({
 	places: ReadonlyMap<string, number>;
 	picked: ReadonlySet<string>;
 	inReel: ReadonlySet<string>;
+	/** Clip ID to note. */
+	notes: ReadonlyMap<string, string>;
 	/** A send found clips that are no longer there. */
 	gone: boolean;
 	onToggle: (clipId: string) => void;
@@ -83,7 +86,7 @@ export function NewReel({
 								<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
 									<button
 										type="button"
-										aria-label={`Klip ${place}`}
+										aria-label={`Klip ${place}${notes.has(clip.id) ? ", z notatką" : ""}`}
 										aria-pressed={chosen}
 										onClick={() => onToggle(clip.id)}
 										className="absolute inset-0"
@@ -104,6 +107,11 @@ export function NewReel({
 										)}
 									</span>
 									{inReel.has(clip.id) && <InReelBadge className="absolute bottom-2 left-1.5" />}
+									{notes.has(clip.id) && (
+										<NoteIcon
+											className={`absolute left-2 size-5 ${inReel.has(clip.id) ? "bottom-9" : "bottom-2"}`}
+										/>
+									)}
 									<button
 										type="button"
 										aria-label={`Podgląd klipu ${place}`}

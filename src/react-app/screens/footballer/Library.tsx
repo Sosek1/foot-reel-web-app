@@ -4,7 +4,7 @@ import { Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { library, type LibraryFilter } from "@/lib/library";
 import type { WatchableClip } from "@/lib/watching";
-import { ClipPicture, InReelBadge } from "./ClipTile";
+import { ClipPicture, InReelBadge, NoteIcon } from "./ClipTile";
 import { NoList } from "./NoList";
 
 const FILTERS: { id: LibraryFilter; label: string; counted: boolean }[] = [
@@ -49,6 +49,7 @@ export function Library({
 	watched,
 	saved,
 	inReel,
+	notes,
 	filter,
 	onFilter,
 	scrollRef,
@@ -65,6 +66,8 @@ export function Library({
 	watched: ReadonlySet<string>;
 	saved: ReadonlySet<string>;
 	inReel: ReadonlySet<string>;
+	/** Clip ID to note. */
+	notes: ReadonlyMap<string, string>;
 	filter: LibraryFilter;
 	onFilter: (filter: LibraryFilter) => void;
 	/** How far down the grid was, kept by the caller while this tab is away. */
@@ -154,11 +157,12 @@ export function Library({
 							const place = places.get(clip.id) ?? 0;
 							const isSaved = saved.has(clip.id);
 							const used = inReel.has(clip.id);
+							const noted = notes.has(clip.id);
 							return (
 								<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
 									<button
 										type="button"
-										aria-label={`Klip ${place}${isSaved ? ", zapisany" : ""}${used ? ", w rolce" : ""}`}
+										aria-label={`Klip ${place}${isSaved ? ", zapisany" : ""}${used ? ", w rolce" : ""}${noted ? ", z notatką" : ""}`}
 										onClick={() => onOpen(clip.id)}
 										className="absolute inset-0"
 									>
@@ -171,6 +175,9 @@ export function Library({
 										/>
 									)}
 									{used && <InReelBadge className="absolute bottom-2 left-1.5" />}
+									{noted && (
+										<NoteIcon className={`absolute left-2 size-5 ${used ? "bottom-9" : "bottom-2"}`} />
+									)}
 								</li>
 							);
 						})}

@@ -1,6 +1,6 @@
 // One saved clip on the full screen. Never log its link.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Play, X } from "lucide-react";
+import { Bookmark, Play, SquarePen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { WatchableClip } from "@/lib/watching";
 import { InReelBadge } from "./ClipTile";
@@ -11,6 +11,9 @@ export function ClipPreview({
 	saved,
 	inReel,
 	onSave,
+	note,
+	onNote,
+	covered,
 	refresh,
 	onClose,
 }: {
@@ -22,6 +25,11 @@ export function ClipPreview({
 	inReel: boolean;
 	/** Missing where saving cannot be changed. */
 	onSave?: (saved: boolean) => void;
+	/** The clip's note, empty when there is none. */
+	note: string;
+	onNote: (opener: HTMLElement) => void;
+	/** The note's drawer lies over the clip. */
+	covered: boolean;
 	/** Fetches the list with new links. */
 	refresh: () => Promise<WatchableClip[] | null>;
 	onClose: () => void;
@@ -34,6 +42,8 @@ export function ClipPreview({
 	const [failed, setFailed] = useState(false);
 	/** New links are fetched once by itself; after that the footballer asks. */
 	const retried = useRef(false);
+	/** The footballer's own pause, which outlasts the drawer. */
+	const stopped = useRef(false);
 	const id = clip?.id;
 
 	const again = useCallback(async () => {
@@ -49,16 +59,22 @@ export function ClipPreview({
 		const element = video.current;
 		if (!element) return;
 		element.muted = !sound;
+		if (covered) {
+			element.pause();
+			return;
+		}
+		if (stopped.current) return;
 		element.play().catch((error: unknown) => {
 			if ((error as Error).name !== "NotAllowedError") return;
 			element.muted = true;
 			element.play().catch(() => setPaused(true));
 		});
-	}, [sound, source]);
+	}, [sound, source, covered]);
 
 	function toggle() {
 		const element = video.current;
 		if (!element) return;
+		stopped.current = !element.paused;
 		if (element.paused) void element.play().catch(() => {});
 		else element.pause();
 	}
@@ -103,7 +119,7 @@ export function ClipPreview({
 					)}
 				</div>
 			)}
-			{clip && paused && !failed && (
+			{clip && paused && !failed && !covered && (
 				<div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
 					<Play className="size-16 fill-current text-white/75" />
 				</div>
@@ -117,8 +133,28 @@ export function ClipPreview({
 			>
 				<X aria-hidden className="size-7" />
 			</button>
+			{clip && note && (
+				<button
+					type="button"
+					onClick={(event) => onNote(event.currentTarget)}
+					className="absolute right-22 bottom-[max(16px,env(safe-area-inset-bottom))] left-4 text-left text-sm [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
+				>
+					<span className="sr-only">Zmień notatkę: </span>
+					<span className="line-clamp-3 text-pretty wrap-anywhere">{note}</span>
+				</button>
+			)}
 			<div className="absolute right-2 bottom-[max(16px,env(safe-area-inset-bottom))] flex flex-col items-end gap-2">
 				{inReel && <InReelBadge />}
+				{clip && (
+					<button
+						type="button"
+						aria-label={note ? "Zmień notatkę" : "Dodaj notatkę"}
+						onClick={(event) => onNote(event.currentTarget)}
+						className="flex size-12 items-center justify-center rounded-full drop-shadow-md"
+					>
+						<SquarePen aria-hidden className="size-7" />
+					</button>
+				)}
 				{clip && onSave && (
 					<button
 						type="button"

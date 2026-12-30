@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Order } from "@/lib/draft";
 import { linkParts, sentDay } from "@/lib/notes";
 import type { WatchableClip } from "@/lib/watching";
-import { ClipPicture } from "./ClipTile";
+import { ClipPicture, NoteIcon } from "./ClipTile";
 import { ReelInMaking } from "./ReelPlayer";
 
 export function Reel({
@@ -13,6 +13,7 @@ export function Reel({
 	clips,
 	listed,
 	places,
+	notes,
 	player,
 	saving,
 	onPreview,
@@ -24,6 +25,8 @@ export function Reel({
 	/** False while the list of clips is not known. */
 	listed: boolean;
 	places: ReadonlyMap<string, number>;
+	/** Clip ID to note, as it is now. */
+	notes: ReadonlyMap<string, string>;
 	/** The reel, or null while there is none. */
 	player: ReactNode;
 	/** The buttons that save the reel, or nothing while there is none. */
@@ -64,14 +67,17 @@ export function Reel({
 							return (
 								<li key={id} className="relative h-[171px] w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
 									{clip ? (
-										<button
-											type="button"
-											aria-label={`Podgląd: ${label}`}
-											onClick={() => onPreview(id)}
-											className="absolute inset-0"
-										>
-											<ClipPicture src={clip.picture} label={label} />
-										</button>
+										<>
+											<button
+												type="button"
+												aria-label={`Podgląd: ${label}`}
+												onClick={() => onPreview(id)}
+												className="absolute inset-0"
+											>
+												<ClipPicture src={clip.picture} label={label} />
+											</button>
+											{notes.has(id) && <NoteIcon className="absolute bottom-2 left-2 size-5" />}
+										</>
 									) : (
 										<ClipPicture src={undefined} label={listed ? "Tego klipu już nie ma" : label} />
 									)}

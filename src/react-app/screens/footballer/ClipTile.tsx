@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SquarePen } from "lucide-react";
 
 /** A clip's picture, filling its box. Without one, a plain tile with the clip's place in the pool. */
 export function ClipPicture({
@@ -29,6 +30,17 @@ export function ClipPicture({
 			draggable={false}
 			onError={() => setFailed((old) => [...old, shown])}
 			className="size-full object-cover"
+		/>
+	);
+}
+
+/** Says that the clip has a note. The tile's own name says so to a screen reader. */
+export function NoteIcon({ className = "" }: { className?: string }) {
+	return (
+		<SquarePen
+			aria-hidden
+			data-testid="note-icon"
+			className={`pointer-events-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.9)] ${className}`}
 		/>
 	);
 }
