@@ -1,10 +1,10 @@
 ---
 change_id: login-restyle
 title: Give the login screen a light visual refresh in the shadcn style
-status: impl_reviewed
+status: archived
 created: 2026-12-29
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T10:55:38Z
 ---
 
 ## Notes
