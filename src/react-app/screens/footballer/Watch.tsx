@@ -59,6 +59,11 @@ export type WatchControl = {
 	reload: () => void;
 	/** The same, only when the links are getting old. */
 	freshen: () => void;
+	/**
+	 * Starts watching at this clip of the newest list, without a welcome and without asking for
+	 * anything first: a phone allows sound only from the tap itself.
+	 */
+	show: (clipId: string) => void;
 };
 
 export function Watch({
@@ -105,6 +110,8 @@ export function Watch({
 	const memory = useRef<Memory | null>(null);
 	const poolRef = useRef(pool);
 	const fetchedAt = useRef(0);
+	/** The list as the server last gave it, the one the rest of the screens show. */
+	const newest = useRef<WatchableClip[]>([]);
 	/** How many times a list was taken in. An answer asked for before the last time comes too late. */
 	const jumps = useRef(0);
 	/** A return was due a look for new clips, but the list could not be had. */
@@ -126,6 +133,7 @@ export function Watch({
 				clips.filter((clip) => clip.marked).map((clip) => clip.id),
 				ticket,
 			);
+			newest.current = clips;
 			onList(clips);
 			return clips;
 		}
@@ -200,6 +208,14 @@ export function Watch({
 		};
 	}, [failed, onFailed, reload]);
 
+	const remember = useCallback(
+		(clips: WatchableClip[], at: string | null) => {
+			memory.current = seenMemory(idsOf(clips), at);
+			storeMemory(key, memory.current);
+		},
+		[key],
+	);
+
 	useImperativeHandle(
 		control,
 		() => ({
@@ -210,8 +226,16 @@ export function Watch({
 				if (kind === "failed") reload();
 				else if (kind === "ready" && linksAreOld(fetchedAt.current, Date.now())) void refresh();
 			},
+			// The pool on screen counts as seen from now on, as after "Oglądaj".
+			show: (clipId) => {
+				const clips = newest.current;
+				const index = clips.findIndex(({ id }) => id === clipId);
+				if (index < 0) return;
+				remember(clips, clipId);
+				takeIn(clips, index, null);
+			},
 		}),
-		[refresh, reload],
+		[refresh, reload, remember, takeIn],
 	);
 
 	const current = pool.kind === "ready" ? pool.current : null;
@@ -263,11 +287,6 @@ export function Watch({
 		memory.current = { ids: memory.current.ids, at: pool.clips[pool.current]?.id ?? null };
 		storeMemory(key, memory.current);
 	}, [key, pool]);
-
-	function remember(clips: WatchableClip[], at: string | null) {
-		memory.current = seenMemory(idsOf(clips), at);
-		storeMemory(key, memory.current);
-	}
 
 	/** "Oglądaj": the pool on screen counts as seen from now on. */
 	function begin() {

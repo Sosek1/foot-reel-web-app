@@ -96,9 +96,9 @@ export function Player({
 
 	/** What is true now, for events that arrive later. */
 	const welcomed = welcome !== null;
-	const now = useRef({ id, showing, current, welcomed, wanted: shouldPlay });
+	const now = useRef({ id, showing, current, welcomed, sound, wanted: shouldPlay });
 	useLayoutEffect(() => {
-		now.current = { id, showing, current, welcomed, wanted: shouldPlay };
+		now.current = { id, showing, current, welcomed, sound, wanted: shouldPlay };
 	});
 
 	const elementOf = useCallback(
@@ -204,10 +204,30 @@ export function Player({
 		}
 	}, [showing]);
 
-	// Behind a welcome the clip is always muted. Muting needs no action of the footballer's.
+	// Behind a welcome the clip is always muted. When the welcome goes, in any way, the videos follow
+	// the sound setting again: it may go without its own button, by a tap on a clip in "Klipy".
 	useLayoutEffect(() => {
-		if (welcome) muteAll(true);
+		muteAll(welcome !== null || !now.current.sound);
 	}, [welcome, muteAll]);
+
+	// A list taken in anew gives the clip it starts at another chance, if it had failed.
+	useLayoutEffect(() => {
+		const { id: clipId, current: index } = now.current;
+		if (clipId === null || !failures.current.delete(clipId)) return;
+		setBroken((map) => {
+			if (!map.has(clipId)) return map;
+			const next = new Map(map);
+			next.delete(clipId);
+			return next;
+		});
+		const video = elementOf(clipId);
+		const url = clips[index]?.url;
+		if (!video || !url) return;
+		video.src = url;
+		video.load();
+		// Only a jump is a new chance; a new link or a swipe is not.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [jump, elementOf]);
 
 	useEffect(() => {
 		const video = elementOf(id);

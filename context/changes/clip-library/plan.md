@@ -355,14 +355,14 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 
 #### Automated
 
-- [ ] 3.1 Scripted run: the four filters show the right clips and counts for a pool with new, watched, saved, used, and both saved and used clips
-- [ ] 3.2 Scripted run: a tap on a tile plays that clip without the welcome, a swipe goes to its neighbour in the pool, and back in "Klipy" the clip is gone from "Nowe"
-- [ ] 3.3 Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip; a clip that failed before is loaded again after a tap on its tile
-- [ ] 3.4 Scripted run: with sound turned on and then a new welcome, a clip started from the grid is not muted while the icon says that sound is on
-- [ ] 3.5 Scripted run: every empty state and its action; loading and failure of the list; "Zrób rolkę" with nothing saved opens the empty picking screen
-- [ ] 3.6 Scripted run: the filter and the scroll place are kept after a visit to another tab
-- [ ] 3.7 Screenshots at 360 and 390 px, with three-digit counts, show nothing cut off or overlapping; they are saved in `/mnt/project-files/clip-library/`
-- [ ] 3.8 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 3.1 Scripted run: the four filters show the right clips and counts for a pool with new, watched, saved, used, and both saved and used clips
+- [x] 3.2 Scripted run: a tap on a tile plays that clip without the welcome, a swipe goes to its neighbour in the pool, and back in "Klipy" the clip is gone from "Nowe"
+- [x] 3.3 Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip; a clip that failed before is loaded again after a tap on its tile
+- [x] 3.4 Scripted run: with sound turned on and then a new welcome, a clip started from the grid is not muted while the icon says that sound is on
+- [x] 3.5 Scripted run: every empty state and its action; loading and failure of the list; "Zrób rolkę" with nothing saved opens the empty picking screen
+- [x] 3.6 Scripted run: the filter and the scroll place are kept after a visit to another tab
+- [x] 3.7 Screenshots at 360 and 390 px, with three-digit counts, show nothing cut off or overlapping; they are saved in `/mnt/project-files/clip-library/`
+- [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 3.9 After the push, the deploy and its smoke test are green
 
 #### Manual

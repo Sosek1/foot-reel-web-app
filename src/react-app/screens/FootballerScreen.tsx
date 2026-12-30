@@ -6,11 +6,12 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { Clapperboard, SquarePlay } from "lucide-react";
+import { Clapperboard, Grid3x3, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
+import type { LibraryFilter } from "@/lib/library";
 import { createMarks, type MarkStorage } from "@/lib/marks";
 import { useStillPage } from "@/lib/still-page";
 import { createViews } from "@/lib/views";
@@ -18,6 +19,7 @@ import { useBack } from "@/lib/use-back";
 import { useOrders } from "@/lib/use-orders";
 import type { WatchableClip } from "@/lib/watching";
 import { ClipPreview } from "./footballer/ClipPreview";
+import { Library } from "./footballer/Library";
 import { NewReel } from "./footballer/NewReel";
 import { NewReelNoList } from "./footballer/NoList";
 import { Reel } from "./footballer/Reel";
@@ -128,7 +130,7 @@ export function FootballerScreen({
 	onLogOut,
 	onRefused,
 }: ScreenProps & { onRefused: (status: 401 | 403) => void }) {
-	const [tab, setTab] = useState<"watch" | "reels" | "profile">("watch");
+	const [tab, setTab] = useState<"watch" | "library" | "reels" | "profile">("watch");
 	const showClips = useCallback(() => setTab("watch"), []);
 	const { marks, saved, trouble } = useMarks(user.id, onRefused);
 	/** The newest list the server gave, or null before the first one. */
@@ -147,8 +149,11 @@ export function FootballerScreen({
 	const [reelSound, setReelSound] = useState(false);
 	/** Reels whose link said that they are no longer there. */
 	const [removed, setRemoved] = useState<readonly string[]>([]);
-	const { views } = useViews(user.id, onRefused);
+	const { views, watched } = useViews(user.id, onRefused);
 	const watch = useRef<WatchControl>(null);
+	/** Where "Klipy" was, while the app is open. */
+	const [filter, setFilter] = useState<LibraryFilter>("new");
+	const libraryScroll = useRef(0);
 	useStillPage();
 
 	/** One identity: the list is fetched again whenever it changes. */
@@ -238,6 +243,16 @@ export function FootballerScreen({
 		setGone(false);
 		watch.current?.freshen();
 		back.open({ kind: "pick" });
+	}
+
+	function toLibrary() {
+		setTab("library");
+		watch.current?.freshen();
+	}
+
+	function watchFrom(clipId: string) {
+		watch.current?.show(clipId);
+		setTab("watch");
 	}
 
 	function toWatching() {
@@ -421,6 +436,30 @@ export function FootballerScreen({
 				/>
 			</main>
 
+			{tab === "library" && (
+				<section
+					aria-label="Klipy"
+					inert={screens.length > 0}
+					className="absolute inset-0 bg-background"
+				>
+					<Library
+						clips={pool}
+						noList={latest ? null : listFailed ? "failed" : "loading"}
+						onRetryList={reload}
+						places={places}
+						watched={watched}
+						saved={saved}
+						inReel={inReel}
+						filter={filter}
+						onFilter={setFilter}
+						scrollRef={libraryScroll}
+						onOpen={watchFrom}
+						onMakeReel={makeReel}
+						onWatch={toWatching}
+					/>
+				</section>
+			)}
+
 			{tab === "reels" && (
 				<section
 					aria-label="Rolki"
@@ -480,6 +519,15 @@ export function FootballerScreen({
 						className={tabClass("watch")}
 					>
 						<SquarePlay aria-hidden className="size-[26px]" />
+					</button>
+					<button
+						type="button"
+						aria-label="Klipy"
+						aria-current={tab === "library" ? "page" : undefined}
+						onClick={toLibrary}
+						className={tabClass("library")}
+					>
+						<Grid3x3 aria-hidden className="size-[26px]" />
 					</button>
 					<button
 						type="button"
