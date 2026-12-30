@@ -328,27 +328,27 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 
 #### Automated
 
-- [x] 1.1 A view is recorded once however often it is sent, and only for the footballer's own clip
-- [x] 1.2 `GET /api/clips` gives `watched` for each clip, and 503 when views cannot be read
-- [x] 1.3 A deleted clip takes its view along, and another footballer's views are never shown
-- [x] 1.4 The storage check names `views_table` for each way in which the table can fail
-- [x] 1.5 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 1.6 After the push, the deploy and its smoke test are green
+- [x] 1.1 A view is recorded once however often it is sent, and only for the footballer's own clip — c008abe
+- [x] 1.2 `GET /api/clips` gives `watched` for each clip, and 503 when views cannot be read — c008abe
+- [x] 1.3 A deleted clip takes its view along, and another footballer's views are never shown — c008abe
+- [x] 1.4 The storage check names `views_table` for each way in which the table can fail — c008abe
+- [x] 1.5 `npm test`, `npm run check` and `npm run lint` pass — c008abe
+- [x] 1.6 After the push, the deploy and its smoke test are green — c008abe
 
 #### Manual
 
-- [x] 1.7 The user ran `sql/004-clip-views.sql` and it returned `rls` true, `open_grants` 0, `views_grants` `INSERT, SELECT`
+- [x] 1.7 The user ran `sql/004-clip-views.sql` and it returned `rls` true, `open_grants` 0, `views_grants` `INSERT, SELECT` — c008abe
 
 ### Phase 2: The phone reports what was watched
 
 #### Automated
 
-- [ ] 2.1 Tests of `views.ts`: repeated `see`, a late list, no connection then `resume`, 404, 401, a reload with unsent views, blocked storage
-- [ ] 2.2 Tests of `library.ts`: a clip that is saved and in a reel is in both filters and not in "new"; an unsaved clip that was watched is only in "all"; the pool's order stays
-- [ ] 2.3 Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one; opening the app asks for the list once
-- [ ] 2.4 Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen
-- [ ] 2.5 Scripted run: a tap on the bookmark is sent at once while a view hangs
-- [ ] 2.6 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Tests of `views.ts`: repeated `see`, a late list, no connection then `resume`, 404, 401, a reload with unsent views, blocked storage
+- [x] 2.2 Tests of `library.ts`: a clip that is saved and in a reel is in both filters and not in "new"; an unsaved clip that was watched is only in "all"; the pool's order stays
+- [x] 2.3 Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one; opening the app asks for the list once
+- [x] 2.4 Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen
+- [x] 2.5 Scripted run: a tap on the bookmark is sent at once while a view hangs
+- [x] 2.6 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 2.7 After the push, the deploy and its smoke test are green
 
 ### Phase 3: The "Klipy" tab

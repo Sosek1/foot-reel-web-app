@@ -9,6 +9,8 @@ export type WatchableClip = {
 	marked: boolean;
 	/** In an order that was sent. */
 	inReel: boolean;
+	/** Watched, as far as the server knew when it was asked. */
+	watched: boolean;
 };
 
 /** Kept on the phone. */

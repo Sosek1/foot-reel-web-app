@@ -75,6 +75,7 @@ export function Watch({
 	fresh,
 	onMakeReel,
 	onSound,
+	onWatched,
 	control,
 }: {
 	userId: string;
@@ -94,6 +95,7 @@ export function Watch({
 	fresh: WatchableClip[];
 	onMakeReel: () => void;
 	onSound: (on: boolean) => void;
+	onWatched: (clipId: string) => void;
 	control: Ref<WatchControl>;
 }) {
 	const key = `foot-reel-place:${userId}`;
@@ -348,6 +350,7 @@ export function Watch({
 			fresh={fresh}
 			onMakeReel={onMakeReel}
 			onSound={onSound}
+			onWatched={onWatched}
 		/>
 	);
 }

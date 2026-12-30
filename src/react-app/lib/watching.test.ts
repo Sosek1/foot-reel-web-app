@@ -151,6 +151,7 @@ describe("a list fetched again while watching", () => {
 		picture: `${id}.jpg?${version}`,
 		marked: false,
 		inReel: false,
+		watched: false,
 	});
 	const watched = [clip("a", 1), clip("b", 1), clip("c", 1)];
 

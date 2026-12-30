@@ -42,6 +42,7 @@ export function Player({
 	fresh,
 	onMakeReel,
 	onSound,
+	onWatched,
 }: {
 	clips: WatchableClip[];
 	/** `clips.length` is the end screen. */
@@ -64,6 +65,8 @@ export function Player({
 	fresh: WatchableClip[];
 	onMakeReel: () => void;
 	onSound: (on: boolean) => void;
+	/** The clip on screen plays with no welcome over it. Called again and again as it does. */
+	onWatched: (clipId: string) => void;
 }) {
 	const count = clips.length;
 	const clip = clips[current];
@@ -92,9 +95,10 @@ export function Player({
 	const shouldPlay = id !== null && !paused && !covered && !hidden && !problem;
 
 	/** What is true now, for events that arrive later. */
-	const now = useRef({ id, showing, current, wanted: shouldPlay });
+	const welcomed = welcome !== null;
+	const now = useRef({ id, showing, current, welcomed, wanted: shouldPlay });
 	useLayoutEffect(() => {
-		now.current = { id, showing, current, wanted: shouldPlay };
+		now.current = { id, showing, current, welcomed, wanted: shouldPlay };
 	});
 
 	const elementOf = useCallback(
@@ -486,6 +490,14 @@ export function Player({
 							if (own === now.current.id && !event.currentTarget.paused) setPaused(false);
 						}}
 						onPause={(event) => pausedByPhone(event.currentTarget)}
+						// Not `onPlaying`: the clip already plays, muted, behind the welcome.
+						onTimeUpdate={({ currentTarget: video }) => {
+							const { id: shown, welcomed, wanted } = now.current;
+							const own = video.dataset.clip;
+							if (own && own === shown && !welcomed && wanted && video.currentTime > 0) {
+								onWatched(own);
+							}
+						}}
 						className="pointer-events-none absolute left-0 size-full object-contain"
 						style={{
 							top: `${(index ?? 0) * 100}%`,

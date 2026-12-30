@@ -13,6 +13,7 @@ import { createDraft, type Order } from "@/lib/draft";
 import { initials } from "@/lib/initials";
 import { createMarks, type MarkStorage } from "@/lib/marks";
 import { useStillPage } from "@/lib/still-page";
+import { createViews } from "@/lib/views";
 import { useBack } from "@/lib/use-back";
 import { useOrders } from "@/lib/use-orders";
 import type { WatchableClip } from "@/lib/watching";
@@ -40,6 +41,25 @@ function storageOrNull(): MarkStorage | null {
 	}
 }
 
+/** Lets a queue send by itself, and try again when there is a reason to. */
+function useSending(queue: { start: () => void; stop: () => void; resume: () => void }) {
+	useEffect(() => {
+		const retry = () => {
+			if (document.visibilityState === "visible") queue.resume();
+		};
+		queue.start();
+		window.addEventListener("online", retry);
+		document.addEventListener("visibilitychange", retry);
+		const timer = setInterval(retry, RETRY_MS);
+		return () => {
+			queue.stop();
+			window.removeEventListener("online", retry);
+			document.removeEventListener("visibilitychange", retry);
+			clearInterval(timer);
+		};
+	}, [queue]);
+}
+
 /** The saved clips of one account: shown at once, sent one by one, tried again until they arrive. */
 function useMarks(userId: string, onRefused: (status: 401 | 403) => void) {
 	const [marks] = useState(() =>
@@ -51,24 +71,24 @@ function useMarks(userId: string, onRefused: (status: 401 | 403) => void) {
 			onRefused,
 		}),
 	);
-
-	useEffect(() => {
-		const retry = () => {
-			if (document.visibilityState === "visible") marks.resume();
-		};
-		marks.start();
-		window.addEventListener("online", retry);
-		document.addEventListener("visibilitychange", retry);
-		const timer = setInterval(retry, RETRY_MS);
-		return () => {
-			marks.stop();
-			window.removeEventListener("online", retry);
-			document.removeEventListener("visibilitychange", retry);
-			clearInterval(timer);
-		};
-	}, [marks]);
+	useSending(marks);
 
 	return { marks, ...useSyncExternalStore(marks.subscribe, marks.snapshot) };
+}
+
+/** The watched clips of one account, sent apart from the saves. */
+function useViews(userId: string, onRefused: (status: 401 | 403) => void) {
+	const [views] = useState(() =>
+		createViews({
+			account: userId,
+			storage: storageOrNull(),
+			send: (clipId) => api(`/api/clips/${clipId}/view`, undefined, "PUT", { keepalive: true }),
+			onRefused,
+		}),
+	);
+	useSending(views);
+
+	return { views, watched: useSyncExternalStore(views.subscribe, views.snapshot) };
 }
 
 type Over =
@@ -127,8 +147,18 @@ export function FootballerScreen({
 	const [reelSound, setReelSound] = useState(false);
 	/** Reels whose link said that they are no longer there. */
 	const [removed, setRemoved] = useState<readonly string[]>([]);
+	const { views } = useViews(user.id, onRefused);
 	const watch = useRef<WatchControl>(null);
 	useStillPage();
+
+	/** One identity: the list is fetched again whenever it changes. */
+	const onList = useCallback(
+		(clips: WatchableClip[]) => {
+			setLatest(clips);
+			views.list(clips.filter((clip) => clip.watched).map((clip) => clip.id));
+		},
+		[views],
+	);
 
 	const onSent = useCallback((order: Order) => {
 		setSentNow((ids) => [...ids, ...order.clipIds]);
@@ -381,11 +411,12 @@ export function FootballerScreen({
 					saved={saved}
 					inReel={inReel}
 					trouble={trouble}
-					onList={setLatest}
+					onList={onList}
 					onFailed={setListFailed}
 					fresh={fresh}
 					onMakeReel={makeReel}
 					onSound={setSound}
+					onWatched={views.see}
 					control={watch}
 				/>
 			</main>
