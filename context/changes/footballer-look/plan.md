@@ -522,11 +522,11 @@ None. A page left open during the deploy ignores the new field, and a new page t
 
 #### Automated
 
-- [ ] 5.1 Scripted browser run: a footballer and an administrator log in, wrong details turn the fields red, a lost connection shows its message without red fields, and the eye works
-- [ ] 5.2 No button or link on the screen leads to anything the app does not have
-- [ ] 5.3 At 360x340, as with the keyboard open, the whole card can be scrolled to
-- [ ] 5.4 Screenshots at 390x844, 360x640 and 1280x800 next to the prototype, empty and with wrong details
-- [ ] 5.5 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 5.1 Scripted browser run: a footballer and an administrator log in, wrong details turn the fields red, a lost connection shows its message without red fields, and the eye works — 63f93b0
+- [x] 5.2 No button or link on the screen leads to anything the app does not have — 63f93b0
+- [x] 5.3 At 360x340, as with the keyboard open, the whole card can be scrolled to — 63f93b0
+- [x] 5.4 Screenshots at 390x844, 360x640 and 1280x800 next to the prototype, empty and with wrong details — 63f93b0
+- [x] 5.5 `npm test`, `npm run check` and `npm run lint` pass — 63f93b0
 - [ ] 5.6 The deploy and its smoke test pass
 
 #### Manual
