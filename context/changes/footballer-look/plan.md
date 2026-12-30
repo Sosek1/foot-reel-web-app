@@ -485,14 +485,14 @@ None. A page left open during the deploy ignores the new field, and a new page t
 
 #### Automated
 
-- [ ] 3.1 Scripted browser run: with none, one and all clips chosen, the right tiles are darkened, and the choice, "Wszystkie", "Odznacz" and the preview work as before
-- [ ] 3.2 Scripted browser run: the last row of 20 clips can be scrolled clear of the foot, and its circle and play button can be tapped
-- [ ] 3.3 Scripted browser run: a reel is sent from picking to "sent", with a lost connection on the way, as before
-- [ ] 3.4 Scripted browser run: "Obejrzyj od początku" after sending starts at the first clip with no welcome, and "Oglądaj dalej" returns to the place left
-- [ ] 3.5 On a visible area of 360x340, as with the keyboard open, the focused notes field is in view
-- [ ] 3.6 A tile's name says saved, used with its day, and noted
-- [ ] 3.7 Screenshots at 390x844 and 360x640 next to the prototype: the four filters, two empty ones, picking with none and some chosen, notes, "sent"
-- [ ] 3.8 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 3.1 Scripted browser run: with none, one and all clips chosen, the right tiles are darkened, and the choice, "Wszystkie", "Odznacz" and the preview work as before — 46d63e0
+- [x] 3.2 Scripted browser run: the last row of 20 clips can be scrolled clear of the foot, and its circle and play button can be tapped — 46d63e0
+- [x] 3.3 Scripted browser run: a reel is sent from picking to "sent", with a lost connection on the way, as before — 46d63e0
+- [x] 3.4 Scripted browser run: "Obejrzyj od początku" after sending starts at the first clip with no welcome, and "Oglądaj dalej" returns to the place left — 46d63e0
+- [x] 3.5 On a visible area of 360x340, as with the keyboard open, the focused notes field is in view — 46d63e0
+- [x] 3.6 A tile's name says saved, used with its day, and noted — 46d63e0
+- [x] 3.7 Screenshots at 390x844 and 360x640 next to the prototype: the four filters, two empty ones, picking with none and some chosen, notes, "sent" — 46d63e0
+- [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass — 46d63e0
 - [ ] 3.9 The deploy and its smoke test pass
 
 #### Manual
