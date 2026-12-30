@@ -343,27 +343,27 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 
 #### Automated
 
-- [x] 2.1 Tests of `views.ts`: repeated `see`, a late list, no connection then `resume`, 404, 401, a reload with unsent views, blocked storage
-- [x] 2.2 Tests of `library.ts`: a clip that is saved and in a reel is in both filters and not in "new"; an unsaved clip that was watched is only in "all"; the pool's order stays
-- [x] 2.3 Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one; opening the app asks for the list once
-- [x] 2.4 Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen
-- [x] 2.5 Scripted run: a tap on the bookmark is sent at once while a view hangs
-- [x] 2.6 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Tests of `views.ts`: repeated `see`, a late list, no connection then `resume`, 404, 401, a reload with unsent views, blocked storage — 82637e4
+- [x] 2.2 Tests of `library.ts`: a clip that is saved and in a reel is in both filters and not in "new"; an unsaved clip that was watched is only in "all"; the pool's order stays — 82637e4
+- [x] 2.3 Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one; opening the app asks for the list once — 82637e4
+- [x] 2.4 Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen — 82637e4
+- [x] 2.5 Scripted run: a tap on the bookmark is sent at once while a view hangs — 82637e4
+- [x] 2.6 `npm test`, `npm run check` and `npm run lint` pass — 82637e4
 - [ ] 2.7 After the push, the deploy and its smoke test are green
 
 ### Phase 3: The "Klipy" tab
 
 #### Automated
 
-- [x] 3.1 Scripted run: the four filters show the right clips and counts for a pool with new, watched, saved, used, and both saved and used clips
-- [x] 3.2 Scripted run: a tap on a tile plays that clip without the welcome, a swipe goes to its neighbour in the pool, and back in "Klipy" the clip is gone from "Nowe"
-- [x] 3.3 Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip; a clip that failed before is loaded again after a tap on its tile
-- [x] 3.4 Scripted run: with sound turned on and then a new welcome, a clip started from the grid is not muted while the icon says that sound is on
-- [x] 3.5 Scripted run: every empty state and its action; loading and failure of the list; "Zrób rolkę" with nothing saved opens the empty picking screen
-- [x] 3.6 Scripted run: the filter and the scroll place are kept after a visit to another tab
-- [x] 3.7 Screenshots at 360 and 390 px, with three-digit counts, show nothing cut off or overlapping; they are saved in `/mnt/project-files/clip-library/`
-- [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 3.9 After the push, the deploy and its smoke test are green
+- [x] 3.1 Scripted run: the four filters show the right clips and counts for a pool with new, watched, saved, used, and both saved and used clips — ebec25d
+- [x] 3.2 Scripted run: a tap on a tile plays that clip without the welcome, a swipe goes to its neighbour in the pool, and back in "Klipy" the clip is gone from "Nowe" — ebec25d
+- [x] 3.3 Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip; a clip that failed before is loaded again after a tap on its tile — ebec25d
+- [x] 3.4 Scripted run: with sound turned on and then a new welcome, a clip started from the grid is not muted while the icon says that sound is on — ebec25d
+- [x] 3.5 Scripted run: every empty state and its action; loading and failure of the list; "Zrób rolkę" with nothing saved opens the empty picking screen — ebec25d
+- [x] 3.6 Scripted run: the filter and the scroll place are kept after a visit to another tab — ebec25d
+- [x] 3.7 Screenshots at 360 and 390 px, with three-digit counts, show nothing cut off or overlapping; they are saved in `/mnt/project-files/clip-library/` — ebec25d
+- [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass — ebec25d
+- [x] 3.9 After the push, the deploy and its smoke test are green — ebec25d
 
 #### Manual
 
