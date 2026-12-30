@@ -58,7 +58,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-08 | reel-download | (footballer) save the finished reel to their phone                          | S-07          | MS-03                        | done        |
 | S-09 | order-status  | (footballer) see where an order stands; (admin) mark it and see what waits  | S-07          | MS-04, MS-05, FR-010, FR-011 | done        |
 | S-10 | login-restyle | (both roles) log in on a screen that looks finished                          | —             | MS-11                        | done        |
-| S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | ready    |
+| S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | planning |
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | ready    |
 | S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | proposed |
 | S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | ready    |
@@ -144,7 +144,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** A new item in the menu; watching and choosing must stay as quick as now.
-- **Status:** ready
+- **Status:** planning
 
 ### S-12: Note on a single clip
 

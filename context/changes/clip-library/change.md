@@ -1,7 +1,7 @@
 ---
 change_id: clip-library
 title: Show the footballer all their clips on a "Klipy" screen
-status: preparing
+status: planned
 created: 2026-12-30
 updated: 2026-12-30
 archived_at: null
