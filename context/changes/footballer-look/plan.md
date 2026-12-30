@@ -503,15 +503,15 @@ None. A page left open during the deploy ignores the new field, and a new page t
 
 #### Automated
 
-- [ ] 4.1 Unit tests: `clear()` right after `close()` ends at the base with nothing open, for one and two screens, with and without the guard, and Back afterwards works as before
-- [ ] 4.2 Scripted browser run: from a reel, the password and "sent", each tab opens its own screen, and the phone's Back afterwards behaves as on a freshly opened tab, also when the tab is tapped right after the screen's back arrow
-- [ ] 4.3 Scripted browser run: the menu is hidden in picking, notes, the preview, the note's drawer and the full screen, also when they lie over a reel
-- [ ] 4.4 Scripted browser run: while a password is being sent no tab reacts, and after success the profile says "Hasło zmienione."
-- [ ] 4.5 Scripted browser run: "+ Nowa rolka" shows only with reels and nothing saved, and opens watching
-- [ ] 4.6 The foot of each of the three screens can be scrolled clear of the menu at 360x640
-- [ ] 4.7 The administrator's screens pass a short scripted run of opening, closing and changing tabs
-- [ ] 4.8 Screenshots at 390x844 and 360x640 next to the prototype: "Rolki" full, scrolled and empty, a finished reel, one in montage, the password screen and "sent"
-- [ ] 4.9 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 4.1 Unit tests: `clear()` right after `close()` ends at the base with nothing open, for one and two screens, with and without the guard, and Back afterwards works as before — bec3978
+- [x] 4.2 Scripted browser run: from a reel, the password and "sent", each tab opens its own screen, and the phone's Back afterwards behaves as on a freshly opened tab, also when the tab is tapped right after the screen's back arrow — bec3978
+- [x] 4.3 Scripted browser run: the menu is hidden in picking, notes, the preview, the note's drawer and the full screen, also when they lie over a reel — bec3978
+- [x] 4.4 Scripted browser run: while a password is being sent no tab reacts, and after success the profile says "Hasło zmienione." — bec3978
+- [x] 4.5 Scripted browser run: "+ Nowa rolka" shows only with reels and nothing saved, and opens watching — bec3978
+- [x] 4.6 The foot of each of the three screens can be scrolled clear of the menu at 360x640 — bec3978
+- [x] 4.7 The administrator's screens pass a short scripted run of opening, closing and changing tabs — bec3978
+- [x] 4.8 Screenshots at 390x844 and 360x640 next to the prototype: "Rolki" full, scrolled and empty, a finished reel, one in montage, the password screen and "sent" — bec3978
+- [x] 4.9 `npm test`, `npm run check` and `npm run lint` pass — bec3978
 - [ ] 4.10 The deploy and its smoke test pass
 
 #### Manual
