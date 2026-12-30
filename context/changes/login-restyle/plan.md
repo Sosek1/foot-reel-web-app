@@ -8,7 +8,7 @@ Make the login screen look finished: dark like the rest of the app, with the for
 
 - Both roles' screens are dark, but `LoginScreen` and `Message` (loading, no access, no connection) are light. `useDarkPage` (`src/react-app/lib/dark-page.ts:8`) adds the dark theme only while `FootballerScreen` or `AdminFrame` is mounted and removes it afterwards.
 - `LoginScreen.tsx:34-90` has 44 px inputs, a separate "Pokaż" button beside the password and an `Alert` box for every error.
-- shadcn's `Field` and `InputGroup` are not in the app. `Card` is (`src/react-app/components/ui/card.tsx`).
+- shadcn's `Field` is not in the app. `Card` is (`src/react-app/components/ui/card.tsx`).
 - Vitest covers `src/worker` and `src/react-app/lib` only, so the look is checked in a browser with screenshots.
 
 ## Desired End State
@@ -20,6 +20,7 @@ The app is dark from opening to logging out, on every screen. The login screen s
 - `.dark` in `src/react-app/index.css` already has every colour needed.
 - In the research trial, `data-invalid` on `Field` also turned the typed text red, because inputs inherit the field's colour (`research.md`, "Trial").
 - The API error code is available at submit (`result.error`), but the screen keeps only the message text (`LoginScreen.tsx:24-32`), so it cannot yet tell wrong details from other errors.
+- shadcn's `InputGroup` is not used: its input is square and ends before the button, so a saved password colours only part of the field (`reviews/plan-review.md`, F1).
 
 ## What We're NOT Doing
 
@@ -63,11 +64,11 @@ The app is dark from the start and the login form sits in a card.
 
 #### 3. shadcn parts
 
-**File**: `src/react-app/components/ui/field.tsx`, `input-group.tsx`, `separator.tsx`
+**File**: `src/react-app/components/ui/field.tsx`, `separator.tsx`
 
 **Intent**: Add shadcn's current form parts instead of hand-made ones.
 
-**Contract**: Added with `npx shadcn@latest add field input-group`. Existing files in `components/ui/` stay unchanged; decline any offer to overwrite them.
+**Contract**: Added with `npx shadcn@latest add field`. Existing files in `components/ui/` stay unchanged; decline any offer to overwrite them.
 
 #### 4. Login screen
 
@@ -77,13 +78,13 @@ The app is dark from the start and the login form sits in a card.
 
 **Contract**:
 
-- Layout: at most 384 px wide, 24 px side padding (still at least the safe-area insets), 32 px between heading, card and footer line. The heading has `tracking-tight`. The card has 24 px inner spacing and holds only the form.
+- Layout: the card is at most 384 px wide, not counting the 24 px side padding (432 px with it; the padding is still at least the safe-area insets), 32 px between heading, card and footer line. The heading has `tracking-tight`. The card has 24 px inner spacing and holds only the form.
 - Fields: `FieldGroup`, `Field`, `FieldLabel`; both controls 48 px high with 16 px text at every width. Keep `id`, `type`, `autoComplete`, `autoCapitalize`, `autoCorrect`, `spellCheck` and `required` as they are now.
-- Password: `InputGroup` with an eye button inside it, 44x44 px, `type="button"`, constant `aria-label="Pokaż hasło"` and `aria-pressed` for the state. The icon changes with the state.
+- Password: the same `Input` as for the e-mail, with 48 px free on the right, and a ghost `Button` with an eye placed over its right end: 44x44 px, `type="button"`, icon in `text-muted-foreground` also when the field is marked, constant `aria-label="Pokaż hasło"` and `aria-pressed` for the state. The icon changes with the state.
 - Errors: the screen keeps the error code, not only the text. For `invalid_credentials`, both fields get `data-invalid` and both inputs `aria-invalid`. For every other code no field is marked. The text is always a `FieldError` in one place, between the password field and the button, and the `Alert` is gone. An unknown code still shows the `auth_unavailable` text.
 - Typed text stays in the normal text colour (`text-foreground`) when the fields are marked.
 - Button: 48 px, 14 px text, "Zaloguj się", and "Logowanie…" while sending, when it is disabled.
-- The line "Nie pamiętasz hasła? Napisz do nas, ustawimy nowe." stays, below the card.
+- The line "Nie pamiętasz hasła? Napisz do nas, ustawimy nowe." stays, below the card, with `text-balance`. At 390 px it fits on one line.
 
 #### 5. Notices
 
@@ -103,9 +104,10 @@ The app is dark from the start and the login form sits in a card.
 - Nothing in `src/` mentions `useDarkPage` or `dark-page`
 - `git diff` shows no change in existing `src/react-app/components/ui/` files or in `src/worker/`
 - In Chromium at 390x844, 360x640, 640x360 and 1280x800 the login screen has no sideways scroll, and the eye button measures 44x44 px
-- In Chromium, `invalid_credentials` marks both fields and `too_many_attempts`, `no_access`, `network`, `auth_unavailable` and an unknown code mark none; each shows its text
+- In Chromium, `invalid_credentials` marks both fields and `too_many_attempts`, `no_access`, `network`, `invalid_input`, `auth_unavailable` and an unknown code mark none; each shows its text
 - In Chromium the page background is dark during loading, login, no access, no connection, and after logging out from both roles
 - In Chromium the eye button shows and hides the password without sending the form
+- In Chromium with the `:autofill` state forced on both inputs, the fill covers each whole field and stays inside its rounded border
 
 #### Manual Verification:
 
@@ -161,11 +163,12 @@ No data changes. The change goes live with the push to `main`; reverting the com
 - [ ] 1.4 Nothing in `src/` mentions `useDarkPage` or `dark-page`
 - [ ] 1.5 `git diff` shows no change in existing `src/react-app/components/ui/` files or in `src/worker/`
 - [ ] 1.6 In Chromium at 390x844, 360x640, 640x360 and 1280x800 the login screen has no sideways scroll, and the eye button measures 44x44 px
-- [ ] 1.7 In Chromium, `invalid_credentials` marks both fields and `too_many_attempts`, `no_access`, `network`, `auth_unavailable` and an unknown code mark none; each shows its text
+- [ ] 1.7 In Chromium, `invalid_credentials` marks both fields and `too_many_attempts`, `no_access`, `network`, `invalid_input`, `auth_unavailable` and an unknown code mark none; each shows its text
 - [ ] 1.8 In Chromium the page background is dark during loading, login, no access, no connection, and after logging out from both roles
 - [ ] 1.9 In Chromium the eye button shows and hides the password without sending the form
+- [ ] 1.10 In Chromium with the `:autofill` state forced on both inputs, the fill covers each whole field and stays inside its rounded border
 
 #### Manual
 
-- [ ] 1.10 Screenshots of the empty form, wrong details and another error match the reference picture's card version
-- [ ] 1.11 On a real phone, Safari included, login works with a saved password and the autofilled fields are readable
+- [ ] 1.11 Screenshots of the empty form, wrong details and another error match the reference picture's card version
+- [ ] 1.12 On a real phone, Safari included, login works with a saved password and the autofilled fields are readable

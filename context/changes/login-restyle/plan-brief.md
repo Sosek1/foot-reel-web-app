@@ -41,7 +41,7 @@ The app is dark from opening to logging out. Login is a card with two tall field
 
 ## Architecture / Approach
 
-The dark theme moves from a per-screen hook to `index.html`; the hook keeps only its scroll behaviour and is renamed. The form is rebuilt from shadcn's `Card`, `Field` and `InputGroup`.
+The dark theme moves from a per-screen hook to `index.html`; the hook keeps only its scroll behaviour and is renamed. The form is rebuilt from shadcn's `Card`, `Field`, `Input` and `Button`.
 
 ## Phases at a Glance
 

@@ -1,7 +1,7 @@
 ---
 change_id: login-restyle
 title: Give the login screen a light visual refresh in the shadcn style
-status: planned
+status: plan_reviewed
 created: 2026-12-29
 updated: 2026-12-30
 archived_at: null
