@@ -61,7 +61,7 @@ This milestone brings in scope that PRD v1 left out of the first version (delive
 | S-11 | clip-library  | (footballer) see all clips on a "Klipy" screen                              | —             | MS-07                        | done     |
 | S-12 | clip-notes    | (footballer) add a note to a clip; (admin) read it with the order           | —             | MS-08, FR-008                | done     |
 | S-13 | clip-removal  | (footballer) remove a clip                                                  | S-11          | MS-09, FR-012                | done     |
-| S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | ready    |
+| S-14 | footballer-profile | (footballer) see their counts and change their password                | —             | MS-10                        | planning |
 | S-15 | footballer-look    | (footballer) use every screen as the prototype shows it                | S-08, S-09, S-11, S-12, S-13, S-14 | MS-06 | proposed |
 
 The recommended order is the order of the rows, one change at a time.
@@ -175,7 +175,7 @@ None. The layers this milestone needs exist.
 
 ### S-14: Footballer's profile
 
-- **Outcome:** footballer can see how many clips they have, saved and sent, and can change their password.
+- **Outcome:** footballer can see how many clips they have and saved and how many reels they sent, and can change their password.
 - **Change ID:** footballer-profile
 - **PRD refs:** MS-10
 - **Prerequisites:** —
@@ -183,7 +183,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Changing a password must not lock the footballer out.
-- **Status:** ready
+- **Status:** planning
 
 ### S-15: Every screen as in the prototype
 

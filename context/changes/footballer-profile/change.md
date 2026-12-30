@@ -1,7 +1,7 @@
 ---
 change_id: footballer-profile
 title: Footballer profile with clip counts and password change
-status: preparing
+status: planned
 created: 2026-12-30
 updated: 2026-12-30
 archived_at: null
