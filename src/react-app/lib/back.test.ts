@@ -47,6 +47,22 @@ describe("the phone's Back", () => {
 		expect(depth()).toBe(1);
 	});
 
+	it("closes one screen when asked twice before the first close arrives", () => {
+		const { back, arrive, open, depth } = setup();
+		back.open("preview");
+		back.open("note");
+
+		back.close();
+		back.close();
+		arrive();
+		expect(open()).toEqual(["preview"]);
+		expect(depth()).toBe(1);
+
+		back.close();
+		arrive();
+		expect(open()).toEqual([]);
+	});
+
 	it("changes nothing while blocked", () => {
 		const { back, history, arrive, open, depth } = setup();
 		back.open("pick");

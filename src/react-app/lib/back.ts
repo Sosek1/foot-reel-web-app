@@ -16,6 +16,8 @@ export function createBack<Screen>(history: BackHistory) {
 	/** Moves of our own, whose arrival closes nothing. */
 	let own = 0;
 	let blocked = false;
+	/** A close is on its way. A second tap before it arrives must not close the screen beneath. */
+	let closing = false;
 	/** Asked for when Back would leave the app, or null when it may. */
 	let onLeave: (() => void) | null = null;
 	/** The one entry beneath all screens that keeps Back in the app is there. */
@@ -60,10 +62,13 @@ export function createBack<Screen>(history: BackHistory) {
 		},
 		/** The screens' own back and close buttons go the same way as the phone's. */
 		close() {
-			if (!blocked && screens.length > 0) history.back();
+			if (blocked || closing || screens.length === 0) return;
+			closing = true;
+			history.back();
 		},
 		/** The `popstate` event, with the state of the entry it led to. */
 		popped(state: unknown) {
+			closing = false;
 			if (own > 0) {
 				own--;
 				settle();

@@ -30,6 +30,7 @@ export function NoteDrawer({
 	const title = useId();
 	const sheet = useRef<HTMLDivElement>(null);
 	const field = useRef<HTMLTextAreaElement>(null);
+	const alert = useRef<HTMLParagraphElement>(null);
 	const [text, setText] = useState(note);
 	const [state, setState] = useState<"writing" | "saving" | Exclude<SaveNote, "saved">>("writing");
 	/** A save got no clear answer: the server may have the text, so the phone's note proves nothing. */
@@ -58,6 +59,12 @@ export function NoteDrawer({
 		window.addEventListener("keydown", key);
 		return () => window.removeEventListener("keydown", key);
 	}, [onClose]);
+
+	// Above a keyboard the message may lie below what is in view.
+	useEffect(() => {
+		// Not returned: some browsers answer with a promise, which is no cleanup.
+		alert.current?.scrollIntoView({ block: "nearest" });
+	}, [state]);
 
 	async function submit() {
 		if (!unsure.current && text.trim() === note) {
@@ -111,7 +118,7 @@ export function NoteDrawer({
 						className="min-h-26 shrink-0"
 					/>
 					{state !== "writing" && !saving && (
-						<p role="alert" className="text-sm text-pretty">
+						<p ref={alert} role="alert" className="text-sm text-pretty">
 							{gone ? (
 								<span className="font-medium text-destructive">Tego klipu już nie ma.</span>
 							) : (

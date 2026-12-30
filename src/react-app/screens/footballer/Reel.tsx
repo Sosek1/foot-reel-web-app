@@ -70,7 +70,7 @@ export function Reel({
 										<>
 											<button
 												type="button"
-												aria-label={`Podgląd: ${label}`}
+												aria-label={`Podgląd: ${label}${notes.has(id) ? ", z notatką" : ""}`}
 												onClick={() => onPreview(id)}
 												className="absolute inset-0"
 											>
