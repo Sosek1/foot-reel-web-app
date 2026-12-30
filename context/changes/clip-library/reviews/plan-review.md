@@ -4,7 +4,7 @@
 - **Plan**: context/changes/clip-library/plan.md
 - **Mode**: Deep (code read in the review's own context, without a sub-agent)
 - **Date**: 2026-12-30
-- **Verdict**: SOUND, with small additions
+- **Verdict**: SOUND (all findings settled 2026-12-30)
 - **Findings**: 0 critical, 3 warnings, 2 observations
 
 ## Verdicts
@@ -43,7 +43,7 @@ Riskiest claims, read against the code (nothing was run):
   A function made anew at each render would fetch, render and fetch again without end, in production.
 - **Fix**: Say in the contract that `onList` keeps one identity (`useCallback`), and add to 2.3 that opening the app asks for the
   list once.
-- **Decision**: PENDING
+- **Decision**: FIXED
 
 ### F2 — A clip that failed is not tried again from the grid
 
@@ -56,7 +56,7 @@ Riskiest claims, read against the code (nothing was run):
   loaded, even when the connection is back.
 - **Fix**: In the contract of `show`: the player forgets the earlier failure of the clip it starts at and loads it again. Add this
   case to 3.3.
-- **Decision**: PENDING
+- **Decision**: FIXED
 
 ### F3 — A tap in the grid uses up the welcome for new clips
 
@@ -78,7 +78,7 @@ Riskiest claims, read against the code (nothing was run):
   - Tradeoff: The welcome can announce clips already watched from the grid, and it interrupts on each return after 5 minutes.
   - Confidence: MEDIUM — needs its own rule for a phone with no memory yet.
   - Blind spot: Overlaps with S-15, which is to bring the two meanings of "new" together.
-- **Decision**: PENDING
+- **Decision**: FIXED via Fix A (user)
 
 ### F4 — The plan promises that a fast swipe leaves a clip new
 
@@ -90,7 +90,7 @@ Riskiest claims, read against the code (nothing was run):
   a clip that is swiped away quickly usually has played for a moment and counts. The user chose "when it starts to play", so the
   rule is right and the sentence is wrong. It could lead the implementer to add a time limit.
 - **Fix**: Say that there is no shortest time, and that only a clip that never started stays new.
-- **Decision**: PENDING
+- **Decision**: FIXED
 
 ### F5 — Three small points left to the code
 
@@ -102,4 +102,4 @@ Riskiest claims, read against the code (nothing was run):
   is kept, but "Nowe" gets shorter while watching. (c) The small "Zrób rolkę" has no size for a finger; the prototype's is 32 px.
 - **Fix**: (a) Any other answer is handled as a 5xx. (b) The same distance from the top is kept, or the end of the grid if it is now
   shorter. (c) It looks small, but its touch area is at least 44 px high.
-- **Decision**: PENDING
+- **Decision**: FIXED

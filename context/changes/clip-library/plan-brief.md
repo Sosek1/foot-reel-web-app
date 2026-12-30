@@ -25,6 +25,7 @@ The menu has four icons. "Klipy" opens on "Nowe" and shows a grid of three colum
 | "Zrób rolkę" with nothing saved | Visible whenever there are clips | Picking already explains what to do | User |
 | Saved or used clips that were never recorded as watched | Not new | They were chosen, so they were seen | Research |
 | Tap on a tile | Watching from that clip, in the whole pool | As in the prototype | Research |
+| Welcome after a tap in the grid | Does not come back for the clips that were new then | They stay in "Nowe", which the footballer has just seen | User, in plan review |
 | Sign of a used clip | The app's badge "W rolce" | Looks the same as in picking and watching | Research |
 | Fetching on opening the tab | Only when links are over 50 minutes old | Each new list makes all pictures load again | Plan |
 

@@ -38,6 +38,7 @@ Verified by the tests, the smoke test on the real database and the scripted brow
 - No removing of a clip (S-13), no notes (S-12), no filter by match (FR-009, parked), no date of the reel on a tile.
 - No change to the welcome ("Masz 3 nowe klipy") or to where "Oglądaj" starts. Those still mean clips that arrived since the last "Oglądaj", so the number can differ from "Nowe". Bringing the words together belongs to S-15.
 - "Zapisane" does not leave out clips already in a reel (user, 2026-12-30). Its count can therefore be higher than the bar "Zapisane: 2" over the clips, which stays as it is, as do the dot on "Rolki" and the picking screen.
+- No welcome for new clips after a tap in the grid (user, 2026-12-30). The tap counts the whole pool as seen, so "Masz 3 nowe klipy" does not come back for those clips; the ones not watched stay in "Nowe".
 - No way to mark a clip as new again, no "watched" sign on a tile, no message when a view could not be sent.
 - No watched status for the administrator.
 - No marking of clips watched before this change: they start as new, unless saved or in a reel. No real footballer has an account yet.
@@ -66,9 +67,11 @@ All keep the pool's order. A clip that is saved and in a reel is in both filters
 
 ## Critical Implementation Details
 
-- **When a clip counts as watched**: the `playing` event is not enough. A clip already plays, muted, behind the welcome, and no new `playing` comes when the welcome goes. Use `timeupdate` of the current clip: no welcome, playing wanted, `currentTime` above 0. A clip that failed to load, or was only passed by a fast swipe, then stays new.
+- **When a clip counts as watched**: the `playing` event is not enough. A clip already plays, muted, behind the welcome, and no new `playing` comes when the welcome goes. Use `timeupdate` of the current clip: no welcome, playing wanted, `currentTime` above 0. There is no shortest time: a clip swiped away quickly counts too, if it had started. Only a clip that never started, for example because it failed to load, stays new.
 - **Sound after a skipped welcome**: a welcome mutes all three videos while the sound setting stays on, and only the welcome's own button unmutes them (`Player.tsx`, `begin`). Starting at a tapped clip removes the welcome without that button, so the player itself has to match the videos to the setting when a welcome goes away. Otherwise the icon says "sound on" over a silent clip.
 - **Starting inside the tap**: a phone allows sound only from the tap itself. `show` therefore may not wait for a request before it changes the state.
+
+- **One identity for `onList`**: in `Watch`, `fetchList` depends on `onList`, and an effect loads the list whenever that chain changes. A function made anew at each render would fetch the list for ever. Whatever replaces `onList={setLatest}` must be a `useCallback` with stable dependencies.
 
 ## Phase 1: The server remembers watched clips
 
@@ -174,7 +177,7 @@ A clip that plays is recorded at once on the phone and sent in the background. N
 
 - `see(clipId)` does nothing for a clip already known as watched, here or by the server. Otherwise the clip counts as watched at once, is kept under `foot-reel-view:<account>:<clipId>`, and is sent.
 - `list(watchedIds)` takes the server's IDs. Watched only grows: a late list never makes a clip new again.
-- One request at a time. After no connection or a 5xx, sending stops until `resume()` or the next `see`; the clip stays kept. 204 and 404 forget it from storage; 401 and 403 stop sending and call `onRefused`.
+- One request at a time. After no connection or a 5xx, sending stops until `resume()` or the next `see`; the clip stays kept. 204 and 404 forget it from storage; 401 and 403 stop sending and call `onRefused`. Any other answer is handled as a 5xx.
 - `subscribe`, `snapshot` (the set of watched IDs, the same object until it changes), `start`, `stop`. Blocked or full storage is not an error.
 
 #### 2. The rule of the filters
@@ -199,7 +202,7 @@ A clip that plays is recorded at once on the phone and sent in the background. N
 
 **Intent**: One queue for each account, beside the saves, retried on the same occasions: `online`, the page becoming visible, every 30 seconds while visible.
 
-**Contract**: `send` is `PUT /api/clips/:id/view` with `keepalive`. Each list the server gives goes to `views.list`, and `watched` is available to the tabs.
+**Contract**: `send` is `PUT /api/clips/:id/view` with `keepalive`. Each list the server gives goes to `views.list`, through an `onList` that keeps one identity (see Critical Implementation Details), and `watched` is available to the tabs.
 
 ### Success Criteria:
 
@@ -207,7 +210,7 @@ A clip that plays is recorded at once on the phone and sent in the background. N
 
 - Tests of `views.ts`: repeated `see`, a late list, no connection then `resume`, 404, 401, a reload with unsent views, blocked storage
 - Tests of `library.ts`: a clip that is saved and in a reel is in both filters and not in "new"; an unsaved clip that was watched is only in "all"; the pool's order stays
-- Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one
+- Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one; opening the app asks for the list once
 - Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen
 - Scripted run: a tap on the bookmark is sent at once while a view hangs
 - `npm test`, `npm run check` and `npm run lint` pass
@@ -229,7 +232,7 @@ The grid with filters, and watching from a chosen clip.
 
 **Intent**: Let the grid start watching at the tapped clip, with the whole pool around it.
 
-**Contract**: `WatchControl` gains `show(clipId: string): void`. It takes in the **newest list** the server gave, which is the one the grid shows, at that clip and without a welcome, and remembers that pool as seen with this place, as "Oglądaj" does. No request comes first. An ID that is not in the newest list does nothing. When a welcome goes away in any way, the player matches the videos' muting to the sound setting. With reduced motion the clip waits for a tap, as any other.
+**Contract**: `WatchControl` gains `show(clipId: string): void`. It takes in the **newest list** the server gave, which is the one the grid shows, at that clip and without a welcome, and remembers that pool as seen with this place, as "Oglądaj" does. No request comes first. An ID that is not in the newest list does nothing. The player forgets an earlier failure of the clip it starts at, in `broken` and in `failures`, and loads it again. When a welcome goes away in any way, the player matches the videos' muting to the sound setting. With reduced motion the clip waits for a tap, as any other.
 
 #### 2. The screen
 
@@ -239,7 +242,7 @@ The grid with filters, and watching from a chosen clip.
 
 **Contract**:
 
-- Header "Klipy", with a small "Zrób rolkę" whenever there is at least one clip, also when none is saved: picking then explains what to do. Header and filters stay in place while the grid scrolls.
+- Header "Klipy", with a small "Zrób rolkę" (its touch area at least 44 px high) whenever there is at least one clip, also when none is saved: picking then explains what to do. Header and filters stay in place while the grid scrolls.
 - Filters as buttons with `aria-pressed`, at least 44 px high: "Nowe 12", "Zapisane 4", "W rolkach 5", "Wszystkie". Zero is shown.
 - Grid of three columns, 9:16, 2 px apart. `ClipPicture` for the picture, a yellow bookmark in the upper right corner of a saved clip, `InReelBadge` in the lower left of a used one. The tile is one button named "Klip 7", with ", zapisany" and ", w rolce" added where true. The number is the place in the pool, as elsewhere.
 - Without a list: `NoList`, and neither filters nor "Zrób rolkę".
@@ -260,7 +263,7 @@ The grid with filters, and watching from a chosen clip.
 
 **Intent**: The second item of the menu, between "Oglądaj" and "Rolki".
 
-**Contract**: `tab` gains `"library"`; the icon is `Grid3x3`, the label "Klipy". Opening it calls `freshen()`. A tap on a tile calls `show` and goes to "Oglądaj". The filter, "Nowe" at first, and the scroll place live in `FootballerScreen`, so they last while the app is open; choosing another filter starts at the top. A return with new clips still leads to the welcome, as it does from "Rolki".
+**Contract**: `tab` gains `"library"`; the icon is `Grid3x3`, the label "Klipy". Opening it calls `freshen()`. A tap on a tile calls `show` and goes to "Oglądaj". The filter, "Nowe" at first, and the scroll place live in `FootballerScreen`, so they last while the app is open; choosing another filter starts at the top. The place is the distance from the top, or the end of the grid when "Nowe" is now shorter than that. A return with new clips still leads to the welcome, as it does from "Rolki".
 
 ### Success Criteria:
 
@@ -268,7 +271,7 @@ The grid with filters, and watching from a chosen clip.
 
 - Scripted run: the four filters show the right clips and counts for a pool with new, watched, saved, used, and both saved and used clips
 - Scripted run: a tap on a tile plays that clip without the welcome, a swipe goes to its neighbour in the pool, and back in "Klipy" the clip is gone from "Nowe"
-- Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip
+- Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip; a clip that failed before is loaded again after a tap on its tile
 - Scripted run: with sound turned on and then a new welcome, a clip started from the grid is not muted while the icon says that sound is on
 - Scripted run: every empty state and its action; loading and failure of the list; "Zrób rolkę" with nothing saved opens the empty picking screen
 - Scripted run: the filter and the scroll place are kept after a visit to another tab
@@ -342,7 +345,7 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 
 - [ ] 2.1 Tests of `views.ts`: repeated `see`, a late list, no connection then `resume`, 404, 401, a reload with unsent views, blocked storage
 - [ ] 2.2 Tests of `library.ts`: a clip that is saved and in a reel is in both filters and not in "new"; an unsaved clip that was watched is only in "all"; the pool's order stays
-- [ ] 2.3 Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one
+- [ ] 2.3 Scripted run: no view is sent behind the welcome; after "Oglądaj" one is sent for the clip on screen, and one after each swipe; a looping clip sends no second one; opening the app asks for the list once
 - [ ] 2.4 Scripted run: a clip whose file fails sends none; a view made without a connection arrives after it is back, with no message on screen
 - [ ] 2.5 Scripted run: a tap on the bookmark is sent at once while a view hangs
 - [ ] 2.6 `npm test`, `npm run check` and `npm run lint` pass
@@ -354,7 +357,7 @@ One more query in `GET /api/clips`, run together with the others. A view changes
 
 - [ ] 3.1 Scripted run: the four filters show the right clips and counts for a pool with new, watched, saved, used, and both saved and used clips
 - [ ] 3.2 Scripted run: a tap on a tile plays that clip without the welcome, a swipe goes to its neighbour in the pool, and back in "Klipy" the clip is gone from "Nowe"
-- [ ] 3.3 Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip
+- [ ] 3.3 Scripted run: a tap while the welcome still waits, and one on a clip that came after watching began, both start at the right clip; a clip that failed before is loaded again after a tap on its tile
 - [ ] 3.4 Scripted run: with sound turned on and then a new welcome, a clip started from the grid is not muted while the icon says that sound is on
 - [ ] 3.5 Scripted run: every empty state and its action; loading and failure of the list; "Zrób rolkę" with nothing saved opens the empty picking screen
 - [ ] 3.6 Scripted run: the filter and the scroll place are kept after a visit to another tab
