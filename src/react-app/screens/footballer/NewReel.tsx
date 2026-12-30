@@ -1,14 +1,16 @@
 // Picking which saved clips go into the reel.
-import { Check, ChevronLeft, Circle, Expand } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, Circle, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { WatchableClip } from "@/lib/watching";
-import { ClipPicture, InReelBadge, NoteIcon } from "./ClipTile";
+import { usedText, type ClipReel } from "@/lib/clip-reels";
+import { ClipPicture, FilledTick, TileSigns } from "./ClipTile";
 
 export function NewReel({
 	clips,
 	places,
 	picked,
-	inReel,
+	reels,
 	notes,
 	gone,
 	onToggle,
@@ -23,7 +25,8 @@ export function NewReel({
 	/** Each clip's place in the pool, from 1. */
 	places: ReadonlyMap<string, number>;
 	picked: ReadonlySet<string>;
-	inReel: ReadonlySet<string>;
+	/** Clip ID to the reels that hold it. */
+	reels: ReadonlyMap<string, ClipReel[]>;
 	/** Clip ID to note. */
 	notes: ReadonlyMap<string, string>;
 	/** A send found clips that are no longer there. */
@@ -36,9 +39,12 @@ export function NewReel({
 	onWatch: () => void;
 }) {
 	const all = clips.length > 0 && clips.every((clip) => picked.has(clip.id));
+	const some = clips.some((clip) => picked.has(clip.id));
+	/** The clip tapped last: only its tick grows in, not those already there on opening. */
+	const [tapped, setTapped] = useState<string | null>(null);
 
 	return (
-		<div className="flex h-full flex-col">
+		<div className="relative flex h-full flex-col">
 			<div className="grid grid-cols-[92px_minmax(0,1fr)_92px] items-center px-1 pt-[max(4px,env(safe-area-inset-top))] pb-1">
 				<button
 					type="button"
@@ -68,7 +74,7 @@ export function NewReel({
 
 			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
 				{clips.length === 0 ? (
-					<div className="flex flex-col items-center gap-1.5 px-8 pt-36 text-center">
+					<div className="flex h-full flex-col items-center justify-center gap-1.5 px-8 text-center">
 						<h2 className="text-lg font-semibold tracking-tight">Nie masz zapisanych klipów</h2>
 						<p className="text-sm text-pretty text-muted-foreground">
 							Zapisz najlepsze podczas oglądania, a potem zrób z nich rolkę.
@@ -78,47 +84,50 @@ export function NewReel({
 						</Button>
 					</div>
 				) : (
-					<ul className="grid grid-cols-3 gap-0.5">
+					<ul className="grid grid-cols-3 gap-0.5 pb-[calc(max(16px,env(safe-area-inset-bottom))+72px)]">
 						{clips.map((clip) => {
 							const chosen = picked.has(clip.id);
 							const place = places.get(clip.id) ?? 0;
+							const usedIn = reels.get(clip.id);
 							return (
 								<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
 									<button
 										type="button"
-										aria-label={`Klip ${place}${notes.has(clip.id) ? ", z notatką" : ""}`}
+										aria-label={`Klip ${place}${usedIn ? `, ${usedText(usedIn).toLowerCase()}` : ""}${notes.has(clip.id) ? ", z notatką" : ""}`}
 										aria-pressed={chosen}
-										onClick={() => onToggle(clip.id)}
+										onClick={() => {
+											setTapped(clip.id);
+											onToggle(clip.id);
+										}}
 										className="absolute inset-0"
 									>
 										<ClipPicture src={clip.picture} label={`Klip ${place}`} />
-										{chosen && <span aria-hidden className="absolute inset-0 bg-black/45" />}
+										{some && !chosen && <span aria-hidden className="absolute inset-0 bg-black/45" />}
 									</button>
 									<span
 										aria-hidden
 										className="pointer-events-none absolute top-2 right-2 flex text-white drop-shadow-md"
 									>
 										{chosen ? (
-											<span className="flex size-6 items-center justify-center rounded-full bg-saved text-black">
-												<Check className="size-4" strokeWidth={3} />
-											</span>
+											<FilledTick
+												className={`size-6 ${tapped === clip.id ? "motion-safe:animate-pop" : ""}`}
+											/>
 										) : (
-											<Circle className="size-6" />
+											<Circle className="size-6 fill-black/28" strokeWidth={1.5} />
 										)}
 									</span>
-									{inReel.has(clip.id) && <InReelBadge className="absolute bottom-2 left-1.5" />}
-									{notes.has(clip.id) && (
-										<NoteIcon
-											className={`absolute left-2 size-5 ${inReel.has(clip.id) ? "bottom-9" : "bottom-2"}`}
-										/>
-									)}
+									<TileSigns
+										used={Boolean(usedIn)}
+										noted={notes.has(clip.id)}
+										className="bottom-[11px] left-2.5"
+									/>
 									<button
 										type="button"
 										aria-label={`Podgląd klipu ${place}`}
 										onClick={() => onPreview(clip.id)}
 										className="absolute right-0 bottom-0 flex size-11 items-center justify-center text-white drop-shadow-md"
 									>
-										<Expand aria-hidden className="size-5" />
+										<Play aria-hidden className="size-5 fill-current" />
 									</button>
 								</li>
 							);
@@ -128,9 +137,10 @@ export function NewReel({
 			</div>
 
 			{clips.length > 0 && (
-				<div className="border-t px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-					{clips.some((clip) => picked.has(clip.id)) ? (
-						<Button className="h-12 w-full" onClick={onContinue}>
+				// Over the grid, which shows through where this fades; only the button takes taps.
+				<div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background from-60% to-transparent px-4 pt-6 pb-[max(16px,env(safe-area-inset-bottom))]">
+					{some ? (
+						<Button className="pointer-events-auto h-12 w-full" onClick={onContinue}>
 							Kontynuuj
 						</Button>
 					) : (

@@ -2,9 +2,10 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usedText, type ClipReel } from "@/lib/clip-reels";
 import { library, type LibraryFilter } from "@/lib/library";
 import type { WatchableClip } from "@/lib/watching";
-import { ClipPicture, InReelBadge, NoteIcon } from "./ClipTile";
+import { ClipPicture, TileSigns } from "./ClipTile";
 import { NoList } from "./NoList";
 
 const FILTERS: { id: LibraryFilter; label: string; counted: boolean }[] = [
@@ -48,7 +49,7 @@ export function Library({
 	places,
 	watched,
 	saved,
-	inReel,
+	reels,
 	notes,
 	filter,
 	onFilter,
@@ -65,7 +66,8 @@ export function Library({
 	places: ReadonlyMap<string, number>;
 	watched: ReadonlySet<string>;
 	saved: ReadonlySet<string>;
-	inReel: ReadonlySet<string>;
+	/** Clip ID to the reels that hold it. */
+	reels: ReadonlyMap<string, ClipReel[]>;
 	/** Clip ID to note. */
 	notes: ReadonlyMap<string, string>;
 	filter: LibraryFilter;
@@ -77,7 +79,7 @@ export function Library({
 	onWatch: () => void;
 }) {
 	const box = useRef<HTMLDivElement>(null);
-	const shown = library(clips, { watched, saved, inReel });
+	const shown = library(clips, { watched, saved, inReel: new Set(reels.keys()) });
 	const listed = noList === null;
 
 	// Only once there is something to scroll. A shorter grid stops at its end by itself.
@@ -94,11 +96,11 @@ export function Library({
 
 	return (
 		<div className="flex h-full flex-col">
-			<div className="flex min-h-14 items-center justify-between gap-3 px-4 pt-[max(4px,env(safe-area-inset-top))] pb-1">
+			<div className="flex min-h-13 items-center justify-between gap-3 px-4 pt-[max(4px,env(safe-area-inset-top))] pb-1">
 				<h1 className="text-xl font-semibold tracking-tight">Klipy</h1>
 				{listed && clips.length > 0 && (
 					<button type="button" onClick={onMakeReel} className="flex h-11 items-center">
-						<span className="flex h-8 items-center rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground">
+						<span className="flex h-8 items-center rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground">
 							Zrób rolkę
 						</span>
 					</button>
@@ -135,7 +137,7 @@ export function Library({
 				{noList ? (
 					<NoList failed={noList === "failed"} onRetry={onRetryList} />
 				) : shown[filter].length === 0 ? (
-					<div className="flex flex-col items-center gap-1.5 px-8 pt-28 text-center">
+					<div className="flex h-full flex-col items-center justify-center gap-1.5 px-8 text-center">
 						{clips.length === 0 || filter === "all" ? (
 							<Empty
 								title="Nie masz teraz żadnych klipów"
@@ -159,13 +161,13 @@ export function Library({
 						{shown[filter].map((clip) => {
 							const place = places.get(clip.id) ?? 0;
 							const isSaved = saved.has(clip.id);
-							const used = inReel.has(clip.id);
+							const usedIn = reels.get(clip.id);
 							const noted = notes.has(clip.id);
 							return (
 								<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
 									<button
 										type="button"
-										aria-label={`Klip ${place}${isSaved ? ", zapisany" : ""}${used ? ", w rolce" : ""}${noted ? ", z notatką" : ""}`}
+										aria-label={`Klip ${place}${isSaved ? ", zapisany" : ""}${usedIn ? `, ${usedText(usedIn).toLowerCase()}` : ""}${noted ? ", z notatką" : ""}`}
 										onClick={() => onOpen(clip.id)}
 										className="absolute inset-0"
 									>
@@ -177,10 +179,7 @@ export function Library({
 											className="pointer-events-none absolute top-2 right-2 size-5 fill-saved text-saved drop-shadow-md"
 										/>
 									)}
-									{used && <InReelBadge className="absolute bottom-2 left-1.5" />}
-									{noted && (
-										<NoteIcon className={`absolute left-2 size-5 ${used ? "bottom-9" : "bottom-2"}`} />
-									)}
+									<TileSigns used={Boolean(usedIn)} noted={noted} className="bottom-2 left-2" />
 								</li>
 							);
 						})}

@@ -48,21 +48,22 @@ export function ReelNotes({
 			</div>
 
 			<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-2 pb-6">
-				<div className="flex flex-col gap-2">
-					<div aria-hidden className="flex shrink-0 gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
+				{/* The pictures give way before anything else does. */}
+				<div className="flex min-h-[138px] flex-[0_1_248px] flex-col gap-2">
+					<div aria-hidden className="flex min-h-0 flex-1 gap-2 overflow-x-auto overflow-y-hidden px-4 [scrollbar-width:none]">
 						{clips.map((clip) => (
 							<span
 								key={clip.id}
-								className="relative h-24 w-13.5 shrink-0 overflow-hidden rounded-md bg-muted"
+								className="relative aspect-9/16 h-full shrink-0 overflow-hidden rounded-[10px] bg-muted"
 							>
 								<ClipPicture src={clip.picture} label={`Klip ${places.get(clip.id)}`} />
-								{notes.has(clip.id) && <NoteIcon className="absolute bottom-1 left-1 size-4" />}
+								{notes.has(clip.id) && <NoteIcon className="absolute bottom-2.5 left-2.5 size-4.5" />}
 							</span>
 						))}
 					</div>
 					<p className="px-4 text-sm text-muted-foreground tabular-nums">{toSendText(clips.length)}</p>
 				</div>
-				<div className="flex flex-col gap-4 px-4">
+				<div className="flex shrink-0 flex-col gap-4 px-4">
 					<div className="flex flex-col gap-1.5">
 						<h2 id="reel-notes" className="text-2xl font-semibold tracking-tight text-balance">
 							Jaka ma być ta rolka?

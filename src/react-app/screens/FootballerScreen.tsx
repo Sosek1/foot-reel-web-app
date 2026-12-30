@@ -480,7 +480,7 @@ export function FootballerScreen({
 						clips={savedClips}
 						places={places}
 						picked={picked}
-						inReel={inReel}
+						reels={reels}
 						notes={notes}
 						gone={gone}
 						onToggle={draft.toggle}
@@ -555,6 +555,14 @@ export function FootballerScreen({
 						order={over.order}
 						clips={known}
 						places={places}
+						onRestart={
+							left === 0 && pool.length > 0
+								? () => {
+										watchFrom(pool[0]!.id);
+										back.clear();
+									}
+								: undefined
+						}
 						onWatch={toWatching}
 						onReels={toReels}
 					/>
@@ -666,7 +674,7 @@ export function FootballerScreen({
 						places={places}
 						watched={watched}
 						saved={saved}
-						inReel={inReel}
+						reels={reels}
 						notes={notes}
 						filter={filter}
 						onFilter={setFilter}
