@@ -369,7 +369,7 @@ SQL first, then the code. The column is empty for every clip, so nothing changes
 
 #### Manual
 
-- [ ] 1.10 The user ran `sql/006-clip-removal.sql` and it returned `rls` true, `open_grants` 0, `clips_grants` `DELETE, INSERT, SELECT`, `clips_updates` `removed_at`
+- [x] 1.10 The user ran `sql/006-clip-removal.sql` and it returned `rls` true, `open_grants` 0, `clips_grants` `DELETE, INSERT, SELECT`, `clips_updates` `removed_at` — 213952e
 
 ### Phase 2: The administrator sees what was removed
 
