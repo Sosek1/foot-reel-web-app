@@ -1,10 +1,10 @@
 ---
 change_id: admin-order-view
 title: Work on an order and its finished reel as the prototype shows
-status: impl_reviewed
+status: archived
 created: 2026-12-31
 updated: 2026-12-31
-archived_at: null
+archived_at: 2026-12-31T14:59:46Z
 ---
 
 ## Notes
