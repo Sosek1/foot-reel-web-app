@@ -1,45 +1,39 @@
-// The "Piłkarze" tab: the footballers, and adding one.
-import { useCallback, useEffect, useState } from "react";
+// The "Piłkarze" tab: the footballers, those who wait for a reel first, and adding one.
+import { useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { api, type ApiResult, type Footballer } from "@/lib/api";
+import type { ApiResult, FootballerList, ListedFootballer } from "@/lib/api";
+import { clipCountText, ordersText, waitingFirst } from "@/lib/footballers";
+import type { Fresh } from "@/lib/fresh";
 import { initials } from "@/lib/initials";
 import { AddFootballerDialog } from "./AddFootballerDialog";
 import { PasswordDialog, type Credentials } from "./PasswordDialog";
-
-type List =
-	| { kind: "loading" }
-	| { kind: "failed" }
-	| { kind: "loaded"; footballers: Footballer[] };
+import { StaleNotice } from "./StaleNotice";
 
 type Open = { kind: "add" } | { kind: "password"; credentials: Credentials } | null;
 
 export function Footballers({
+	list,
+	onRetry,
+	onRefresh,
+	onAnew,
 	onRefused,
 	onOpen,
 }: {
+	list: Fresh<FootballerList>;
+	onRetry: () => void;
+	/** Fetches the list again in the background. */
+	onRefresh: () => void;
+	/** Fetches it again, showing none until it is here. */
+	onAnew: () => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
-	onOpen: (footballer: Footballer) => void;
+	onOpen: (footballer: ListedFootballer) => void;
 }) {
-	const [list, setList] = useState<List>({ kind: "loading" });
 	const [open, setOpen] = useState<Open>(null);
 	const [unclear, setUnclear] = useState(false);
-
-	const load = useCallback(() => {
-		void api<{ footballers: Footballer[] }>("/api/admin/footballers").then((result) => {
-			if (result.ok) setList({ kind: "loaded", footballers: result.data.footballers });
-			else if (!onRefused(result)) setList({ kind: "failed" });
-		});
-	}, [onRefused]);
-
-	useEffect(load, [load]);
-
-	const reload = () => {
-		setList({ kind: "loading" });
-		load();
-	};
+	const footballers = list.kind === "loaded" ? waitingFirst(list.data.footballers) : null;
 
 	function add() {
 		setUnclear(false);
@@ -73,12 +67,19 @@ export function Footballers({
 			{list.kind === "failed" && (
 				<div className="flex flex-col items-start gap-3">
 					<p role="alert">Nie udało się pobrać listy piłkarzy.</p>
-					<Button variant="outline" className="h-11" onClick={reload}>
+					<Button variant="outline" className="h-11" onClick={onRetry}>
 						Spróbuj ponownie
 					</Button>
 				</div>
 			)}
-			{list.kind === "loaded" && list.footballers.length === 0 && (
+			{list.kind === "loaded" && list.stale && (
+				<StaleNotice
+					text="Nie udało się odświeżyć listy. To, co widać, może być nieaktualne."
+					retrying={list.retrying}
+					onRetry={onRetry}
+				/>
+			)}
+			{footballers?.length === 0 && (
 				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 text-center">
 					<h2 className="text-lg font-semibold tracking-tight">Nie ma jeszcze piłkarzy</h2>
 					<p className="text-sm text-pretty text-muted-foreground">
@@ -89,9 +90,9 @@ export function Footballers({
 					</Button>
 				</div>
 			)}
-			{list.kind === "loaded" && list.footballers.length > 0 && (
+			{footballers && footballers.length > 0 && (
 				<ul className="-mx-4">
-					{list.footballers.map((footballer) => (
+					{footballers.map((footballer) => (
 						<li key={footballer.id}>
 							<button
 								type="button"
@@ -106,9 +107,17 @@ export function Footballers({
 								</span>
 								<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 									<span className="truncate text-sm font-medium">{footballer.name}</span>
-									<span className="truncate text-sm text-muted-foreground">{footballer.email}</span>
+									<span className="truncate text-sm text-muted-foreground">
+										{clipCountText(footballer.clips)}
+									</span>
 								</span>
-								<ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+								{footballer.waiting > 0 && (
+									<span className="flex shrink-0 items-center gap-2 text-sm font-medium">
+										<span aria-hidden className="size-2 rounded-full bg-saved" />
+										{ordersText(footballer.waiting)}
+									</span>
+								)}
+								<ChevronRight aria-hidden className="size-[18px] shrink-0 text-muted-foreground" />
 							</button>
 						</li>
 					))}
@@ -125,17 +134,17 @@ export function Footballers({
 					onUnclear={() => {
 						setOpen(null);
 						setUnclear(true);
-						reload();
+						onAnew();
 					}}
 				/>
 			)}
 			{open?.kind === "password" && (
 				<PasswordDialog
 					credentials={open.credentials}
-					// Not earlier: a refused reload would leave this screen and lose the password.
+					// Not earlier: the list is not refreshed beneath a password that is shown once.
 					onClose={() => {
 						setOpen(null);
-						load();
+						onRefresh();
 					}}
 				/>
 			)}

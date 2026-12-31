@@ -129,7 +129,7 @@ export const afterFailure = (failedAt: number | undefined, now: number) =>
 	failedAt === undefined || now - failedAt > FAILURE_FORGOTTEN_MS ? "retry" : "show";
 
 /** Polish has one form for 1, one for 2-4 (but not 12-14), and one for the rest. */
-function form(count: number, one: string, few: string, many: string) {
+export function form(count: number, one: string, few: string, many: string) {
 	if (count === 1) return one;
 	const [unit, pair] = [count % 10, count % 100];
 	return unit >= 2 && unit <= 4 && (pair < 12 || pair > 14) ? few : many;

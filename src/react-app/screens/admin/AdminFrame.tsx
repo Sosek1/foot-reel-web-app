@@ -12,6 +12,7 @@ export function AdminFrame({
 	tab,
 	onTab,
 	initials,
+	waiting,
 	view,
 	over,
 	cover,
@@ -20,6 +21,8 @@ export function AdminFrame({
 	tab: AdminTab;
 	onTab: (tab: AdminTab) => void;
 	initials: string;
+	/** Some footballer waits for a reel. */
+	waiting: boolean;
 	/** Changes with the screen shown, so that the next one starts at its top. */
 	view: string;
 	/** A screen over the tab, with the menu still in reach. The tab stays as it was beneath it. */
@@ -38,12 +41,20 @@ export function AdminFrame({
 	const item = (own: AdminTab, label: string, icon: ReactNode) => (
 		<button
 			type="button"
-			aria-label={label}
+			aria-label={own === "footballers" && waiting ? `${label}, ktoś czeka na rolkę` : label}
 			aria-current={tab === own ? "page" : undefined}
 			onClick={() => onTab(own)}
 			className={`flex flex-1 items-center justify-center gap-3 rounded-full text-sm md:h-12 md:flex-none md:justify-start md:rounded-lg md:px-3 ${tab === own ? "text-foreground md:bg-secondary" : "text-muted-foreground"}`}
 		>
-			{icon}
+			<span className="relative flex">
+				{icon}
+				{own === "footballers" && waiting && (
+					<span
+						aria-hidden
+						className="absolute -top-0.5 -right-1 size-2 rounded-full bg-saved"
+					/>
+				)}
+			</span>
 			<span className="hidden md:block">{label}</span>
 		</button>
 	);

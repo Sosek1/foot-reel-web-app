@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ApiResult, Footballer, PoolClip } from "@/lib/api";
+import type { ApiResult, Footballer, FootballerList, PoolClip } from "@/lib/api";
+import { someoneWaits } from "@/lib/footballers";
 import { initials } from "@/lib/initials";
 import { useBack } from "@/lib/use-back";
+import { useFresh } from "@/lib/use-fresh";
+import { useOnChange } from "@/lib/use-on-change";
 import { useReelUpload } from "@/lib/use-reel-upload";
 import { useUpload } from "@/lib/use-upload";
 import { AdminClipPreview } from "./admin/AdminClipPreview";
@@ -121,6 +124,27 @@ export function AdminScreen({
 		} else void go();
 	}
 
+	// One list for the panel: the footballers, the choice of a recipient and the menu's dot.
+	const listed = useFresh<FootballerList>("/api/admin/footballers", refused);
+	const { refresh } = listed;
+	// Refreshed when it is come to, when a screen over the tabs closes, and whenever the counts
+	// may have changed: a reel added or removed, clips sent or one deleted.
+	useOnChange(tab === "footballers" || tab === "send" ? tab : null, refresh);
+	const covered = screens.length > 0;
+	useOnChange(covered, () => {
+		if (!covered) refresh();
+	});
+	useOnChange(reelState, refresh);
+	useOnChange(ordersVersion, refresh);
+	useOnChange(poolVersion, refresh);
+	useOnChange(publishing, refresh);
+	const listing = {
+		list: listed.state,
+		onRetry: listed.retry,
+		onRefresh: listed.refresh,
+		onAnew: listed.anew,
+	};
+
 	// Safari on an iPhone does not ask.
 	const anyUnfinished = unfinished || reel.unfinished;
 	useEffect(() => {
@@ -208,6 +232,7 @@ export function AdminScreen({
 				back.clear();
 			}}
 			initials={initials(user.name)}
+			waiting={listed.state.kind === "loaded" && someoneWaits(listed.state.data)}
 			view={tab}
 			over={
 				page ? (
@@ -305,6 +330,7 @@ export function AdminScreen({
 		>
 			{tab === "footballers" && (
 				<Footballers
+					{...listing}
 					onRefused={refused}
 					onOpen={(footballer) => back.open({ kind: "footballer", footballer })}
 				/>
@@ -312,6 +338,7 @@ export function AdminScreen({
 			{tab === "send" && (
 				<SendClips
 					upload={upload}
+					listing={listing}
 					onRefused={refused}
 					onChangeRecipient={() => leaving(() => upload.choose(null))}
 					onSeeClips={(footballer) => {

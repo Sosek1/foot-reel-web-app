@@ -40,6 +40,16 @@ export async function api<T>(
 
 export type Footballer = { id: string; name: string; email: string };
 
+type Counts = { waiting: number; reels: number; clips: number };
+
+/** A footballer on the administrator's list: orders without and with a reel, and clips kept. */
+export type ListedFootballer = Footballer & Counts;
+
+/** An owner of orders whose account is no longer a footballer's. */
+export type UnknownFootballer = { id: string } & Counts;
+
+export type FootballerList = { footballers: ListedFootballer[]; unknown: UnknownFootballer[] };
+
 /** The account may or may not have changed: the request got no clear answer. */
 export const isUnclear = (result: ApiResult<unknown>) =>
 	!result.ok && (result.status === 0 || result.status >= 500);

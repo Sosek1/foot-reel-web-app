@@ -1,8 +1,9 @@
 // The "Wyślij klipy" tab: choose the footballer, watch the files arrive, send them all at once.
-import { useCallback, useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { ChevronRight, CircleCheck, Upload as UploadIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api, type ApiResult, type Footballer } from "@/lib/api";
+import type { ApiResult, Footballer, FootballerList } from "@/lib/api";
+import type { Fresh } from "@/lib/fresh";
 import { initials } from "@/lib/initials";
 import { MAX_FILES, type UploadItem } from "@/lib/upload";
 import type { Upload } from "@/lib/use-upload";
@@ -10,6 +11,7 @@ import { REASONS } from "@/lib/sending";
 import { clipsText } from "@/lib/watching";
 import { AddFootballerDialog } from "./AddFootballerDialog";
 import { PasswordDialog, type Credentials } from "./PasswordDialog";
+import { StaleNotice } from "./StaleNotice";
 
 function stateText({ state, percent, reason }: UploadItem) {
 	switch (state) {
@@ -32,19 +34,31 @@ function stateText({ state, percent, reason }: UploadItem) {
 
 const isBad = ({ state }: UploadItem) => state === "failed" || state === "rejected";
 
+/** The panel's list of footballers, and what fetches it again. */
+export type Listing = {
+	list: Fresh<FootballerList>;
+	onRetry: () => void;
+	onRefresh: () => void;
+	onAnew: () => void;
+};
+
 export function SendClips({
 	upload,
+	listing,
 	onRefused,
 	onChangeRecipient,
 	onSeeClips,
 }: {
 	upload: Upload;
+	listing: Listing;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onChangeRecipient: () => void;
 	onSeeClips: (footballer: Footballer) => void;
 }) {
-	if (!upload.recipient) return <Recipients onRefused={onRefused} onChoose={upload.choose} />;
+	if (!upload.recipient) {
+		return <Recipients {...listing} onRefused={onRefused} onChoose={upload.choose} />;
+	}
 	if (upload.done) {
 		return <Sent upload={upload} footballer={upload.recipient} onSeeClips={onSeeClips} />;
 	}
@@ -72,35 +86,21 @@ function Person({ footballer, size }: { footballer: Footballer; size: "size-10" 
 	);
 }
 
-type List =
-	| { kind: "loading" }
-	| { kind: "failed" }
-	| { kind: "loaded"; footballers: Footballer[] };
-
 function Recipients({
+	list,
+	onRetry,
+	onRefresh,
+	onAnew,
 	onRefused,
 	onChoose,
-}: {
+}: Listing & {
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onChoose: (footballer: Footballer) => void;
 }) {
-	const [list, setList] = useState<List>({ kind: "loading" });
 	const [adding, setAdding] = useState(false);
 	const [password, setPassword] = useState<Credentials | null>(null);
-
-	const load = useCallback(() => {
-		void api<{ footballers: Footballer[] }>("/api/admin/footballers").then((result) => {
-			if (result.ok) setList({ kind: "loaded", footballers: result.data.footballers });
-			else if (!onRefused(result)) setList({ kind: "failed" });
-		});
-	}, [onRefused]);
-
-	useEffect(load, [load]);
-
-	const reload = () => {
-		setList({ kind: "loading" });
-		load();
-	};
+	// Alphabetical, as the server gives them; accounts that are no footballer's are never offered.
+	const footballers = list.kind === "loaded" ? list.data.footballers : null;
 
 	return (
 		<>
@@ -111,12 +111,19 @@ function Recipients({
 			{list.kind === "failed" && (
 				<div className="flex flex-col items-start gap-3">
 					<p role="alert">Nie udało się pobrać listy piłkarzy.</p>
-					<Button variant="outline" className="h-11" onClick={reload}>
+					<Button variant="outline" className="h-11" onClick={onRetry}>
 						Spróbuj ponownie
 					</Button>
 				</div>
 			)}
-			{list.kind === "loaded" && list.footballers.length === 0 && (
+			{list.kind === "loaded" && list.stale && (
+				<StaleNotice
+					text="Nie udało się odświeżyć listy. To, co widać, może być nieaktualne."
+					retrying={list.retrying}
+					onRetry={onRetry}
+				/>
+			)}
+			{footballers?.length === 0 && (
 				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 text-center">
 					<h2 className="text-lg font-semibold tracking-tight">Nie ma jeszcze piłkarzy</h2>
 					<p className="text-sm text-pretty text-muted-foreground">
@@ -127,9 +134,9 @@ function Recipients({
 					</Button>
 				</div>
 			)}
-			{list.kind === "loaded" && list.footballers.length > 0 && (
+			{footballers && footballers.length > 0 && (
 				<ul className="-mx-4">
-					{list.footballers.map((footballer) => (
+					{footballers.map((footballer) => (
 						<li key={footballer.id}>
 							<button
 								type="button"
@@ -155,7 +162,7 @@ function Recipients({
 					// The list shows whether the account came to be.
 					onUnclear={() => {
 						setAdding(false);
-						reload();
+						onAnew();
 					}}
 				/>
 			)}
@@ -164,7 +171,7 @@ function Recipients({
 					credentials={password}
 					onClose={() => {
 						setPassword(null);
-						load();
+						onRefresh();
 					}}
 				/>
 			)}

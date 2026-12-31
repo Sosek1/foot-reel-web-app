@@ -7,6 +7,7 @@ import { sentDay } from "@/lib/notes";
 import type { ReelUpload } from "@/lib/reel-upload";
 import { orderText } from "@/lib/watching";
 import { ClipPicture } from "../footballer/ClipTile";
+import { StaleNotice } from "./StaleNotice";
 
 type List = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; orders: AdminOrderSummary[] };
 
@@ -79,23 +80,14 @@ export function AdminOrders({
 				</div>
 			)}
 			{list.kind === "loaded" && stale && (
-				// Stays in sight: the list may be far down when it is come back to.
-				<div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 flex flex-col items-start gap-3 bg-background px-4 py-2">
-					<p role="alert">
-						Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne.
-					</p>
-					<Button
-						variant="outline"
-						className="h-11"
-						disabled={retrying}
-						onClick={() => {
-							setRetrying(true);
-							load();
-						}}
-					>
-						{retrying ? "Odświeżam…" : "Spróbuj ponownie"}
-					</Button>
-				</div>
+				<StaleNotice
+					text="Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne."
+					retrying={retrying}
+					onRetry={() => {
+						setRetrying(true);
+						load();
+					}}
+				/>
 			)}
 			{list.kind === "loaded" && list.orders.length === 0 && (
 				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 text-center">
