@@ -94,35 +94,12 @@ function order(owner: string, clipIds: string[], createdAt: string, notes = "") 
 	return id;
 }
 
-function reel(owner: string, orderId: string) {
-	const id = crypto.randomUUID();
-	tables.reels.push({
-		id,
-		footballer_id: owner,
-		order_id: orderId,
-		original_name: "rolka.mp4",
-		size_bytes: 1,
-		created_at: "2026-04-01T00:00:00+00:00",
-	});
-	r2.objects.set(`footballers/${owner}/reels/${orderId}/${id}.mp4`, 1);
-	return id;
-}
-
 const path = (link: string) => new URL(link).pathname;
 
 async function expectError(response: Response, status: number, error: string) {
 	expect(response.status).toBe(status);
 	expect(await response.json()).toEqual({ error });
 }
-
-type Listed = {
-	id: string;
-	footballer: { id: string; name: string | null };
-	clipCount: number;
-	createdAt: string;
-	picture: string;
-	hasReel: boolean;
-};
 
 type One = {
 	id: string;
@@ -133,89 +110,11 @@ type One = {
 };
 
 describe("GET /api/admin/orders", () => {
-	it("lists every footballer's orders, newest first", async () => {
-		const first = clip(franek);
-		const older = order(franek, [first, clip(franek)], "2026-02-01T10:00:00+00:00", "secret note");
-		const theirs = clip(olek);
-		const newer = order(olek, [theirs], "2026-03-01T10:00:00+00:00");
+	// Orders are reached from their footballer's page.
+	it("is gone", async () => {
+		order(franek, [clip(franek)], "2026-02-01T10:00:00+00:00");
 
-		const response = await get("orders");
-
-		expect(response.status).toBe(200);
-		const { orders } = (await response.json()) as { orders: Listed[] };
-		expect(orders.map((one) => ({ ...one, picture: path(one.picture) }))).toEqual([
-			{
-				id: newer,
-				footballer: { id: olek, name: "Olek" },
-				clipCount: 1,
-				createdAt: "2026-03-01T10:00:00+00:00",
-				hasReel: false,
-				picture: `/foot-reel-clips/footballers/${olek}/${theirs}.jpg`,
-			},
-			{
-				id: older,
-				footballer: { id: franek, name: "Franek" },
-				clipCount: 2,
-				createdAt: "2026-02-01T10:00:00+00:00",
-				hasReel: false,
-				picture: `/foot-reel-clips/footballers/${franek}/${first}.jpg`,
-			},
-		]);
-		expect(new URL(orders[0]!.picture).searchParams.get("X-Amz-Signature")).toBeTruthy();
-	});
-
-	const listed = async () => {
-		const { orders } = (await (await get("orders")).json()) as { orders: Listed[] };
-		return orders.map(({ id, hasReel }) => [id, hasReel]);
-	};
-
-	it("says which orders have a reel, and keeps them newest first", async () => {
-		const waiting = order(franek, [clip(franek)], "2026-03-01T10:00:00+00:00");
-		const done = order(franek, [clip(franek)], "2026-02-01T10:00:00+00:00");
-		const theirs = order(olek, [clip(olek)], "2026-01-01T10:00:00+00:00");
-		reel(franek, done);
-
-		expect(await listed()).toEqual([
-			[waiting, false],
-			[done, true],
-			[theirs, false],
-		]);
-	});
-
-	it("lists an order with two reels once, and as waiting after its reel is removed", async () => {
-		const id = order(franek, [clip(franek)], "2026-02-01T10:00:00+00:00");
-		const reels = [reel(franek, id), reel(franek, id)];
-		expect(await listed()).toEqual([[id, true]]);
-
-		tables.reels.splice(1);
-		const removed = await app.request(
-			`/api/admin/orders/${id}/reel/${reels[0]}`,
-			{
-				method: "DELETE",
-				headers: { cookie: cookies.admin, "content-type": "application/json" },
-			},
-			env,
-		);
-
-		expect(removed.ok).toBe(true);
-		expect(await listed()).toEqual([[id, false]]);
-	});
-
-	it("counts a reel beyond the first 1000 rows", async () => {
-		const many = order(franek, [clip(franek)], "2026-02-01T10:00:00+00:00");
-		const last = order(olek, [clip(olek)], "2026-01-01T10:00:00+00:00");
-		for (let i = 0; i < 1000; i++) reel(franek, many);
-		reel(olek, last);
-		tables.reels.at(-1)!.created_at = "2025-01-01T00:00:00+00:00";
-
-		expect(await listed()).toEqual([
-			[many, true],
-			[last, true],
-		]);
-	});
-
-	it("gives an empty list", async () => {
-		expect(await (await get("orders")).json()).toEqual({ orders: [] });
+		expect((await get("orders")).status).toBe(404);
 	});
 });
 
@@ -264,11 +163,9 @@ describe("GET /api/admin/orders/:id", () => {
 		auth.users.get(franek)!.app_metadata.role = "former";
 
 		const { order: one } = (await (await get(`orders/${id}`)).json()) as { order: One };
-		const { orders } = (await (await get("orders")).json()) as { orders: Listed[] };
 
 		expect(one.footballer).toEqual({ id: franek, name: null });
 		expect(one.clips[0]!.name).toBe("01_06m10s.mp4");
-		expect(orders[0]!.footballer).toEqual({ id: franek, name: null });
 	});
 
 	it("answers 404 for an unknown and a malformed ID", async () => {
@@ -316,7 +213,6 @@ describe("the new routes", () => {
 		const id = clip(franek, "Kowalski gol.mp4");
 		const orderId = order(franek, [id], "2026-02-01T10:00:00+00:00", "secret note");
 		return {
-			list: "orders",
 			one: `orders/${orderId}`,
 			download: `footballers/${franek}/clips/${id}/download`,
 		};
@@ -330,9 +226,6 @@ describe("the new routes", () => {
 	});
 
 	it.each([
-		["list", "orders", "storage_unavailable"],
-		["list", "reels", "storage_unavailable"],
-		["list", "accounts", "auth_unavailable"],
 		["one", "orders", "storage_unavailable"],
 		["one", "clips", "storage_unavailable"],
 		["one", "accounts", "auth_unavailable"],

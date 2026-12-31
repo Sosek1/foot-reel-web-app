@@ -3,6 +3,7 @@ import {
 	clipCountText,
 	excerpt,
 	ordersText,
+	search,
 	someoneWaits,
 	startTab,
 	waitingFirst,
@@ -75,5 +76,31 @@ describe("excerpt", () => {
 		["   \n ", "3 klipy"],
 	])("shortens %j to %j", (notes, text) => {
 		expect(excerpt(notes, 3)).toBe(text);
+	});
+});
+
+describe("search", () => {
+	const people = [
+		{ name: "Jan Zając", email: "jan@klub.pl" },
+		{ name: "Łukasz Nowak", email: "lukasz@example.com" },
+		{ name: null, email: null },
+	];
+	const found = (query: string) => search(people, query).map(({ name }) => name);
+
+	it.each([
+		["zajac", ["Jan Zając"]],
+		["Zając", ["Jan Zając"]],
+		["Łuk", ["Łukasz Nowak"]],
+		["luk", ["Łukasz Nowak"]],
+		["klub.pl", ["Jan Zając"]],
+		["  nowak  ", ["Łukasz Nowak"]],
+		["kowalski", []],
+		["nieznany pilkarz", [null]],
+	])("finds %j", (query, names) => {
+		expect(found(query)).toEqual(names);
+	});
+
+	it("gives everyone for an empty search", () => {
+		expect(search(people, "  ")).toEqual(people);
 	});
 });

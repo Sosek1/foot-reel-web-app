@@ -92,6 +92,43 @@ describe("the phone's Back", () => {
 		expect(depth()).toBe(0);
 	});
 
+	it.each([
+		["one screen", ["password"], false],
+		["two screens", ["page", "order"], false],
+		["one screen and the guard", ["password"], true],
+		["two screens and the guard", ["page", "order"], true],
+	])("replaces during a close that is on its way, with %s", (_, stack, guard) => {
+		const { back, arrive, open, depth } = setup();
+		if (guard) back.guard(() => {});
+		const beneath = guard ? 1 : 0;
+		for (const screen of stack) back.open(screen);
+
+		back.close();
+		back.replace("next");
+		arrive();
+
+		expect(open()).toEqual(["next"]);
+		expect(depth()).toBe(beneath + 1);
+
+		back.close();
+		arrive();
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(beneath);
+	});
+
+	it("leaves nothing when everything is cleared right after such a replace", () => {
+		const { back, arrive, open, depth } = setup();
+		back.open("password");
+
+		back.close();
+		back.replace("next");
+		back.clear();
+		arrive();
+
+		expect(open()).toEqual([]);
+		expect(depth()).toBe(0);
+	});
+
 	it("closes everything at once", () => {
 		const { back, arrive, open, depth } = setup();
 		back.open("pick");

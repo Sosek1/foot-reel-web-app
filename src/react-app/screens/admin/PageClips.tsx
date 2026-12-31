@@ -58,7 +58,7 @@ export function PageClips({
 				</p>
 			)}
 			{list.kind === "loaded" && list.clips.length > 0 && (
-				<ul aria-label="Klipy w puli" className="-mx-4 grid grid-cols-3 gap-0.5 md:grid-cols-6">
+				<ul aria-label="Klipy w puli" className="-mx-4 grid grid-cols-3 gap-0.5 md:mx-0 md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))] md:gap-1 md:overflow-hidden md:rounded-lg">
 					{list.clips.map((clip) => (
 						<li key={clip.id} className="relative aspect-9/16 overflow-hidden bg-muted">
 							<button

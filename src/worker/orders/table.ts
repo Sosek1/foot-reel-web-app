@@ -45,15 +45,6 @@ export function createOrdersTable(env: Env) {
 					.order("id")
 					.range(from, to),
 			),
-		/** Every footballer's orders, newest first. */
-		listAll: () =>
-			readAll<StoredOrderRow>("list all orders", (from, to) =>
-				orders()
-					.select("*")
-					.order("created_at", { ascending: false })
-					.order("id")
-					.range(from, to),
-			),
 		/** Whose every order is, for counting. */
 		listOwners: () =>
 			readAll<Pick<OrderRow, "id" | "footballer_id">>("list order owners", (from, to) =>

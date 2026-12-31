@@ -1,23 +1,30 @@
 // The "Piłkarze" tab: the footballers, those who wait for a reel first, and adding one.
 import { useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Search } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { ApiResult, FootballerList, ListedFootballer, UnknownFootballer } from "@/lib/api";
-import { clipCountText, ordersText, waitingFirst } from "@/lib/footballers";
+import { clipCountText, ordersText, search, waitingFirst } from "@/lib/footballers";
 import type { Fresh } from "@/lib/fresh";
 import { initials } from "@/lib/initials";
 import { AddFootballerDialog } from "./AddFootballerDialog";
+import { FootballersTable } from "./FootballersTable";
 import { PasswordDialog, type Credentials } from "./PasswordDialog";
 import { StaleNotice } from "./StaleNotice";
 
-type Open = { kind: "add" } | { kind: "password"; credentials: Credentials } | null;
+/** A row of the list: a footballer, or an account that is no longer one. */
+export type Row =
+	| ListedFootballer
+	| (UnknownFootballer & { name: null; email: null });
 
 export function Footballers({
 	list,
 	onRetry,
 	onRefresh,
 	onAnew,
+	adding,
+	onAdding,
 	onRefused,
 	onOpen,
 }: {
@@ -27,28 +34,33 @@ export function Footballers({
 	onRefresh: () => void;
 	/** Fetches it again, showing none until it is here. */
 	onAnew: () => void;
+	/** The window for adding a footballer is open. */
+	adding: boolean;
+	onAdding: (adding: boolean) => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
-	onOpen: (footballer: ListedFootballer | (UnknownFootballer & { name: null; email: null })) => void;
+	onOpen: (footballer: Row) => void;
 }) {
-	const [open, setOpen] = useState<Open>(null);
+	/** The new footballer's password, shown once. */
+	const [password, setPassword] = useState<Credentials | null>(null);
+	const [query, setQuery] = useState("");
 	const [unclear, setUnclear] = useState(false);
 	const footballers = list.kind === "loaded" ? waitingFirst(list.data.footballers) : null;
 	/** Owners of orders who are not footballers any more: a row each, after all the others. */
 	const unknown = list.kind === "loaded" ? list.data.unknown : [];
-	const rows = [
+	const rows: Row[] = [
 		...(footballers ?? []),
-		...unknown.map((one) => ({ ...one, name: null, email: null })),
+		...unknown.map((one) => ({ ...one, name: null, email: null }) as const),
 	];
 
 	function add() {
 		setUnclear(false);
-		setOpen({ kind: "add" });
+		onAdding(true);
 	}
 
 	return (
 		<>
-			<div className="flex items-center justify-between gap-3">
+			<div className="flex items-center justify-between gap-3 md:hidden">
 				<h1 className="text-xl font-semibold tracking-tight">Piłkarze</h1>
 				<button
 					type="button"
@@ -97,7 +109,7 @@ export function Footballers({
 				</div>
 			)}
 			{rows.length > 0 && (
-				<ul className="-mx-4">
+				<ul className="-mx-4 md:hidden">
 					{rows.map((footballer) => (
 						<li key={footballer.id}>
 							<button
@@ -135,26 +147,48 @@ export function Footballers({
 				</ul>
 			)}
 
-			{open?.kind === "add" && (
+			{rows.length > 0 && (
+				<div className="@container hidden flex-col gap-4 md:flex">
+					<div className="relative w-70 max-w-full">
+						<Search
+							aria-hidden
+							className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+						/>
+						<Input
+							type="search"
+							aria-label="Szukaj piłkarza"
+							placeholder="Szukaj piłkarza"
+							className="h-9 pl-8"
+							value={query}
+							onChange={(event) => setQuery(event.target.value)}
+						/>
+					</div>
+					<FootballersTable rows={search(rows, query)} onOpen={onOpen} />
+				</div>
+			)}
+
+			{adding && (
 				<AddFootballerDialog
 					onRefused={onRefused}
-					onClose={() => setOpen(null)}
+					onClose={() => onAdding(false)}
 					onCreated={({ footballer, password }) => {
-						setOpen({ kind: "password", credentials: { email: footballer.email, password } });
+						setUnclear(false);
+						onAdding(false);
+						setPassword({ email: footballer.email, password });
 					}}
 					onUnclear={() => {
-						setOpen(null);
+						onAdding(false);
 						setUnclear(true);
 						onAnew();
 					}}
 				/>
 			)}
-			{open?.kind === "password" && (
+			{password && (
 				<PasswordDialog
-					credentials={open.credentials}
+					credentials={password}
 					// Not earlier: the list is not refreshed beneath a password that is shown once.
 					onClose={() => {
-						setOpen(null);
+						setPassword(null);
 						onRefresh();
 					}}
 				/>

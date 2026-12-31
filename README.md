@@ -119,6 +119,9 @@ beside a file name copies it, and "Pobierz" saves the file under the name it was
 Orders of an account that is no longer a footballer's are reached through the row "Nieznany piłkarz"
 at the end of the list.
 
+From 768 px the panel has a side column with every footballer, a path at the top and, on the list, a
+table with search.
+
 "Dodaj gotową rolkę" in an order takes one MP4 of up to 100 MB. It is watched first, beside the
 footballer's name, and reaches the footballer only after "Wyślij"; a file that this browser cannot
 play cannot be sent. "Podmień" replaces the reel and "Usuń" removes it, also after the footballer has

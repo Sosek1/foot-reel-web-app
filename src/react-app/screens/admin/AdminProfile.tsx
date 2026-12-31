@@ -12,6 +12,7 @@ export function AdminProfile({
 }) {
 	return (
 		<>
+			<h1 className="sr-only md:hidden">Profil</h1>
 			<div className="flex items-center gap-4 py-2">
 				<span
 					aria-hidden
@@ -20,7 +21,7 @@ export function AdminProfile({
 					{initials(user.name)}
 				</span>
 				<div className="min-w-0">
-					<h1 className="text-lg font-semibold tracking-tight break-words">{user.name}</h1>
+					<p className="text-lg font-semibold tracking-tight break-words">{user.name}</p>
 					<p className="text-sm break-all text-muted-foreground">{user.email}</p>
 					<p className="text-sm text-muted-foreground">Administrator</p>
 				</div>

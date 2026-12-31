@@ -67,7 +67,8 @@ export function SendClips({
 	);
 }
 
-const Title = () => <h1 className="text-xl font-semibold tracking-tight">Wyślij klipy</h1>;
+/** On a wide screen the bar's path says it. */
+const Title = () => <h1 className="text-xl font-semibold tracking-tight md:hidden">Wyślij klipy</h1>;
 
 function Person({ footballer, size }: { footballer: Footballer; size: "size-10" | "size-11" }) {
 	return (
@@ -348,9 +349,10 @@ function Sent({
 		<div role="status" className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
 			<div className="flex flex-col items-center gap-1.5">
 				<CircleCheck aria-hidden className="size-11 text-saved" />
-				<h1 className="mt-1.5 text-xl font-semibold tracking-tight">
+				<h1 className="sr-only md:hidden">Wyślij klipy</h1>
+				<h2 className="mt-1.5 text-xl font-semibold tracking-tight">
 					Wysłano {clipsText(sent.length)}
-				</h1>
+				</h2>
 				<p className="text-sm text-pretty text-muted-foreground">
 					{footballer.name} ma je już w swoich klipach.
 				</p>

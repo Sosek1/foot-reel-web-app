@@ -16,6 +16,11 @@ export function createBack<Screen>(history: BackHistory) {
 	/** Moves of our own, whose arrival closes nothing. */
 	let own = 0;
 	let blocked = false;
+	/**
+	 * Screens shown already whose entry is not there yet: a push made while a close is on its way
+	 * would land beneath all screens.
+	 */
+	let unpushed = 0;
 	/** A close is on its way. A second tap before it arrives must not close the screen beneath. */
 	let closing = false;
 	/** Asked for when Back would leave the app, or null when it may. */
@@ -57,12 +62,13 @@ export function createBack<Screen>(history: BackHistory) {
 		},
 		snapshot: () => screens,
 		open(screen: Screen) {
-			push(floor() + screens.length + 1);
+			if (unpushed > 0) unpushed++;
+			else push(floor() + screens.length + 1);
 			show([...screens, screen]);
 		},
 		/** The screens' own back and close buttons go the same way as the phone's. */
 		close() {
-			if (blocked || closing || screens.length === 0) return;
+			if (blocked || closing || unpushed > 0 || screens.length === 0) return;
 			closing = true;
 			history.back();
 		},
@@ -71,6 +77,9 @@ export function createBack<Screen>(history: BackHistory) {
 			closing = false;
 			if (own > 0) {
 				own--;
+				if (own === 0) {
+					for (; unpushed > 0; unpushed--) push(floor() + screens.length - unpushed + 1);
+				}
 				settle();
 				return;
 			}
@@ -103,13 +112,23 @@ export function createBack<Screen>(history: BackHistory) {
 		block(value: boolean) {
 			blocked = value;
 		},
+		/** Puts one screen in the place of all, also while a close is on its way. */
 		replace(screen: Screen) {
-			if (screens.length === 0) push(floor() + 1);
-			else drop(screens.length - 1);
+			if (unpushed === 0) {
+				if (screens.length === 0) push(floor() + 1);
+				else if (closing) {
+					// The close drops one entry itself, and its arrival is then one of our own moves.
+					closing = false;
+					own++;
+					if (screens.length === 1) unpushed = 1;
+					else drop(screens.length - 2);
+				} else drop(screens.length - 1);
+			} else unpushed = 1;
 			show([screen]);
 		},
 		clear() {
-			let left = screens.length;
+			let left = screens.length - unpushed;
+			unpushed = 0;
 			// A close on its way drops one entry itself, and its arrival is then one of our own moves.
 			if (closing) {
 				closing = false;

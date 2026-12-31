@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ApiResult, Footballer, FootballerList, PageFootballer, PoolClip } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import type {
+	ApiResult,
+	Footballer,
+	FootballerList,
+	ListedFootballer,
+	PageFootballer,
+	PoolClip,
+} from "@/lib/api";
 import { someoneWaits, startTab, type PageTab } from "@/lib/footballers";
-import { initials } from "@/lib/initials";
+import { sentDay } from "@/lib/notes";
 import { useBack } from "@/lib/use-back";
 import { useFresh } from "@/lib/use-fresh";
 import { useOnChange } from "@/lib/use-on-change";
@@ -11,18 +19,19 @@ import { AdminClipPreview } from "./admin/AdminClipPreview";
 import { AdminFrame, type AdminTab, type Layer } from "./admin/AdminFrame";
 import { AdminOrderScreen } from "./admin/AdminOrder";
 import { AdminProfile } from "./admin/AdminProfile";
+import type { Crumb } from "./admin/AdminTopBar";
 import { DiscardDialog } from "./admin/DiscardDialog";
 import { FootballerPage } from "./admin/FootballerPage";
 import { CLIP_WORDS, REEL_WORDS } from "./admin/preview-words";
 import { ReelReview } from "./admin/ReelReview";
-import { Footballers } from "./admin/Footballers";
+import { Footballers, type Row } from "./admin/Footballers";
 import { SendClips } from "./admin/SendClips";
 import type { ScreenProps } from "./types";
 
 /** The screens over the tabs, in the order they can be opened. */
 type Over =
 	| { kind: "footballer"; footballer: PageFootballer; startsOn: PageTab }
-	| { kind: "order"; id: string; createdAt: string }
+	| { kind: "order"; id: string; createdAt: string; ready: boolean }
 	| {
 			kind: "preview";
 			footballerId: string;
@@ -58,6 +67,11 @@ export function AdminScreen({
 	/** Grows when a removal of a reel was answered. */
 	const [ordersVersion, setOrdersVersion] = useState(0);
 	const { back, screens } = useBack<Over>();
+	/** The window for adding a footballer, which the bar over a wide screen opens too. */
+	const [adding, setAdding] = useState(false);
+	/** Whether the open order has a reel, as far as it last loaded. */
+	const [loaded, setLoaded] = useState<{ id: string; ready: boolean } | null>(null);
+	const orderLoaded = useCallback((id: string, ready: boolean) => setLoaded({ id, ready }), []);
 
 	/** Leaves the screen if the server no longer lets this person in. */
 	const refused = useCallback(
@@ -216,11 +230,77 @@ export function AdminScreen({
 	const reelPreview = screens.find((screen) => screen.kind === "reel");
 	const review = screens.find((screen) => screen.kind === "review");
 
+	/** Once seen, what was sent is not shown again, and with nothing left the next files may be anyone's. */
+	function tidySent() {
+		// A sending that ended while another tab was open is still to be seen.
+		if (tab === "send" && done) {
+			upload.tidy();
+			if (!upload.items.some((item) => item.state === "failed")) upload.choose(null);
+		}
+	}
+
+	/** Also the open tab: it closes what is over it. */
+	function toTab(next: AdminTab) {
+		tidySent();
+		setTab(next);
+		back.clear();
+	}
+
+	const pageOf = (footballer: Row) =>
+		({
+			kind: "footballer",
+			footballer: { id: footballer.id, name: footballer.name, email: footballer.email },
+			startsOn: startTab(footballer),
+		}) as const;
+
+	/** From the column, wherever one is, straight to a footballer. */
+	function jump(footballer: ListedFootballer) {
+		tidySent();
+		setTab("footballers");
+		if (page?.footballer.id === footballer.id) {
+			if (order) back.close();
+		} else if (screens.length > 0) back.replace(pageOf(footballer));
+		else back.open(pageOf(footballer));
+	}
+
+	/** To sending, with the footballer of the open page chosen. */
+	function sendFromPage() {
+		if (!page) return;
+		const { id, name, email } = page.footballer;
+		if (name !== null && email !== null) sendTo({ id, name, email });
+	}
+
+	const pageName = page ? (page.footballer.name ?? "Nieznany piłkarz") : null;
+	const orderReady = order && (loaded?.id === order.id ? loaded.ready : order.ready);
+	const path: Crumb[] =
+		tab === "send"
+			? [{ text: "Wyślij klipy" }]
+			: tab === "profile"
+				? [{ text: "Profil" }]
+				: !pageName
+					? [{ text: "Piłkarze" }]
+					: order
+						? [
+								{ text: "Piłkarze", onClick: back.clear },
+								{ text: pageName, onClick: back.close },
+								{ text: `${orderReady ? "Rolka" : "Zamówienie"} z ${sentDay(order.createdAt)}` },
+							]
+						: [{ text: "Piłkarze", onClick: back.clear }, { text: pageName }];
+	const action =
+		tab !== "footballers" || order ? null : !page ? (
+			<Button onClick={() => setAdding(true)}>Dodaj piłkarza</Button>
+		) : page.footballer.name !== null ? (
+			<Button disabled={publishing} onClick={sendFromPage}>
+				Wyślij klipy
+			</Button>
+		) : null;
+
 	const layers: Layer[] = [];
 	if (page) {
 		const { footballer } = page;
 		layers.push({
 			key: footballer.id,
+			wide: true,
 			node: (
 				<FootballerPage
 					footballer={footballer}
@@ -233,10 +313,7 @@ export function AdminScreen({
 					onRefused={refused}
 					onHold={hold}
 					sending={publishing}
-					onSend={() => {
-						const { id, name, email } = footballer;
-						if (name !== null && email !== null) sendTo({ id, name, email });
-					}}
+					onSend={sendFromPage}
 					onPreview={(clip) =>
 						back.open({
 							kind: "preview",
@@ -246,7 +323,9 @@ export function AdminScreen({
 							pooled: { clip, footballerName: footballer.name ?? "Nieznany piłkarz" },
 						})
 					}
-					onOpenOrder={({ id, createdAt }) => back.open({ kind: "order", id, createdAt })}
+					onOpenOrder={({ id, createdAt, reel }) =>
+						back.open({ kind: "order", id, createdAt, ready: reel !== null })
+					}
 					onBack={back.close}
 				/>
 			),
@@ -260,6 +339,7 @@ export function AdminScreen({
 					orderId={order.id}
 					uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
 					reel={reel}
+					onLoaded={orderLoaded}
 					onCheck={(sent, file) =>
 						back.open({
 							kind: "review",
@@ -287,19 +367,15 @@ export function AdminScreen({
 	return (
 		<AdminFrame
 			tab={tab}
-			// Also the open one: it closes what is over it.
-			onTab={(next) => {
-				// Once seen, what was sent is not shown again, and with nothing left the next files may be
-				// anyone's. A sending that ended while another tab was open is still to be seen.
-				if (tab === "send" && done) {
-					upload.tidy();
-					if (!upload.items.some((item) => item.state === "failed")) upload.choose(null);
-				}
-				setTab(next);
-				back.clear();
-			}}
-			initials={initials(user.name)}
+			onTab={toTab}
+			user={user}
 			waiting={listed.state.kind === "loaded" && someoneWaits(listed.state.data)}
+			footballers={listed.state.kind === "loaded" ? listed.state.data.footballers : []}
+			openId={page?.footballer.id ?? null}
+			onFootballer={jump}
+			path={path}
+			action={action}
+			wide={tab === "footballers"}
 			view={tab}
 			over={layers}
 			cover={
@@ -347,18 +423,10 @@ export function AdminScreen({
 			{tab === "footballers" && (
 				<Footballers
 					{...listing}
+					adding={adding}
+					onAdding={setAdding}
 					onRefused={refused}
-					onOpen={(footballer) =>
-						back.open({
-							kind: "footballer",
-							footballer: {
-								id: footballer.id,
-								name: footballer.name,
-								email: footballer.email,
-							},
-							startsOn: startTab(footballer),
-						})
-					}
+					onOpen={(footballer) => back.open(pageOf(footballer))}
 				/>
 			)}
 			{tab === "send" && (

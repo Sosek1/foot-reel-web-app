@@ -33,3 +33,22 @@ export function excerpt(notes: string, clipCount: number) {
 		.join("");
 	return words.replace(/\s+/g, " ").trim() || clipsText(clipCount);
 }
+
+/** As typed into the search field: letter case and Polish letters do not matter. */
+const plain = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/ł/g, "l")
+		.normalize("NFD")
+		.replace(/\p{Mark}/gu, "");
+
+/** Those whose "name e-mail" holds the query. An account without a name goes by what is shown. */
+export function search<T extends { name: string | null; email: string | null }>(
+	list: readonly T[],
+	query: string,
+) {
+	const wanted = plain(query.trim());
+	return list.filter(({ name, email }) =>
+		plain(name === null ? "Nieznany piłkarz" : `${name} ${email}`).includes(wanted),
+	);
+}

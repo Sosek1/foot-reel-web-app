@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { UUID } from "../clips/clips.ts";
-import { adminOrder, listAdminOrders, type AdminOrderError } from "../orders/admin-orders.ts";
+import { adminOrder, type AdminOrderError } from "../orders/admin-orders.ts";
 import {
 	confirmReel,
 	discardReel,
@@ -43,11 +43,6 @@ const ids = createMiddleware<Ids>(async (c, next) => {
 
 /** Mounted behind the administrator's guard in `index.ts`. */
 export const adminOrderRoutes = new Hono<Ids>()
-	.get("/", async (c) => {
-		const result = await listAdminOrders(c.env);
-		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);
-		return c.json({ orders: result });
-	})
 	.get("/:id", async (c) => {
 		const result = await adminOrder(c.env, c.req.param("id"));
 		if (typeof result === "string") return c.json({ error: result }, STATUS[result]);

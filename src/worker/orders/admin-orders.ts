@@ -8,23 +8,12 @@ import { createClipsTable, createNotesTable } from "../clips/table.ts";
 import { toReel, type Reel } from "../reels/reels.ts";
 import { createReelsTable } from "../reels/table.ts";
 import { listOrders } from "./orders.ts";
-import { createOrdersTable, type StoredOrderRow } from "./table.ts";
+import { createOrdersTable } from "./table.ts";
 
 export type AdminOrderError = "not_found" | "auth_unavailable" | StorageError;
 
 /** The name is null when the account is no longer a footballer's. */
 type Sender = { id: string; name: string | null };
-
-export type AdminOrderSummary = {
-	id: string;
-	footballer: Sender;
-	clipCount: number;
-	createdAt: string;
-	/** A link to the first clip's picture, which may not be there. */
-	picture: string;
-	/** Whether the order has a reel: without one it still waits. */
-	hasReel: boolean;
-};
 
 /** Name and picture are null for a clip that is no longer in the pool, which has no note either. */
 export type AdminOrderClip = {
@@ -53,35 +42,6 @@ async function senders(env: Env): Promise<((id: string) => Sender) | "auth_unava
 	if (typeof footballers === "string") return "auth_unavailable";
 	const names = new Map(footballers.map(({ id, name }) => [id, name]));
 	return (id) => ({ id, name: names.get(id) ?? null });
-}
-
-export async function listAdminOrders(env: Env): Promise<AdminOrderSummary[] | AdminOrderError> {
-	const [rows, sender, reels] = await Promise.all([
-		createOrdersTable(env).listAll(),
-		senders(env),
-		createReelsTable(env).listAll(),
-	]);
-	if (typeof rows === "string") return rows;
-	if (typeof sender === "string") return sender;
-	if (typeof reels === "string") return reels;
-	const done = new Set(reels.map((reel) => reel.order_id));
-	const storage = createStorage(env);
-	const orders = await Promise.all(
-		rows.map(async (row: StoredOrderRow) => {
-			// The database refuses an order without clips.
-			const picture = await storage.signGet(pictureKey(row.footballer_id, row.clip_ids[0]!));
-			if (picture === "storage_unavailable") return null;
-			return {
-				id: row.id,
-				footballer: sender(row.footballer_id),
-				clipCount: row.clip_ids.length,
-				createdAt: row.created_at,
-				picture,
-				hasReel: done.has(row.id),
-			};
-		}),
-	);
-	return orders.every((order) => order !== null) ? orders : "storage_unavailable";
 }
 
 /** An order as its footballer's page shows it. */

@@ -201,6 +201,16 @@ describe("GET /api/admin/footballers", () => {
 		expect(await counts(franek)).toEqual({ waiting: 1001, reels: 0, clips: 1001 });
 	});
 
+	it("counts a reel beyond the first 1000 rows", async () => {
+		const many = order(franek, [clip(franek)], AT);
+		const last = order(olek, [clip(olek)], AT);
+		for (let i = 0; i < 1000; i++) reel(franek, many);
+		reel(olek, last);
+		tables.reels.at(-1)!.created_at = "2025-01-01T00:00:00+00:00";
+
+		expect(await counts(olek)).toMatchObject({ waiting: 0, reels: 1 });
+	});
+
 	it("gives the orders of an account whose role was changed apart from the footballers", async () => {
 		const theirs = clip(franek);
 		order(franek, [theirs], AT);

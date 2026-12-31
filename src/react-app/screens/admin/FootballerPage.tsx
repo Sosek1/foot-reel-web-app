@@ -96,9 +96,24 @@ export function FootballerPage({
 	const list = orders.state;
 	const shown = list.kind === "loaded" ? list.data.orders : null;
 
+	/** A phone shows the chosen tab's section, a wide screen all of them as panels. */
+	const panel = (own: PageTab) =>
+		`${tab === own ? "flex" : "hidden"} min-w-0 flex-col gap-4 md:flex md:gap-3.5 md:rounded-xl md:bg-card md:p-4`;
+	const title = (text: string) => <h2 className="hidden text-base font-medium md:block">{text}</h2>;
+	const password = account && (
+		<Button
+			variant="ghost"
+			className="h-11 self-start text-muted-foreground"
+			onClick={() => setOpen({ kind: "confirm" })}
+		>
+			Ustaw nowe hasło
+		</Button>
+	);
+
 	return (
 		<>
-			<div className="-mx-3 grid grid-cols-[48px_minmax(0,1fr)_48px] items-center">
+			{/* On a wide screen the bar's path names the footballer and leads back. */}
+			<div className="-mx-3 grid grid-cols-[48px_minmax(0,1fr)_48px] items-center md:hidden">
 				<button
 					type="button"
 					aria-label="Wróć do piłkarzy"
@@ -110,31 +125,30 @@ export function FootballerPage({
 				<h1 className="text-center text-base font-semibold wrap-anywhere">{name}</h1>
 			</div>
 
-			<div className="flex items-center gap-3">
-				<span
-					aria-hidden
-					className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-base font-medium"
-				>
-					{account ? initials(name) : "?"}
-				</span>
-				<p className="min-w-0 flex-1 text-sm break-all text-muted-foreground">{email}</p>
-				{account && (
-					<Button className="h-11 shrink-0" disabled={sending} onClick={onSend}>
-						Wyślij klipy
-					</Button>
-				)}
+			<div className="flex flex-col gap-2">
+				<div className="flex items-center gap-3">
+					<span
+						aria-hidden
+						className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-base font-medium"
+					>
+						{account ? initials(name) : "?"}
+					</span>
+					<div className="min-w-0 flex-1">
+						<p className="hidden text-lg font-semibold tracking-tight wrap-anywhere md:block">
+							{name}
+						</p>
+						<p className="text-sm break-all text-muted-foreground">{email}</p>
+					</div>
+					{account && (
+						<Button className="h-11 shrink-0 md:hidden" disabled={sending} onClick={onSend}>
+							Wyślij klipy
+						</Button>
+					)}
+				</div>
+				{password}
 			</div>
-			{account && (
-				<Button
-					variant="ghost"
-					className="-mt-2 h-11 self-start text-muted-foreground"
-					onClick={() => setOpen({ kind: "confirm" })}
-				>
-					Ustaw nowe hasło
-				</Button>
-			)}
 
-			<div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 flex border-b bg-background">
+			<div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 flex border-b bg-background md:hidden">
 				{TABS.map(([own, label]) => (
 					<button
 						key={own}
@@ -148,38 +162,39 @@ export function FootballerPage({
 				))}
 			</div>
 
-			{tab !== "clips" && (
-				<>
-					{list.kind === "loading" && <p className="text-muted-foreground">Ładowanie…</p>}
-					{list.kind === "failed" && (
-						<div className="flex flex-col items-start gap-3">
-							<p role="alert">Nie udało się pobrać zamówień.</p>
-							<Button variant="outline" className="h-11" onClick={orders.retry}>
-								Spróbuj ponownie
-							</Button>
-						</div>
-					)}
-					{list.kind === "loaded" && list.stale && (
-						<StaleNotice
-							sticky={false}
-							text="Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne."
-							retrying={list.retrying}
-							onRetry={orders.retry}
-						/>
-					)}
-				</>
-			)}
-			{shown && (
-				<>
-					<section aria-label="Zamówienia" className={tab === "orders" ? "" : "hidden"}>
-						<WaitingOrders orders={shown} onOpen={onOpenOrder} />
-					</section>
-					<section aria-label="Rolki" className={tab === "reels" ? "" : "hidden"}>
-						<ReadyReels orders={shown} onOpen={onOpenOrder} />
-					</section>
-				</>
-			)}
-			<section aria-label="Klipy" className={tab === "clips" ? "flex flex-col gap-4" : "hidden"}>
+			<div className={tab === "clips" ? "hidden flex-col gap-4 md:flex" : "flex flex-col gap-4"}>
+				{list.kind === "loading" && <p className="text-muted-foreground">Ładowanie…</p>}
+				{list.kind === "failed" && (
+					<div className="flex flex-col items-start gap-3">
+						<p role="alert">Nie udało się pobrać zamówień.</p>
+						<Button variant="outline" className="h-11" onClick={orders.retry}>
+							Spróbuj ponownie
+						</Button>
+					</div>
+				)}
+				{list.kind === "loaded" && list.stale && (
+					<StaleNotice
+						sticky={false}
+						text="Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne."
+						retrying={list.retrying}
+						onRetry={orders.retry}
+					/>
+				)}
+				{shown && (
+					<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+						<section aria-label="Zamówienia" className={panel("orders")}>
+							{title("Zamówienia")}
+							<WaitingOrders orders={shown} onOpen={onOpenOrder} />
+						</section>
+						<section aria-label="Rolki" className={panel("reels")}>
+							{title("Gotowe rolki")}
+							<ReadyReels orders={shown} onOpen={onOpenOrder} />
+						</section>
+					</div>
+				)}
+			</div>
+			<section aria-label="Klipy" className={panel("clips")}>
+				{title("Klipy")}
 				<PageClips footballerId={id} version={version} onRefused={onRefused} onPreview={onPreview} />
 			</section>
 

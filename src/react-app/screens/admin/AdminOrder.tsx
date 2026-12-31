@@ -24,6 +24,7 @@ export function AdminOrderScreen({
 	orderId,
 	uploading,
 	reel,
+	onLoaded,
 	onCheck,
 	onPreviewReel,
 	onRefused,
@@ -35,6 +36,8 @@ export function AdminOrderScreen({
 	/** What is on its way, which a download could stop. */
 	uploading: "clips" | "reel" | null;
 	reel: ReelSending;
+	/** Each time the order was fetched: whether it has a reel. */
+	onLoaded: (orderId: string, ready: boolean) => void;
 	onCheck: (order: AdminOrder, file: File) => void;
 	onPreviewReel: (reelId: string, name: string) => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
@@ -64,6 +67,7 @@ export function AdminOrderScreen({
 			if (result.ok) {
 				setStale(false);
 				setState({ kind: "loaded", order: result.data.order });
+				onLoaded(orderId, result.data.order.reel !== null);
 				// The order now says what arrived.
 				forget();
 			} else if (result.status === 404) setState({ kind: "missing" });
@@ -73,7 +77,7 @@ export function AdminOrderScreen({
 				setStale(true);
 			}
 		});
-	}, [orderId, onRefused, forget]);
+	}, [orderId, onRefused, forget, onLoaded]);
 
 	/** Changes when a reel for this order arrived or was dropped. */
 	const own = reel.current?.orderId === orderId ? reel.current.state : null;
@@ -100,7 +104,7 @@ export function AdminOrderScreen({
 
 	return (
 		<>
-			<div className="-mx-3 grid grid-cols-[48px_minmax(0,1fr)_48px] items-center">
+			<div className="-mx-3 grid grid-cols-[48px_minmax(0,1fr)_48px] items-center md:hidden">
 				<button
 					type="button"
 					aria-label="Wróć do piłkarza"
