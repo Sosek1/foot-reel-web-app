@@ -5,7 +5,7 @@
 - **Scope**: Full plan
 - **Reviewed phases**: 1, 2, 3, 4, 5
 - **Date**: 2026-12-30
-- **Verdict**: NEEDS ATTENTION (at review; every code finding but F8 is fixed, F1 stays open)
+- **Verdict**: NEEDS ATTENTION (at review; every code finding but F8 is fixed; F1 closed by the later deploy)
 - **Findings**: 0 critical, 5 warnings, 3 observations
 - **Fixes**: 8c35958
 
@@ -37,7 +37,7 @@
 - **Location**: plan rows 1.7, 2.9, 3.9, 4.10, 5.6
 - **Detail**: The runs of Phases 1-5 waited in GitHub's queue and were cancelled, and the repeated run of `d85015c` was still queued at the review. Neither the deploy nor the smoke test has passed. The rows are rightly not ticked.
 - **Fix**: Tick the rows once a run that holds this code passes.
-- **Decision**: PENDING — it waits on GitHub, not on a choice.
+- **Decision**: FIXED — run 52831752456 of `294d47b`, which holds all five phases and the review fixes, passed the deploy and the smoke test on 2026-12-30T23:49:49Z. Rows 1.7, 2.9, 3.9, 4.10 and 5.6 are ticked.
 
 ### F2 — The "sent" screen loses its top on low screens
 

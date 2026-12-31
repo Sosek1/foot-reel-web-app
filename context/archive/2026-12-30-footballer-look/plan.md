@@ -460,7 +460,7 @@ None. A page left open during the deploy ignores the new field, and a new page t
 - [x] 1.4 The tests of where watching starts pass with only `count` taken out of them — 3790c6f
 - [x] 1.5 Scripted browser run: the number in the welcome equals the number at "Nowe", with some clips watched, with clips added since the last visit, and on a phone without memory where all were watched — 3790c6f
 - [x] 1.6 `npm test`, `npm run check` and `npm run lint` pass — 3790c6f
-- [ ] 1.7 The deploy and its smoke test pass
+- [x] 1.7 The deploy and its smoke test pass — 294d47b
 
 ### Phase 2: Watching
 
@@ -474,7 +474,7 @@ None. A page left open during the deploy ignores the new field, and a new page t
 - [x] 2.6 With reduced motion neither the bookmark nor the bar moves — 49ebec5
 - [x] 2.7 Screenshots at 390x844 and 360x640 next to the prototype: welcome, clip, used clip with a note, end with one, four and seven saved and with none, preview, and the drawer — 49ebec5
 - [x] 2.8 `npm test`, `npm run check` and `npm run lint` pass — 49ebec5
-- [ ] 2.9 The deploy and its smoke test pass
+- [x] 2.9 The deploy and its smoke test pass — 294d47b
 
 #### Manual
 
@@ -493,7 +493,7 @@ None. A page left open during the deploy ignores the new field, and a new page t
 - [x] 3.6 A tile's name says saved, used with its day, and noted — 46d63e0
 - [x] 3.7 Screenshots at 390x844 and 360x640 next to the prototype: the four filters, two empty ones, picking with none and some chosen, notes, "sent" — 46d63e0
 - [x] 3.8 `npm test`, `npm run check` and `npm run lint` pass — 46d63e0
-- [ ] 3.9 The deploy and its smoke test pass
+- [x] 3.9 The deploy and its smoke test pass — 294d47b
 
 #### Manual
 
@@ -512,7 +512,7 @@ None. A page left open during the deploy ignores the new field, and a new page t
 - [x] 4.7 The administrator's screens pass a short scripted run of opening, closing and changing tabs — bec3978
 - [x] 4.8 Screenshots at 390x844 and 360x640 next to the prototype: "Rolki" full, scrolled and empty, a finished reel, one in montage, the password screen and "sent" — bec3978
 - [x] 4.9 `npm test`, `npm run check` and `npm run lint` pass — bec3978
-- [ ] 4.10 The deploy and its smoke test pass
+- [x] 4.10 The deploy and its smoke test pass — 294d47b
 
 #### Manual
 
@@ -527,7 +527,7 @@ None. A page left open during the deploy ignores the new field, and a new page t
 - [x] 5.3 At 360x340, as with the keyboard open, the whole card can be scrolled to — 63f93b0
 - [x] 5.4 Screenshots at 390x844, 360x640 and 1280x800 next to the prototype, empty and with wrong details — 63f93b0
 - [x] 5.5 `npm test`, `npm run check` and `npm run lint` pass — 63f93b0
-- [ ] 5.6 The deploy and its smoke test pass
+- [x] 5.6 The deploy and its smoke test pass — 294d47b
 
 #### Manual
 
