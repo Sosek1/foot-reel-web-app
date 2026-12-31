@@ -22,6 +22,7 @@ export type FromPool = {
 
 export function AdminClipPreview({
 	linkPath,
+	initialUrl,
 	words,
 	name,
 	pool,
@@ -30,6 +31,8 @@ export function AdminClipPreview({
 }: {
 	/** Where the link is asked for. */
 	linkPath: string;
+	/** A link already playing, so that the file is not downloaded again. */
+	initialUrl?: string;
 	words: PreviewWords;
 	name: string;
 	/** Only from a pool, where the clip can be deleted. */
@@ -38,24 +41,31 @@ export function AdminClipPreview({
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	onClose: () => void;
 }) {
-	const [state, setState] = useState<State>({ kind: "loading" });
+	const [state, setState] = useState<State>(
+		initialUrl ? { kind: "playing", url: initialUrl } : { kind: "loading" },
+	);
+	/** The link handed over may have run out: one new one is asked for by itself. */
+	const renewable = useRef(Boolean(initialUrl));
 	const close = useRef<HTMLButtonElement>(null);
 	const [deleting, setDeleting] = useState(false);
 	/** What opened the preview, read before the screen beneath stops taking focus. */
 	const [opener] = useState(() => document.activeElement);
 
 	// A link lasts an hour, so it is asked for at the moment of watching.
-	const load = useCallback(() => {
+	/** Only a load that was asked for leaves the screen on a refusal: files may not be sent yet. */
+	const load = useCallback((asked: boolean) => {
 		void api<{ url: string }>(linkPath).then(
 			(result) => {
 				if (result.ok) setState({ kind: "playing", url: result.data.url });
 				else if (result.status === 404) setState({ kind: "gone" });
-				else if (!onRefused(result)) setState({ kind: "failed" });
+				else if (!(asked && onRefused(result))) setState({ kind: "failed" });
 			},
 		);
 	}, [linkPath, onRefused]);
 
-	useEffect(load, [load]);
+	useEffect(() => {
+		if (!initialUrl) load(true);
+	}, [initialUrl, load]);
 
 	useEffect(() => {
 		close.current?.focus();
@@ -102,7 +112,12 @@ export function AdminClipPreview({
 							autoPlay
 							playsInline
 							preload="auto"
-							onError={() => setState({ kind: "failed" })}
+							onError={() => {
+								if (!renewable.current) return setState({ kind: "failed" });
+								renewable.current = false;
+								setState({ kind: "loading" });
+								load(false);
+							}}
 							className="size-full object-contain"
 						/>
 					)}
@@ -118,7 +133,7 @@ export function AdminClipPreview({
 										className="h-11 text-white/75"
 										onClick={() => {
 											setState({ kind: "loading" });
-											load();
+											load(true);
 										}}
 									>
 										Spróbuj ponownie

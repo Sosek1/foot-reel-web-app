@@ -475,6 +475,12 @@ export function FootballerScreen({
 	const refresh = useCallback(async () => (await watch.current?.refresh()) ?? null, []);
 	const refreshList = useCallback(() => void refresh(), [refresh]);
 
+	/** For a reel that would not play: any refusal of its link leaves this screen. */
+	function leaveOnRefusal(status: 401 | 403) {
+		onRefused(status);
+		return true;
+	}
+
 	/** One screen of the stack. */
 	function screen(over: Over, covered: boolean) {
 		// Not the same as having no clips: the picks and notes are on the phone.
@@ -590,7 +596,7 @@ export function FootballerScreen({
 							reel && (
 								<ReelPlayer
 									key={reel.id}
-									orderId={order.id}
+									linkPath={`/api/orders/${order.id}/reel/link`}
 									picture={reel.picture}
 									sound={reelSound}
 									onSound={setReelSound}
@@ -599,7 +605,7 @@ export function FootballerScreen({
 										back.open({ kind: "full", orderId: order.id, reelId: reel.id, url })
 									}
 									onGone={() => onReelGone(reel.id)}
-									onRefused={onRefused}
+									onRefused={leaveOnRefusal}
 								/>
 							)
 						}
@@ -628,12 +634,12 @@ export function FootballerScreen({
 			case "full":
 				return (
 					<ReelFullScreen
-						orderId={over.orderId}
+						linkPath={`/api/orders/${over.orderId}/reel/link`}
 						url={over.url}
 						sound={reelSound}
 						onSound={setReelSound}
 						onGone={() => onReelGone(over.reelId)}
-						onRefused={onRefused}
+						onRefused={leaveOnRefusal}
 						onClose={back.close}
 					/>
 				);

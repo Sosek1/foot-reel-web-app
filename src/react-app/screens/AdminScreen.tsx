@@ -40,7 +40,7 @@ type Over =
 			/** Set when opened from a pool, where the clip can also be deleted. */
 			pooled?: { clip: PoolClip; footballerName: string };
 	  }
-	| { kind: "reel"; orderId: string; reelId: string; name: string }
+	| { kind: "reel"; orderId: string; reelId: string; name: string; url: string }
 	| {
 			kind: "review";
 			orderId: string;
@@ -351,6 +351,7 @@ export function AdminScreen({
 					title={orderTitle}
 					uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
 					reel={reel}
+					covered={Boolean(preview ?? reelPreview ?? review ?? discard)}
 					onLoaded={orderLoaded}
 					onCheck={(sent, file) =>
 						back.open({
@@ -362,8 +363,8 @@ export function AdminScreen({
 							replaces: sent.reel !== null,
 						})
 					}
-					onPreviewReel={(reelId, name) =>
-						back.open({ kind: "reel", orderId: order.id, reelId, name })
+					onPreviewReel={(reelId, name, url) =>
+						back.open({ kind: "reel", orderId: order.id, reelId, name, url })
 					}
 					onRefused={refused}
 					onRemovalAnswered={() => setOrdersVersion((version) => version + 1)}
@@ -409,6 +410,7 @@ export function AdminScreen({
 				) : reelPreview ? (
 					<AdminClipPreview
 						linkPath={`/api/admin/orders/${reelPreview.orderId}/reel/${reelPreview.reelId}/link`}
+						initialUrl={reelPreview.url}
 						words={REEL_WORDS}
 						name={reelPreview.name}
 						onRefused={refused}

@@ -1,12 +1,12 @@
 // The finished reel on an order's screen. One part with a narrow interface: the order, the upload and
 // callbacks. Never log a name or a link.
 import { useRef, useState } from "react";
-import { Play, Upload as UploadIcon } from "lucide-react";
+import { Upload as UploadIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AdminOrder, ApiResult } from "@/lib/api";
 import { problemOf, REASONS } from "@/lib/sending";
 import type { ReelSending } from "@/lib/use-reel-upload";
-import { ClipPicture } from "../footballer/ClipTile";
+import { ReelPlayer } from "../footballer/ReelPlayer";
 import { DeleteReelDialog } from "./DeleteReelDialog";
 
 /**
@@ -23,6 +23,7 @@ export function OrderReel({
 	order,
 	stale,
 	upload,
+	covered,
 	onCheck,
 	onPreview,
 	onChanged,
@@ -33,9 +34,12 @@ export function OrderReel({
 	/** The order could not be fetched again, so it may not show what arrived. */
 	stale: boolean;
 	upload: ReelSending;
+	/** A preview or the check lies over the order. */
+	covered: boolean;
 	/** A file was chosen and fits: it is watched before it goes. */
 	onCheck: (file: File) => void;
-	onPreview: (reelId: string, name: string) => void;
+	/** The reel on the full screen, with the link it is playing from. */
+	onPreview: (reelId: string, name: string, url: string) => void;
 	/** The reel may be gone, so the order has to be fetched again. */
 	onChanged: () => void;
 	onRemovalAnswered: () => void;
@@ -44,6 +48,8 @@ export function OrderReel({
 	const input = useRef<HTMLInputElement>(null);
 	const [wrong, setWrong] = useState<string | null>(null);
 	const [removing, setRemoving] = useState(false);
+	/** Every order starts muted. */
+	const [sound, setSound] = useState(false);
 
 	const { current } = upload;
 	const mine = current?.orderId === order.id ? current : null;
@@ -129,22 +135,19 @@ export function OrderReel({
 
 			{!onTheWay && !arriving && reel && (
 				<>
-					<button
-						type="button"
-						aria-label="Podgląd rolki"
-						onClick={() => onPreview(reel.id, reel.name)}
-						className={`${FRAME} bg-card`}
-					>
-						<ClipPicture
-							src={reel.picture}
-							fallback={order.clips[0]?.picture ?? undefined}
-							label=""
-						/>
-						<Play
-							aria-hidden
-							className="absolute inset-0 m-auto size-10 fill-current text-white drop-shadow-md"
-						/>
-					</button>
+					<ReelPlayer
+						key={reel.id}
+						linkPath={`/api/admin/orders/${order.id}/reel/${reel.id}/link`}
+						frame={`${FRAME} shrink-0 bg-card`}
+						picture={reel.picture}
+						sound={sound}
+						onSound={setSound}
+						covered={covered || removing}
+						onOpen={(url) => onPreview(reel.id, reel.name, url)}
+						onGone={onChanged}
+						// A request nobody made must not take away files that are not sent yet.
+						onRefused={(status, asked) => asked && onRefused({ ok: false, status, error: "refused" })}
+					/>
 					<div className="flex flex-wrap justify-center gap-2">
 						{takes && (
 							<Button variant="secondary" className="h-11" disabled={elsewhere} onClick={choose}>

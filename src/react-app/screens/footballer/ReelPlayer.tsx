@@ -10,7 +10,8 @@ export const frameClass =
 	"relative mx-auto aspect-9/16 h-[min(54dvh,480px)] shrink-0 overflow-hidden rounded-xl bg-card";
 
 export function ReelPlayer({
-	orderId,
+	linkPath,
+	frame = frameClass,
 	picture,
 	sound,
 	onSound,
@@ -19,7 +20,10 @@ export function ReelPlayer({
 	onGone,
 	onRefused,
 }: {
-	orderId: string;
+	/** Where the reel's link is asked for. */
+	linkPath: string;
+	/** The classes of the frame, which give it its size. */
+	frame?: string;
 	/** May not be there. */
 	picture: string;
 	sound: boolean;
@@ -28,7 +32,8 @@ export function ReelPlayer({
 	covered: boolean;
 	onOpen: (url: string) => void;
 	onGone: () => void;
-	onRefused: (status: 401 | 403) => void;
+	/** As `useReelVideo` takes it. */
+	onRefused: (status: 401 | 403, asked: boolean) => boolean;
 }) {
 	const video = useRef<HTMLVideoElement>(null);
 	const hidden = usePageHidden();
@@ -45,7 +50,7 @@ export function ReelPlayer({
 	}
 
 	const { source, problem, fail, retry } = useReelVideo({
-		orderId,
+		linkPath,
 		video,
 		shouldPlay: wanted && !stopped,
 		onGone,
@@ -77,7 +82,7 @@ export function ReelPlayer({
 	const stands = still || stopped;
 
 	return (
-		<div className={frameClass}>
+		<div className={frame}>
 			<span aria-hidden className="absolute inset-0">
 				<ClipPicture src={picture} label="" />
 			</span>

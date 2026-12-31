@@ -6,7 +6,7 @@ import { useReelVideo } from "@/lib/use-reel-video";
 import { ReelFailed } from "./ReelPlayer";
 
 export function ReelFullScreen({
-	orderId,
+	linkPath,
 	url,
 	sound,
 	onSound,
@@ -14,13 +14,15 @@ export function ReelFullScreen({
 	onRefused,
 	onClose,
 }: {
-	orderId: string;
+	/** Where a new link is asked for. */
+	linkPath: string;
 	/** The link the order already has: asking for one now could cost the start with sound. */
 	url: string;
 	sound: boolean;
 	onSound: (on: boolean) => void;
 	onGone: () => void;
-	onRefused: (status: 401 | 403) => void;
+	/** As `useReelVideo` takes it. */
+	onRefused: (status: 401 | 403, asked: boolean) => boolean;
 	onClose: () => void;
 }) {
 	const video = useRef<HTMLVideoElement>(null);
@@ -30,7 +32,7 @@ export function ReelFullScreen({
 	const [playing, setPlaying] = useState(false);
 	const wanted = !paused && !hidden;
 	const { source, problem, fail, retry } = useReelVideo({
-		orderId,
+		linkPath,
 		initialUrl: url,
 		video,
 		shouldPlay: wanted,

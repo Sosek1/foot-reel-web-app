@@ -30,6 +30,7 @@ export function AdminOrderScreen({
 	title,
 	uploading,
 	reel,
+	covered,
 	onLoaded,
 	onCheck,
 	onPreviewReel,
@@ -44,10 +45,12 @@ export function AdminOrderScreen({
 	/** What is on its way, which a download could stop. */
 	uploading: "clips" | "reel" | null;
 	reel: ReelSending;
+	/** A preview or the check lies over the order. */
+	covered: boolean;
 	/** Each time the order was fetched: whether it has a reel. */
 	onLoaded: (orderId: string, ready: boolean) => void;
 	onCheck: (order: AdminOrder, file: File) => void;
-	onPreviewReel: (reelId: string, name: string) => void;
+	onPreviewReel: (reelId: string, name: string, url: string) => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
 	/** Also when this screen is already closed. */
@@ -196,6 +199,7 @@ export function AdminOrderScreen({
 									order={order}
 									stale={stale}
 									upload={reel}
+									covered={covered}
 									onCheck={(file) => onCheck(order, file)}
 									onPreview={onPreviewReel}
 									onChanged={() => load(false)}

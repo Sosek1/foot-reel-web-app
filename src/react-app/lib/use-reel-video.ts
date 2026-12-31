@@ -6,14 +6,15 @@ import { afterFailure, STALL_LIMIT_MS } from "./watching.ts";
 export type ReelProblem = "failed" | "gone" | null;
 
 export function useReelVideo({
-	orderId,
+	linkPath,
 	initialUrl,
 	video,
 	shouldPlay,
 	onGone,
 	onRefused,
 }: {
-	orderId: string;
+	/** Where the link is asked for. */
+	linkPath: string;
 	/** A link already at hand, so that a start needs no waiting. */
 	initialUrl?: string;
 	video: RefObject<HTMLVideoElement | null>;
@@ -21,7 +22,11 @@ export function useReelVideo({
 	shouldPlay: boolean;
 	/** The reel was removed. */
 	onGone: () => void;
-	onRefused: (status: 401 | 403) => void;
+	/**
+	 * The server no longer lets this person in. `asked` when they asked for this link themselves.
+	 * Answers whether it left the screen; when it did not, the reel says that it failed.
+	 */
+	onRefused: (status: 401 | 403, asked: boolean) => boolean;
 }) {
 	/** The number makes a new element. */
 	const [source, setSource] = useState({ url: initialUrl, load: 0 });
@@ -35,13 +40,13 @@ export function useReelVideo({
 	});
 
 	/** A new link, or the problem that stands in its way. */
-	const ask = useCallback(async () => {
+	const ask = useCallback(async (asked: boolean) => {
 		if (asking.current) return;
 		asking.current = true;
-		let result = await api<{ url: string }>(`/api/orders/${orderId}/reel/link`);
+		let result = await api<{ url: string }>(linkPath);
 		// Once by itself, as for a video that fails.
 		if (!result.ok && (result.status === 0 || result.status >= 500)) {
-			result = await api<{ url: string }>(`/api/orders/${orderId}/reel/link`);
+			result = await api<{ url: string }>(linkPath);
 		}
 		asking.current = false;
 		if (result.ok) {
@@ -49,30 +54,29 @@ export function useReelVideo({
 			setSource((old) => ({ url, load: old.load + 1 }));
 			setProblem(null);
 		} else if (result.status === 401 || result.status === 403) {
-			callbacks.current.onRefused(result.status);
-		}
-		else if (result.status === 404) {
+			if (!callbacks.current.onRefused(result.status, asked)) setProblem("failed");
+		} else if (result.status === 404) {
 			setProblem("gone");
 			callbacks.current.onGone();
 		} else setProblem("failed");
-	}, [orderId]);
+	}, [linkPath]);
 
 	useEffect(() => {
-		if (!initialUrl) void Promise.resolve().then(ask);
+		if (!initialUrl) void Promise.resolve().then(() => ask(false));
 	}, [initialUrl, ask]);
 
 	const fail = useCallback(() => {
 		if (asking.current) return;
 		const before = failedAt.current;
 		failedAt.current = Date.now();
-		if (afterFailure(before, Date.now()) === "retry") void ask();
+		if (afterFailure(before, Date.now()) === "retry") void ask(false);
 		else setProblem("failed");
 	}, [ask]);
 
 	const retry = useCallback(() => {
 		setProblem(null);
 		failedAt.current = Date.now();
-		void ask();
+		void ask(true);
 	}, [ask]);
 
 	useEffect(() => {
