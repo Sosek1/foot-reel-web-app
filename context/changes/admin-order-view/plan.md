@@ -287,15 +287,15 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 
 #### Automated
 
-- [ ] 1.1 The count with time, notes that are only a link, a link alone on its line, two links within one sentence, and the shortened link text are covered by tests
-- [ ] 1.2 An order's young picture links are kept, old ones are replaced, and a clip without a picture stays without one
-- [ ] 1.3 At 360, 390, 768 (side column hidden and shown), 1024 and 1280 px nothing is cut or scrolls sideways, the columns are 1, 1, 2 and 1, 2, 2, and in one column no reel frame is higher than 480 px
-- [ ] 1.4 At 844 by 390 px the reel and its buttons fit or can be scrolled to
-- [ ] 1.5 Copying by a click on the name works, and a refused clipboard shows the name as selectable text
-- [ ] 1.6 "Pobierz", "Zmieniona po wysłaniu", "Tego klipu już nie ma" and removing a reel work as before
-- [ ] 1.7 A failed replacement says the footballer still sees the previous reel; a failed first reel and an unclear one do not
-- [ ] 1.8 Coming back to the browser tab refreshes the order without downloading its pictures again
-- [ ] 1.9 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 The count with time, notes that are only a link, a link alone on its line, two links within one sentence, and the shortened link text are covered by tests — 8db1118
+- [x] 1.2 An order's young picture links are kept, old ones are replaced, and a clip without a picture stays without one — 8db1118
+- [x] 1.3 At 360, 390, 768 (side column hidden and shown), 1024 and 1280 px nothing is cut or scrolls sideways, the columns are 1, 1, 2 and 1, 2, 2, and in one column no reel frame is higher than 480 px — 8db1118
+- [x] 1.4 At 844 by 390 px the reel and its buttons fit or can be scrolled to — 8db1118
+- [x] 1.5 Copying by a click on the name works, and a refused clipboard shows the name as selectable text — 8db1118
+- [x] 1.6 "Pobierz", "Zmieniona po wysłaniu", "Tego klipu już nie ma" and removing a reel work as before — 8db1118
+- [x] 1.7 A failed replacement says the footballer still sees the previous reel; a failed first reel and an unclear one do not — 8db1118
+- [x] 1.8 Coming back to the browser tab refreshes the order without downloading its pictures again — 8db1118
+- [x] 1.9 `npm test`, `npm run check` and `npm run lint` pass — 8db1118
 - [ ] 1.10 The deploy and its smoke test pass
 
 #### Manual
