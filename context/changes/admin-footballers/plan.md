@@ -403,16 +403,16 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 
 #### Automated
 
-- [ ] 1.1 Counts are right for no orders, for waiting and ready together, for an order with two reels, and after a reel is removed
-- [ ] 1.2 A clip the footballer removed is not counted, and the same test fails when the filter is taken out
-- [ ] 1.3 Counts are right with more than 1000 orders and more than 1000 clips
-- [ ] 1.4 An account whose role was changed is in `unknown` with its counts and not in `footballers`, and one without orders is in neither
-- [ ] 1.5 Each unreadable source (accounts, orders, reels, clips) gives 503 for the list
-- [ ] 1.6 One footballer's orders hold only theirs, newest first, with at most four pictures when waiting and one when ready
-- [ ] 1.7 The orders of an unknown account are given, and a malformed ID gives 404
-- [ ] 1.8 The new route gives 401 without a session and 403 to a footballer
-- [ ] 1.9 No log holds a name, a note or a link
-- [ ] 1.10 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 Counts are right for no orders, for waiting and ready together, for an order with two reels, and after a reel is removed — 1805184
+- [x] 1.2 A clip the footballer removed is not counted, and the same test fails when the filter is taken out — 1805184
+- [x] 1.3 Counts are right with more than 1000 orders and more than 1000 clips — 1805184
+- [x] 1.4 An account whose role was changed is in `unknown` with its counts and not in `footballers`, and one without orders is in neither — 1805184
+- [x] 1.5 Each unreadable source (accounts, orders, reels, clips) gives 503 for the list — 1805184
+- [x] 1.6 One footballer's orders hold only theirs, newest first, with at most four pictures when waiting and one when ready — 1805184
+- [x] 1.7 The orders of an unknown account are given, and a malformed ID gives 404 — 1805184
+- [x] 1.8 The new route gives 401 without a session and 403 to a footballer — 1805184
+- [x] 1.9 No log holds a name, a note or a link — 1805184
+- [x] 1.10 `npm test`, `npm run check` and `npm run lint` pass — 1805184
 - [ ] 1.11 The deploy and its smoke test pass
 
 ### Phase 2: The Footballers List
