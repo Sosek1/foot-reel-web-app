@@ -296,7 +296,7 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 - [x] 1.7 A failed replacement says the footballer still sees the previous reel; a failed first reel and an unclear one do not — 8db1118
 - [x] 1.8 Coming back to the browser tab refreshes the order without downloading its pictures again — 8db1118
 - [x] 1.9 `npm test`, `npm run check` and `npm run lint` pass — 8db1118
-- [ ] 1.10 The deploy and its smoke test pass
+- [x] 1.10 The deploy and its smoke test pass — 37f0ddb
 
 #### Manual
 
@@ -306,15 +306,15 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 
 #### Automated
 
-- [ ] 2.1 Opening a finished order starts the reel muted, and the sound button turns the sound on and off
-- [ ] 2.2 A click opens the preview with the time bar and without a request for a new link, the reel in the order stops meanwhile and goes on after closing; with a link that no longer works the preview gets a new one by itself
-- [ ] 2.3 The reel also stops under the check and under the question about removing
-- [ ] 2.4 A refresh of the order does not restart the reel, and a replaced reel plays the new file
-- [ ] 2.5 A 401 on an automatic request keeps the panel and files not sent yet; a 401 after "Spróbuj ponownie" leaves
-- [ ] 2.6 A reel removed elsewhere (404) makes the order load again and show that there is none
-- [ ] 2.7 With reduced motion the reel stands still with the play sign
-- [ ] 2.8 The footballer's reel still plays, opens on the full screen, renews its link and leaves on a 401
-- [ ] 2.9 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Opening a finished order starts the reel muted, and the sound button turns the sound on and off — 2a2f1e4
+- [x] 2.2 A click opens the preview with the time bar and without a request for a new link, the reel in the order stops meanwhile and goes on after closing; with a link that no longer works the preview gets a new one by itself — 2a2f1e4
+- [x] 2.3 The reel also stops under the check and under the question about removing — 2a2f1e4
+- [x] 2.4 A refresh of the order does not restart the reel, and a replaced reel plays the new file — 2a2f1e4
+- [x] 2.5 A 401 on an automatic request keeps the panel and files not sent yet; a 401 after "Spróbuj ponownie" leaves — 2a2f1e4
+- [x] 2.6 A reel removed elsewhere (404) makes the order load again and show that there is none — 2a2f1e4
+- [x] 2.7 With reduced motion the reel stands still with the play sign — 2a2f1e4
+- [x] 2.8 The footballer's reel still plays, opens on the full screen, renews its link and leaves on a 401 — 2a2f1e4
+- [x] 2.9 `npm test`, `npm run check` and `npm run lint` pass — 2a2f1e4
 - [ ] 2.10 The deploy and its smoke test pass
 
 #### Manual
