@@ -4,7 +4,7 @@
 - **Plan**: context/changes/admin-footballer-clips/plan.md
 - **Mode**: Deep (claims checked in the code and the prototype by the reviewer, without a sub-agent; nothing was run or rendered)
 - **Date**: 2026-12-31
-- **Verdict**: SOUND
+- **Verdict**: SOUND, all findings fixed in the plan
 - **Findings**: 0 critical, 1 warning, 2 observations
 
 ## Verdicts
@@ -14,8 +14,8 @@
 | End-State Alignment | PASS |
 | Lean Execution | PASS |
 | Architectural Fitness | PASS |
-| Blind Spots | PASS, one observation |
-| Plan Completeness | WARNING |
+| Blind Spots | PASS, one observation, fixed |
+| Plan Completeness | WARNING, fixed |
 
 ## Grounding
 
@@ -37,7 +37,7 @@ views are private.
   clip appears under "Wszystkie". The footballer's "Wszystkie" leaves removed clips out, so with the removed clip that the check needs
   both cannot hold. The Desired End State has it right: the last three filters match. The brief repeats the error with "Each filter".
 - **Fix**: Name "Nowe", "Zapisane" and "W rolkach" in the check, in Progress 2.2 and in the brief.
-- **Decision**: PENDING
+- **Decision**: FIXED — fix written into the plan (user, 2026-12-31)
 
 ### F2 — The orders are fetched again at three moments, the clips at one of them
 
@@ -51,7 +51,7 @@ views are private.
   orders again when it arrives, but not the clips, so the same disagreement can appear.
 - **Fix**: Refresh the clips at all three moments. Refreshes of one moment already join into one request. The cost is the list's up to
   10 table requests a few times per reel sent.
-- **Decision**: PENDING
+- **Decision**: FIXED — fix written into the plan (user, 2026-12-31)
 
 ### F3 — The signs have a second user that no check covers
 
@@ -63,4 +63,4 @@ views are private.
   its positioning "to its callers" without naming them, and the screenshots check only "the footballer's grid". Signs that lose their
   place on "Nowa rolka" would pass every check.
 - **Fix**: Name both callers in change 3, and check both screens in 2.9.
-- **Decision**: PENDING
+- **Decision**: FIXED — fix written into the plan (user, 2026-12-31)

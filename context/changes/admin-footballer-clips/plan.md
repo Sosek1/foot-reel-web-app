@@ -27,7 +27,7 @@ An administrator opens "Klipy" of a footballer and sees "Wszystkie", "Nowe", "Za
 - Telling the footballer that the team sees what they watched, saved and noted. The user decides on it before the first real footballer gets an account; the roadmap records that.
 - Counts on the filters, a "watched" sign, reel dates on tiles, or a fifth filter for removed clips.
 - The prototype's own rule for "Nowe": a saved clip is not new, also when no view was recorded.
-- Live updates. The grid is refreshed on return to the browser tab, after clips were sent or deleted, and after an order closes. A preview that is already open keeps the note it was opened with.
+- Live updates. The grid is refreshed on return to the browser tab, after clips were sent or deleted, and whenever the page fetches its orders again. A preview that is already open keeps the note it was opened with.
 - Changing the count of clips on the list of footballers. It leaves removed clips out, so "Wszystkie" can hold more.
 - Any change to the footballer's screens or answers, to SQL, to sending (S-19), or to the preview's look beyond the note (S-20).
 
@@ -127,15 +127,15 @@ A saved clip has the yellow bookmark in the top right corner, as in `Library.tsx
 
 **Intent**: Let the signs stand above a band, if their fixed positioning gets in the way.
 
-**Contract**: Positioning may move from `TileSigns` to its callers. The footballer's tiles look the same.
+**Contract**: Positioning may move from `TileSigns` to its callers, `Library.tsx` and `NewReel.tsx`, which place it at different distances from the edges. The tiles of both screens look the same.
 
 #### 4. Clips refreshed with the orders
 
 **File**: `src/react-app/screens/admin/FootballerPage.tsx`, `src/react-app/screens/admin/PageClips.tsx`
 
-**Intent**: When an order closes, the page fetches the orders again. Fetch the clips at the same moment, so that a new order does not stand in "Zamówienia" while its clips are missing from "W rolkach".
+**Intent**: The page fetches the orders again when an order closes, when the state of a reel on its way changes and when a removal of a reel was answered. Fetch the clips at the same moments, so that a new order does not stand in "Zamówienia" while its clips are missing from "W rolkach".
 
-**Contract**: `PageClips` refreshes when `orderOpen` goes from true to false, beside the present refresh on `version`. The chosen filter and the pictures stay.
+**Contract**: `PageClips` refreshes when `orderOpen` goes from true to false and when `upload` or `ordersVersion` changes, beside the present refresh on `version`. Refreshes of one moment already join into one request (`fresh.ts`). The chosen filter and the pictures stay.
 
 #### 5. The note in the preview
 
@@ -150,14 +150,14 @@ A saved clip has the yellow bookmark in the top right corner, as in `Library.tsx
 #### Automated Verification:
 
 - Unit tests of `pool-filters.ts` cover each filter with removed clips present, a saved clip without a view, a pool where every clip is removed, the kept order, the empty texts and the spoken names
-- Scripted browser run: the four filters show the same clips as the footballer's own filters for the same data, and a removed clip appears only under "Wszystkie"
+- Scripted browser run: "Nowe", "Zapisane" and "W rolkach" show the same clips as the footballer's own filters for the same data, and a removed clip appears only under "Wszystkie"
 - Scripted browser run: a removed clip that is saved, in a reel and noted shows all its signs above the band at 360 px
 - Scripted browser run: the chosen filter stays after a preview, after an order and after switching the phone's tabs, and another footballer starts on "Wszystkie"
 - Scripted browser run: deleting the last clip of a filter shows that filter's text, and a footballer whose clips are all removed has no filters and a plain grid
-- Scripted browser run: an order sent meanwhile puts its clips under "W rolkach" once another order is closed
+- Scripted browser run: an order sent meanwhile puts its clips under "W rolkach" once another order is closed, and also when a reel arrives while the page is in sight
 - Scripted browser run: a note of 300 characters with line breaks can be read to its end by touch and by keyboard at 360x640, with the film and "Usuń" in sight
 - Scripted browser run at 360, 390, 768 and 1280 px: the filters do not scroll the page sideways, and each can be reached
-- Screenshots at 360x640, 390x844 and 1280x800 next to the prototype: the grid with signs, an empty filter and the preview with a note; the footballer's grid is unchanged
+- Screenshots at 360x640, 390x844 and 1280x800 next to the prototype: the grid with signs, an empty filter and the preview with a note; the footballer's "Klipy" and "Nowa rolka" are unchanged
 - `npm test`, `npm run check` and `npm run lint` pass
 - The deploy and its smoke test pass
 
@@ -220,14 +220,14 @@ None. New fields do not disturb a page that was opened before the deploy.
 #### Automated
 
 - [ ] 2.1 Unit tests of `pool-filters.ts` cover each filter with removed clips present, a saved clip without a view, a pool where every clip is removed, the kept order, the empty texts and the spoken names
-- [ ] 2.2 Scripted browser run: the four filters show the same clips as the footballer's own filters for the same data, and a removed clip appears only under "Wszystkie"
+- [ ] 2.2 Scripted browser run: "Nowe", "Zapisane" and "W rolkach" show the same clips as the footballer's own filters for the same data, and a removed clip appears only under "Wszystkie"
 - [ ] 2.3 Scripted browser run: a removed clip that is saved, in a reel and noted shows all its signs above the band at 360 px
 - [ ] 2.4 Scripted browser run: the chosen filter stays after a preview, after an order and after switching the phone's tabs, and another footballer starts on "Wszystkie"
 - [ ] 2.5 Scripted browser run: deleting the last clip of a filter shows that filter's text, and a footballer whose clips are all removed has no filters and a plain grid
-- [ ] 2.6 Scripted browser run: an order sent meanwhile puts its clips under "W rolkach" once another order is closed
+- [ ] 2.6 Scripted browser run: an order sent meanwhile puts its clips under "W rolkach" once another order is closed, and also when a reel arrives while the page is in sight
 - [ ] 2.7 Scripted browser run: a note of 300 characters with line breaks can be read to its end by touch and by keyboard at 360x640, with the film and "Usuń" in sight
 - [ ] 2.8 Scripted browser run at 360, 390, 768 and 1280 px: the filters do not scroll the page sideways, and each can be reached
-- [ ] 2.9 Screenshots at 360x640, 390x844 and 1280x800 next to the prototype: the grid with signs, an empty filter and the preview with a note; the footballer's grid is unchanged
+- [ ] 2.9 Screenshots at 360x640, 390x844 and 1280x800 next to the prototype: the grid with signs, an empty filter and the preview with a note; the footballer's "Klipy" and "Nowa rolka" are unchanged
 - [ ] 2.10 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 2.11 The deploy and its smoke test pass
 

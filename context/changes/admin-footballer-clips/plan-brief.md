@@ -25,7 +25,7 @@ The administrator's grid shows every clip without saying what happened to it. Th
 | A saved clip without a view | Not "Nowe" | One rule for both sides | Research, approved with the phases |
 | Counts on the filters | None | As in the prototype | Research, approved with the phases |
 | Long note | Readable in full, scrolling in its box | It may be the only place to read it | Research, approved with the phases |
-| Closing an order | Refreshes the clips too | "W rolkach" then agrees with "Zamówienia" | Research, approved with the phases |
+| Whenever the orders are fetched again | The clips are too | "W rolkach" then agrees with "Zamówienia" | Research, approved with the phases |
 | A table that cannot be read | The whole list fails | A clip wrongly shown as not saved would mislead | Research, approved with the phases |
 
 ## Scope
@@ -63,6 +63,6 @@ One helper in the Worker reads the five tables and derives the states for both l
 
 ## Success Criteria (Summary)
 
-- Each filter shows the same clips to the team as to the footballer.
+- "Nowe", "Zapisane" and "W rolkach" show the same clips to the team as to the footballer.
 - A removed clip is only under "Wszystkie" and can still be deleted for good.
 - The whole note can be read on a small phone, with the film in sight.
