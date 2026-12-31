@@ -1,7 +1,7 @@
 ---
 change_id: admin-footballers
 title: See who waits for a reel and open orders from the footballer's page
-status: preparing
+status: planned
 created: 2026-12-31
 updated: 2026-12-31
 archived_at: null

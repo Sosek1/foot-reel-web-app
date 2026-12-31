@@ -52,7 +52,7 @@ This milestone brings in scope that PRD v1 does not have (e-mail sent by the app
 
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | -- | --------- | -------------------- | ------------- | -------- | ------ |
-| S-16 | admin-footballers | (admin) see who waits and open their orders from the footballer's page | — | MS-01, MS-02, MS-06 | ready |
+| S-16 | admin-footballers | (admin) see who waits and open their orders from the footballer's page | — | MS-01, MS-02, MS-06 | planning |
 | S-17 | admin-order-view | (admin) work on an order and its reel as the prototype shows | S-16 | MS-03, MS-08 | proposed |
 | S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | proposed |
 | S-19 | admin-send-clips | (admin) send clips on the screen from the prototype | — | MS-05, MS-08 | ready |
@@ -89,7 +89,7 @@ None. The layers this milestone needs exist.
 - **Unknowns:**
   - —
 - **Risk:** Removing the orders tab must not leave an order unreachable, also one whose account is no longer a footballer's.
-- **Status:** ready
+- **Status:** planning
 
 ### S-17: Order and finished reel
 
