@@ -449,7 +449,7 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 - [x] 3.10 Scripted browser run: by keyboard, an order opened from the page takes the focus, and closing it returns the focus to its row — d03c4a9
 - [x] 3.11 Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, the stale notice, a reel without a picture, a long name and e-mail, and the unknown footballer — d03c4a9
 - [x] 3.12 `npm test`, `npm run check` and `npm run lint` pass — d03c4a9
-- [ ] 3.13 The deploy and its smoke test pass
+- [x] 3.13 The deploy and its smoke test pass — d03c4a9
 
 #### Manual
 
@@ -472,7 +472,7 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 - [x] 4.11 Exactly one `h1` outside `inert` layers is displayed or read out on every screen at 390 and 1280 px — ffe85f2
 - [x] 4.12 Screenshots at 1280x800 and 768x1024 next to the prototype: list, nothing found, page, order, sending, profile; and at 390x844 the phone screens unchanged since Phase 3 — ffe85f2
 - [x] 4.13 `npm test`, `npm run check` and `npm run lint` pass — ffe85f2
-- [ ] 4.14 The deploy and its smoke test pass
+- [x] 4.14 The deploy and its smoke test pass — ffe85f2
 
 #### Manual
 
