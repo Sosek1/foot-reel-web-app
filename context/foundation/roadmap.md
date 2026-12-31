@@ -3,13 +3,13 @@ project: "Foot Reel"
 version: 1
 status: draft
 created: 2026-12-24
-updated: 2026-12-30
+updated: 2026-12-31
 prd_version: 1
 main_goal: speed
 top_blocker: capacity
 milestone_id: reel-handover
 milestone_seq: 2
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: Foot Reel
@@ -20,7 +20,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-2: Reel handover and the complete footballer side** — Status: open
+**M-2: Reel handover and the complete footballer side** — Status: done
 
 - **Intent:** The footballer gets the finished reel in the app, which closes the process: today it cannot be handed to them even when the match is processed and the clips are uploaded. Every footballer screen of the prototype also works in the app, so that the footballer side is ready while the user designs the administrator's side.
 - **Source materials:** user description (anchors below), `context/foundation/prd.md` (v1) for FR-008, FR-010, FR-011 and FR-012, and the user's prototype, page "Przeglądanie" (https://claude.ai/artifact/4jN6eJ5g7YRtSR6vnir7oV#page-63ec46cedd72).
@@ -232,6 +232,7 @@ None. The layers this milestone needs exist.
 ## Milestone History
 
 - **M-1: First sent selection** (`first-sent-selection`) — closed 2026-12-29. All six items are live: a footballer can log in, swipe through clips and send a selection, and an administrator sees the order. Not yet proven with a real footballer: no real account exists, and phone, Safari and live-upload manual checks are unverified.
+- **M-2: Reel handover and the complete footballer side** (`reel-handover`) — closed 2026-12-31. All nine items are done: the finished reel reaches the footballer in the app and every footballer screen follows the prototype. Open at closure: the deploy of the new look was not confirmed and nothing of it was checked on a phone.
 
 ## Done
 
