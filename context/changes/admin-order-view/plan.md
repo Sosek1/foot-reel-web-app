@@ -315,7 +315,7 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 - [x] 2.7 With reduced motion the reel stands still with the play sign — 2a2f1e4
 - [x] 2.8 The footballer's reel still plays, opens on the full screen, renews its link and leaves on a 401 — 2a2f1e4
 - [x] 2.9 `npm test`, `npm run check` and `npm run lint` pass — 2a2f1e4
-- [ ] 2.10 The deploy and its smoke test pass
+- [x] 2.10 The deploy and its smoke test pass — 2a2f1e4
 
 #### Manual
 
@@ -326,16 +326,16 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 
 #### Automated
 
-- [ ] 3.1 No file, one good file, a wrong type, an empty one, one over 100 MB and several files are covered by tests
-- [ ] 3.2 One dropped .mp4 opens the check with the right footballer, and no upload request leaves before "Wyślij"
-- [ ] 3.3 A drop on a finished reel shows "Zastąpi obecną rolkę." and closing the check leaves the reel as it was
-- [ ] 3.4 Two files open nothing and show "Upuść jeden plik."
-- [ ] 3.5 A folder named folder.mp4 cannot be sent
-- [ ] 3.6 A drop beside the column, on the open question about removing and under the check does nothing
-- [ ] 3.7 A drop is ignored while a reel is on its way or failed, in this order or on its way in another, and for an account that is no longer a footballer's
-- [ ] 3.8 The bar's button opens the file window, is absent without a reel and during an upload, is absent on opening the same order again until it has loaded, and disabled while another order's reel is on its way
-- [ ] 3.9 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 3.10 The deploy and its smoke test pass
+- [x] 3.1 No file, one good file, a wrong type, an empty one, one over 100 MB and several files are covered by tests — b12c803
+- [x] 3.2 One dropped .mp4 opens the check with the right footballer, and no upload request leaves before "Wyślij" — b12c803
+- [x] 3.3 A drop on a finished reel shows "Zastąpi obecną rolkę." and closing the check leaves the reel as it was — b12c803
+- [x] 3.4 Two files open nothing and show "Upuść jeden plik." — b12c803
+- [x] 3.5 A folder named folder.mp4 cannot be sent — b12c803
+- [x] 3.6 A drop beside the column, on the open question about removing and under the check does nothing — b12c803
+- [x] 3.7 A drop is ignored while a reel is on its way or failed, in this order or on its way in another, and for an account that is no longer a footballer's — b12c803
+- [x] 3.8 The bar's button opens the file window, is absent without a reel and during an upload, is absent on opening the same order again until it has loaded, and disabled while another order's reel is on its way — b12c803
+- [x] 3.9 `npm test`, `npm run check` and `npm run lint` pass — b12c803
+- [x] 3.10 The deploy and its smoke test pass — b12c803
 
 #### Manual
 
