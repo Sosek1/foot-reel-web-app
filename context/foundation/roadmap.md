@@ -169,7 +169,7 @@ None. The layers this milestone needs exist.
 ## Milestone History
 
 - **M-1: First sent selection** (`first-sent-selection`) — closed 2026-12-29. All six items are live: a footballer can log in, swipe through clips and send a selection, and an administrator sees the order. Not yet proven with a real footballer: no real account exists, and phone, Safari and live-upload manual checks are unverified.
-- **M-2: Reel handover and the complete footballer side** (`reel-handover`) — closed 2026-12-31. All nine items are done: the finished reel reaches the footballer in the app and every footballer screen follows the prototype. Open at closure: the deploy of the new look was not confirmed and nothing of it was checked on a phone.
+- **M-2: Reel handover and the complete footballer side** (`reel-handover`) — closed 2026-12-31. All nine items are done: the finished reel reaches the footballer in the app and every footballer screen follows the prototype. Open at closure: the new look is deployed but nothing of it was checked on a phone.
 
 ## Done
 
