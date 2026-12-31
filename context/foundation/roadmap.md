@@ -54,7 +54,7 @@ This milestone brings in scope that PRD v1 does not have (e-mail sent by the app
 | -- | --------- | -------------------- | ------------- | -------- | ------ |
 | S-16 | admin-footballers | (admin) see who waits and open their orders from the footballer's page | — | MS-01, MS-02, MS-06 | done |
 | S-17 | admin-order-view | (admin) work on an order and its reel as the prototype shows | S-16 | MS-03, MS-08 | done |
-| S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | in-progress |
+| S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | done |
 | S-19 | admin-send-clips | (admin) send clips on the screen from the prototype | — | MS-05, MS-08 | ready |
 | S-20 | admin-look | (admin) find every screen as the prototype shows it | S-16, S-17, S-18, S-19 | MS-06, MS-07, MS-08 | proposed |
 | S-21 | footballer-invite | (footballer) set their password from a link sent by e-mail | S-20, e-mail sending set up | MS-09 | proposed |
@@ -115,7 +115,7 @@ None. The layers this milestone needs exist.
 - **Unknowns:**
   - —
 - **Risk:** The team starts to see what the footballer watched and saved, which only the footballer saw so far.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-19: Sending clips
 
@@ -140,7 +140,7 @@ None. The layers this milestone needs exist.
 - **Blockers:** —
 - **Unknowns:**
   - The prototype's new-footballer window promises a password link by e-mail. — Resolved 2026-12-31: by e-mail, built in S-21; until then the window keeps showing the password.
-- **Risk:** Closes what the other slices leave, so it comes last.
+- **Risk:** Closes what the other slices leave, so it comes last. Also carries a finding from S-18's review: after a clip is deleted in the preview, keyboard focus falls to the page's start (`AdminClipPreview.tsx`); give it to the grid.
 - **Status:** proposed
 
 ### S-21: Access by a link in e-mail
@@ -209,3 +209,4 @@ None. The layers this milestone needs exist.
 - **S-15: footballer can go through the whole app and find every screen as the prototype shows it.** — Archived 2026-12-30 → `context/archive/2026-12-30-footballer-look/`. Archived before the deploy passed and without the checks on a phone. Lesson: —.
 - **S-16: administrator can see on the footballers list who waits for a reel, and open a footballer to see their waiting orders and ready reels; on a computer the panel has the prototype's side column, table and search. The separate "Zamówienia" tab goes.** — Archived 2026-12-31 → `context/archive/2026-12-31-admin-footballers/`. Lesson: —.
 - **S-17: administrator can work on one order as the prototype shows it: read the notes and links, copy the clips' file names, add or replace the finished reel, also by dropping the file on a computer.** — Archived 2026-12-31 → `context/archive/2026-12-31-admin-order-view/`. Lesson: —.
+- **S-18: administrator can filter a footballer's clips into all, new, saved and in reels, and see which have a note.** — Archived 2026-12-31 → `context/archive/2026-12-31-admin-footballer-clips/`. Lesson: —.
