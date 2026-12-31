@@ -1,7 +1,7 @@
 ---
 change_id: admin-footballer-clips
 title: Filter a footballer's clips by what happened to them
-status: implementing
+status: implemented
 created: 2026-12-31
 updated: 2026-12-31
 archived_at: null

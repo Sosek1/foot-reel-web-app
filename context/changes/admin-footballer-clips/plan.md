@@ -213,23 +213,23 @@ None. New fields do not disturb a page that was opened before the deploy.
 - [x] 1.3 API tests give 503 when any one of the five tables cannot be read, and the log holds no note — c8963b7
 - [x] 1.4 The footballer's list answers as before: its existing tests pass unchanged — c8963b7
 - [x] 1.5 `npm test`, `npm run check` and `npm run lint` pass — c8963b7
-- [ ] 1.6 The deploy and its smoke test pass
+- [x] 1.6 The deploy and its smoke test pass — c8963b7
 
 ### Phase 2: Filters, Signs And The Note
 
 #### Automated
 
-- [x] 2.1 Unit tests of `pool-filters.ts` cover each filter with removed clips present, a saved clip without a view, a pool where every clip is removed, the kept order, the empty texts and the spoken names
-- [x] 2.2 Scripted browser run: "Nowe", "Zapisane" and "W rolkach" show the same clips as the footballer's own filters for the same data, and a removed clip appears only under "Wszystkie"
-- [x] 2.3 Scripted browser run: a removed clip that is saved, in a reel and noted shows all its signs above the band at 360 px
-- [x] 2.4 Scripted browser run: the chosen filter stays after a preview, after an order and after switching the phone's tabs, and another footballer starts on "Wszystkie"
-- [x] 2.5 Scripted browser run: deleting the last clip of a filter shows that filter's text, and a footballer whose clips are all removed has no filters and a plain grid
-- [x] 2.6 Scripted browser run: an order sent meanwhile puts its clips under "W rolkach" once another order is closed, and also when a reel arrives while the page is in sight
-- [x] 2.7 Scripted browser run: a note of 300 characters with line breaks can be read to its end by touch and by keyboard at 360x640, with the film and "Usuń" in sight
-- [x] 2.8 Scripted browser run at 360, 390, 768 and 1280 px: the filters do not scroll the page sideways, and each can be reached
-- [x] 2.9 Screenshots at 360x640, 390x844 and 1280x800 next to the prototype: the grid with signs, an empty filter and the preview with a note; the footballer's "Klipy" and "Nowa rolka" are unchanged
-- [x] 2.10 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 2.11 The deploy and its smoke test pass
+- [x] 2.1 Unit tests of `pool-filters.ts` cover each filter with removed clips present, a saved clip without a view, a pool where every clip is removed, the kept order, the empty texts and the spoken names — 3d3be00
+- [x] 2.2 Scripted browser run: "Nowe", "Zapisane" and "W rolkach" show the same clips as the footballer's own filters for the same data, and a removed clip appears only under "Wszystkie" — 3d3be00
+- [x] 2.3 Scripted browser run: a removed clip that is saved, in a reel and noted shows all its signs above the band at 360 px — 3d3be00
+- [x] 2.4 Scripted browser run: the chosen filter stays after a preview, after an order and after switching the phone's tabs, and another footballer starts on "Wszystkie" — 3d3be00
+- [x] 2.5 Scripted browser run: deleting the last clip of a filter shows that filter's text, and a footballer whose clips are all removed has no filters and a plain grid — 3d3be00
+- [x] 2.6 Scripted browser run: an order sent meanwhile puts its clips under "W rolkach" once another order is closed, and also when a reel arrives while the page is in sight — 3d3be00
+- [x] 2.7 Scripted browser run: a note of 300 characters with line breaks can be read to its end by touch and by keyboard at 360x640, with the film and "Usuń" in sight — 3d3be00
+- [x] 2.8 Scripted browser run at 360, 390, 768 and 1280 px: the filters do not scroll the page sideways, and each can be reached — 3d3be00
+- [x] 2.9 Screenshots at 360x640, 390x844 and 1280x800 next to the prototype: the grid with signs, an empty filter and the preview with a note; the footballer's "Klipy" and "Nowa rolka" are unchanged — 3d3be00
+- [x] 2.10 `npm test`, `npm run check` and `npm run lint` pass — 3d3be00
+- [x] 2.11 The deploy and its smoke test pass — 3d3be00
 
 #### Manual
 
