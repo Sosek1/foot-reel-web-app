@@ -28,6 +28,8 @@ On a computer the reel stands on the left, with notes and clips on the right; on
 | Failed replacement | Says the footballer still sees the previous reel | Today the old reel just disappears from the screen | Research |
 | Refused automatic request | Never leaves the panel | Files not sent yet would be lost | Research |
 | Number of columns | Follows the content's width | The side column can be open on a narrow window | Research |
+| Links in the notes | One within a sentence stays in the text too | Otherwise nobody knows which link is which | Plan review (user) |
+| The preview's link | The one already playing | A new link would download the reel again | Plan review (user) |
 | Long file names | Wrap, are not cut as in the prototype | Names often differ only at the end | Plan |
 
 ## Scope

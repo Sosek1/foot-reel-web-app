@@ -54,7 +54,7 @@ The order looks like the prototype: one column on a phone, the reel beside the n
 
 **Intent**: Give the texts the prototype shows, tested without a browser.
 
-**Contract**: One function joins the clip count and time into "4 klipy, godz. 20:14", using `clipsText`. The count is `order.clips.length`, so a clip deleted from the pool still counts, as today. Another splits notes, using `linkParts`, into the text without addresses, trimmed, and the links. A link's shown text has no `https://`, `http://` or `www.`; its `href` is unchanged. Notes that are only a link give an empty text.
+**Contract**: One function joins the clip count and time into "4 klipy, godz. 20:14", using `clipsText`. The count is `order.clips.length`, so a clip deleted from the pool still counts, as today. Another splits notes, using `linkParts`, into the text and the links. An address alone on its line leaves the text together with that line; one with other words on its line stays there in its short form, so that the sentence still says which link is which. The text is trimmed. All links are listed beneath, in their order. The short form has no `https://`, `http://` or `www.`; the `href` is unchanged. Notes that are only links give an empty text.
 
 #### 2. Kept picture links
 
@@ -75,6 +75,7 @@ The order looks like the prototype: one column on a phone, the reel beside the n
 - Phone header: Back and "Zamówienie z 28 grudnia", or "Rolka z 28 grudnia" with a reel. `AdminScreen` makes this text once, for the header and for the path in the bar, so it is there while the order loads. Below it a row with initials, name and count with time, which goes to the footballer's page like Back. Both are hidden from `md` up, where the bar's path names them.
 - Order of the content: reel, notes, clips. The notes are absent when there are none, and their paragraph is absent when only links are left.
 - The columns depend on the content's own width, by a container query: two from 560 px, otherwise one. With two, the reel's column is 240 px, and 340 px at most from the `lg` window width up. Its width is also limited by height, so that the 9:16 frame and the row of buttons beneath fit under the bar, but it never goes below 160 px. It stays in sight while the right side scrolls.
+- In one column every 9:16 frame of the reel (field, picture, upload, later the player) is `min(54dvh, 480px)` high, whatever the window's width.
 - From `md` up the notes and the clips are panels in the style of `FootballerPage.tsx` (`panel`). The clips' panel has the heading "Klipy do tej rolki" with count and time; on a phone only the heading. Clip columns are `repeat(auto-fill, minmax(min(100%, 260px), 1fr))`.
 - The stale notice uses `StaleNotice`, not sticky, above both columns. It needs a "retrying" state, which ends with the answer.
 - Loading, failed and missing keep their texts and "Spróbuj ponownie".
@@ -95,7 +96,7 @@ The order looks like the prototype: one column on a phone, the reel beside the n
 
 **Contract**:
 - No reel: "Dodaj gotową rolkę", a button on a phone and a dashed 9:16 field from `md` up. It says nothing about dropping yet.
-- A reel: its picture in a 9:16 frame (on a phone `min(54dvh, 480px)` high) with the play sign; it opens today's preview. Beneath it "Podmień rolkę" and a quieter "Usuń", which opens `DeleteReelDialog`.
+- A reel: its picture in a 9:16 frame with the play sign; it opens today's preview. Beneath it "Podmień rolkę" and a quieter "Usuń", which opens `DeleteReelDialog`.
 - On its way: "Wgrywanie rolki", percentage, bar and "Przerwij"; then "Wysyłanie do piłkarza…". From `md` up inside the 9:16 frame. Failed and unclear keep their messages and buttons.
 - Failed while the order still has a reel: also "Piłkarz dalej widzi poprzednią rolkę." Not shown for unclear, where nobody knows.
 - An account that is no longer a footballer's gets no way to add or replace, but can still have its reel removed.
@@ -105,9 +106,9 @@ The order looks like the prototype: one column on a phone, the reel beside the n
 
 #### Automated Verification:
 
-- The count with time, notes that are only a link, notes with text around a link, and the shortened link text are covered by tests
+- The count with time, notes that are only a link, a link alone on its line, two links within one sentence, and the shortened link text are covered by tests
 - An order's young picture links are kept, old ones are replaced, and a clip without a picture stays without one
-- At 360, 390, 768 (side column hidden and shown), 1024 and 1280 px nothing is cut or scrolls sideways, and the columns are 1, 1, 2 and 1, 2, 2
+- At 360, 390, 768 (side column hidden and shown), 1024 and 1280 px nothing is cut or scrolls sideways, the columns are 1, 1, 2 and 1, 2, 2, and in one column no reel frame is higher than 480 px
 - At 844 by 390 px the reel and its buttons fit or can be scrolled to
 - Copying by a click on the name works, and a refused clipboard shows the name as selectable text
 - "Pobierz", "Zmieniona po wysłaniu", "Tego klipu już nie ma" and removing a reel work as before
@@ -143,7 +144,7 @@ A finished order plays its reel at once, muted and repeating. A click opens toda
 
 #### 2. The player in the order
 
-**File**: `src/react-app/screens/admin/OrderReel.tsx`, `src/react-app/screens/admin/AdminOrder.tsx`, `src/react-app/screens/AdminScreen.tsx`
+**File**: `src/react-app/screens/admin/OrderReel.tsx`, `src/react-app/screens/admin/AdminClipPreview.tsx`, `src/react-app/screens/admin/AdminOrder.tsx`, `src/react-app/screens/AdminScreen.tsx`
 
 **Intent**: Replace the still picture with the player.
 
@@ -151,7 +152,7 @@ A finished order plays its reel at once, muted and repeating. A click opens toda
 - One `ReelPlayer` with `key={reel.id}` and the address `/api/admin/orders/:id/reel/:reelId/link`. A refresh of the order does not restart it; a replaced reel starts anew.
 - It starts muted each time an order is opened; the sound's state lives in the order.
 - `covered` is true while a preview, the check or the question about removing is open.
-- A click opens `AdminClipPreview` through today's `onPreviewReel`. `ReelFullScreen` is not used here.
+- A click opens `AdminClipPreview` through `onPreviewReel`, which also passes the player's link on. The preview starts with that link, because a new one is another address and the browser would download the whole reel again. When it does not play, the preview asks once by itself for a new link, and only then shows today's error with "Spróbuj ponownie". That automatic request never leaves the panel on a 401 or 403. Previews of clips do not change. `ReelFullScreen` is not used here.
 - Only "Spróbuj ponownie" may leave the panel on a 401 or 403. An automatic request that is refused shows "Nie udało się odtworzyć rolki".
 - A 404 fetches the order again, as a load nobody asked for.
 - While a replacement is on its way or has failed, the player is not mounted.
@@ -161,7 +162,7 @@ A finished order plays its reel at once, muted and repeating. A click opens toda
 #### Automated Verification:
 
 - Opening a finished order starts the reel muted, and the sound button turns the sound on and off
-- A click opens the preview with the time bar, the reel in the order stops meanwhile and goes on after closing
+- A click opens the preview with the time bar and without a request for a new link, the reel in the order stops meanwhile and goes on after closing; with a link that no longer works the preview gets a new one by itself
 - The reel also stops under the check and under the question about removing
 - A refresh of the order does not restart the reel, and a replaced reel plays the new file
 - A 401 on an automatic request keeps the panel and files not sent yet; a 401 after "Spróbuj ponownie" leaves
@@ -202,7 +203,7 @@ On a computer a file dropped on the reel's column opens the check, also over a f
 
 **Contract**:
 - `dragover` and `drop` work on the whole reel column, on an empty field and on a finished reel. A file that fits goes to `onCheck`, where the check shows "Zastąpi obecną rolkę." when there is one. Nothing is sent before "Wyślij".
-- The column is highlighted while a file is over it, only when it would be taken, and the highlight also goes when the drag ends elsewhere. Moving over the column's own parts does not make it flicker.
+- The column is highlighted while files, not text, are dragged over it and it takes files now. The file itself is judged after the drop, because its name and size are not known before. The highlight goes also when the drag ends elsewhere. Moving over the column's own parts does not make it flicker.
 - Ignored without a message: a drop while this order's reel is on its way, failed or unclear, while another order's reel is on its way (its notice is already shown), and for an account that is no longer a footballer's.
 - The empty field adds "albo upuść plik tutaj" from `md` up.
 - The window's listeners in `AdminScreen.tsx` stay: they stop the browser from opening a file dropped beside the column.
@@ -214,7 +215,7 @@ On a computer a file dropped on the reel's column opens the check, also over a f
 **Intent**: Put the button where the prototype has it, with one file input and one way to the check.
 
 **Contract**:
-- `onLoaded` also says whether the account takes reels. A 404 reports an order with no reel that takes none, so the button goes with the order.
+- `onLoaded` also says whether the account takes reels. A 404 reports an order with no reel that takes none, so the button goes with the order. What was reported is forgotten when the order closes, so opening it again shows no button before its new answer.
 - The bar shows the button when the order has a reel, its account takes reels, and no reel of this order is on its way, failed, unclear or just sent. It is disabled while another order's reel is on its way.
 - `AdminScreen` holds a ref through which the button opens the file window of `OrderReel`, directly in the click. The ref is empty once the order closes.
 - "Podmień rolkę" under the reel is then shown only below `md`. "Usuń" stays under the reel everywhere.
@@ -231,7 +232,7 @@ On a computer a file dropped on the reel's column opens the check, also over a f
 - A folder named folder.mp4 cannot be sent
 - A drop beside the column, on the open question about removing and under the check does nothing
 - A drop is ignored while a reel is on its way or failed, in this order or on its way in another, and for an account that is no longer a footballer's
-- The bar's button opens the file window, is absent without a reel and during an upload, and disabled while another order's reel is on its way
+- The bar's button opens the file window, is absent without a reel and during an upload, is absent on opening the same order again until it has loaded, and disabled while another order's reel is on its way
 - `npm test`, `npm run check` and `npm run lint` pass
 - The deploy and its smoke test pass
 
@@ -264,7 +265,7 @@ The project instructions let the implementation go on without waiting for these;
 
 ## Performance Considerations
 
-Every opening of a finished order downloads its reel, up to 100 MB, as on the footballer's screen (user's decision). Kept links stop pictures from being downloaded again on each return to the tab.
+Every opening of a finished order downloads its reel, up to 100 MB, as on the footballer's screen (user's decision). The preview uses the same link, so it does not download the reel again (measured in Chromium). Kept links stop pictures from being downloaded again on each return to the tab.
 
 ## Migration Notes
 
@@ -286,9 +287,9 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 
 #### Automated
 
-- [ ] 1.1 The count with time, notes that are only a link, notes with text around a link, and the shortened link text are covered by tests
+- [ ] 1.1 The count with time, notes that are only a link, a link alone on its line, two links within one sentence, and the shortened link text are covered by tests
 - [ ] 1.2 An order's young picture links are kept, old ones are replaced, and a clip without a picture stays without one
-- [ ] 1.3 At 360, 390, 768 (side column hidden and shown), 1024 and 1280 px nothing is cut or scrolls sideways, and the columns are 1, 1, 2 and 1, 2, 2
+- [ ] 1.3 At 360, 390, 768 (side column hidden and shown), 1024 and 1280 px nothing is cut or scrolls sideways, the columns are 1, 1, 2 and 1, 2, 2, and in one column no reel frame is higher than 480 px
 - [ ] 1.4 At 844 by 390 px the reel and its buttons fit or can be scrolled to
 - [ ] 1.5 Copying by a click on the name works, and a refused clipboard shows the name as selectable text
 - [ ] 1.6 "Pobierz", "Zmieniona po wysłaniu", "Tego klipu już nie ma" and removing a reel work as before
@@ -306,7 +307,7 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 #### Automated
 
 - [ ] 2.1 Opening a finished order starts the reel muted, and the sound button turns the sound on and off
-- [ ] 2.2 A click opens the preview with the time bar, the reel in the order stops meanwhile and goes on after closing
+- [ ] 2.2 A click opens the preview with the time bar and without a request for a new link, the reel in the order stops meanwhile and goes on after closing; with a link that no longer works the preview gets a new one by itself
 - [ ] 2.3 The reel also stops under the check and under the question about removing
 - [ ] 2.4 A refresh of the order does not restart the reel, and a replaced reel plays the new file
 - [ ] 2.5 A 401 on an automatic request keeps the panel and files not sent yet; a 401 after "Spróbuj ponownie" leaves
@@ -332,7 +333,7 @@ No data changes. Phase 1 stands alone; Phases 2 and 3 change the same component,
 - [ ] 3.5 A folder named folder.mp4 cannot be sent
 - [ ] 3.6 A drop beside the column, on the open question about removing and under the check does nothing
 - [ ] 3.7 A drop is ignored while a reel is on its way or failed, in this order or on its way in another, and for an account that is no longer a footballer's
-- [ ] 3.8 The bar's button opens the file window, is absent without a reel and during an upload, and disabled while another order's reel is on its way
+- [ ] 3.8 The bar's button opens the file window, is absent without a reel and during an upload, is absent on opening the same order again until it has loaded, and disabled while another order's reel is on its way
 - [ ] 3.9 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 3.10 The deploy and its smoke test pass
 
