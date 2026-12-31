@@ -196,8 +196,15 @@ export function FootballerPage({
 				)}
 			</div>
 			<section aria-label="Klipy" className={panel("clips")}>
-				{title("Klipy")}
-				<PageClips footballerId={id} version={version} onRefused={onRefused} onPreview={onPreview} />
+				<PageClips
+					footballerId={id}
+					version={version}
+					ordersVersion={ordersVersion}
+					upload={upload}
+					orderOpen={orderOpen}
+					onRefused={onRefused}
+					onPreview={onPreview}
+				/>
 			</section>
 
 			{account && open?.kind === "confirm" && (

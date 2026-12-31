@@ -179,7 +179,7 @@ export function Library({
 											className="pointer-events-none absolute top-[11px] right-[11px] size-5 fill-saved text-saved drop-shadow-md"
 										/>
 									)}
-									<TileSigns used={Boolean(usedIn)} noted={noted} className="bottom-2 left-2" />
+									<TileSigns used={Boolean(usedIn)} noted={noted} className="absolute bottom-2 left-2" />
 								</li>
 							);
 						})}

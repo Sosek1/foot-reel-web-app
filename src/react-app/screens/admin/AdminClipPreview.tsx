@@ -145,16 +145,29 @@ export function AdminClipPreview({
 				</div>
 
 				{pool && (
-					<div className="flex items-center justify-between gap-3 px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
-						<div className="text-sm text-white/75 tabular-nums">
-							<p>
-								{size(pool.clip.size)}, {new Date(pool.clip.createdAt).toLocaleDateString("pl-PL")}
-							</p>
-							{pool.clip.removedAt && <p>Usunięty przez piłkarza, {sentAt(pool.clip.removedAt)}</p>}
+					<div className="flex flex-col gap-2 px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+						{pool.clip.note && (
+							// Focusable, so that a long note can be scrolled from the keyboard.
+							<div
+								role="region"
+								aria-label="Notatka"
+								tabIndex={0}
+								className="max-h-[30dvh] overflow-y-auto overscroll-contain text-sm wrap-anywhere whitespace-pre-line"
+							>
+								{pool.clip.note}
+							</div>
+						)}
+						<div className="flex items-center justify-between gap-3">
+							<div className="text-sm text-white/75 tabular-nums">
+								<p>
+									{size(pool.clip.size)}, {new Date(pool.clip.createdAt).toLocaleDateString("pl-PL")}
+								</p>
+								{pool.clip.removedAt && <p>Usunięty przez piłkarza, {sentAt(pool.clip.removedAt)}</p>}
+							</div>
+							<Button variant="destructive" className="h-11" onClick={() => setDeleting(true)}>
+								Usuń
+							</Button>
 						</div>
-						<Button variant="destructive" className="h-11" onClick={() => setDeleting(true)}>
-							Usuń
-						</Button>
 					</div>
 				)}
 			</div>

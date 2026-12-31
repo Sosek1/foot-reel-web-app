@@ -47,7 +47,7 @@ export function NoteIcon({ className = "" }: { className?: string }) {
 
 /**
  * What a tile says about its clip: used in a reel, noted, or both. The tile's own name says so to a
- * screen reader.
+ * screen reader. The caller places it.
  */
 export function TileSigns({
 	used,
@@ -61,7 +61,7 @@ export function TileSigns({
 	return (
 		<span
 			aria-hidden
-			className={`pointer-events-none absolute flex gap-2 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.9)] ${className}`}
+			className={`pointer-events-none flex gap-2 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.9)] ${className}`}
 		>
 			{used && <Clapperboard data-testid="used-icon" className="size-4.5" />}
 			{noted && <SquarePen data-testid="note-icon" className="size-4.5" />}

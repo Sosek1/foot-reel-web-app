@@ -54,7 +54,7 @@ This milestone brings in scope that PRD v1 does not have (e-mail sent by the app
 | -- | --------- | -------------------- | ------------- | -------- | ------ |
 | S-16 | admin-footballers | (admin) see who waits and open their orders from the footballer's page | — | MS-01, MS-02, MS-06 | done |
 | S-17 | admin-order-view | (admin) work on an order and its reel as the prototype shows | S-16 | MS-03, MS-08 | done |
-| S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | planning |
+| S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | in-progress |
 | S-19 | admin-send-clips | (admin) send clips on the screen from the prototype | — | MS-05, MS-08 | ready |
 | S-20 | admin-look | (admin) find every screen as the prototype shows it | S-16, S-17, S-18, S-19 | MS-06, MS-07, MS-08 | proposed |
 | S-21 | footballer-invite | (footballer) set their password from a link sent by e-mail | S-20, e-mail sending set up | MS-09 | proposed |
@@ -115,7 +115,7 @@ None. The layers this milestone needs exist.
 - **Unknowns:**
   - —
 - **Risk:** The team starts to see what the footballer watched and saved, which only the footballer saw so far.
-- **Status:** planning
+- **Status:** in-progress
 
 ### S-19: Sending clips
 

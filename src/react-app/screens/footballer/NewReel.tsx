@@ -120,7 +120,7 @@ export function NewReel({
 									<TileSigns
 										used={Boolean(usedIn)}
 										noted={notes.has(clip.id)}
-										className="bottom-[11px] left-2.5"
+										className="absolute bottom-[11px] left-2.5"
 									/>
 									<button
 										type="button"
