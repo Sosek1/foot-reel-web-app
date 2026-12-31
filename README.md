@@ -132,9 +132,14 @@ can leave a file in R2 that the app does not see. An order waits while it has no
 follows from the reel alone. The list and a page's orders are fetched again when they are come back
 to, when the upload of a reel moves on, when a removal is answered and when the browser tab is
 returned to. An open order is fetched again on the last two as well. A reel added on another device
-shows at the next of these. A page's clips are fetched again on the return to the browser tab, after
+shows at the next of these. A page's clips are fetched again whenever its orders are, and also after
 clips were sent and after a try at deleting one. A failed refresh keeps what is on the screen, with a
 notice.
+
+"Klipy" on a footballer's page has the filters "Wszystkie", "Nowe", "Zapisane" and "W rolkach". The
+last three hold what the footballer's own filters of those names hold; a clip the footballer removed
+is only under "Wszystkie", marked. A tile shows whether the clip is saved, in a reel or has a note,
+and the preview shows the whole note, so the team sees what the footballer watched, saved and wrote.
 
 ## Storage
 
