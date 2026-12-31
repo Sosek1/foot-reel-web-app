@@ -66,14 +66,18 @@ export type Clip = {
 /** A null name is an account that is no longer a footballer's. */
 export type OrderSender = { id: string; name: string | null };
 
-/** One row of the administrator's list of orders. */
-export type AdminOrderSummary = {
+/** Who a footballer's page is about: name and e-mail are null for an account that is not one. */
+export type PageFootballer = { id: string; name: string | null; email: string | null };
+
+/** One of a footballer's orders, as their page shows it. */
+export type FootballerOrder = {
 	id: string;
-	footballer: OrderSender;
-	clipCount: number;
 	createdAt: string;
-	picture: string;
-	hasReel: boolean;
+	notes: string;
+	clipCount: number;
+	/** Links to pictures of its first clips, any of which may not be there. */
+	pictures: string[];
+	reel: { id: string; picture: string } | null;
 };
 
 export type AdminOrder = {

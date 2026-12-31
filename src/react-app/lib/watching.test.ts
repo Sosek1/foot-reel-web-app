@@ -4,7 +4,6 @@ import {
 	elementClips,
 	endText,
 	linksAreOld,
-	orderText,
 	readMemory,
 	relink,
 	returnStart,
@@ -304,18 +303,5 @@ describe("the texts of a reel", () => {
 	])("count %i clips", (count, waiting, sent) => {
 		expect(toSendText(count)).toBe(waiting);
 		expect(sentText(count)).toBe(sent);
-	});
-});
-
-describe("orderText", () => {
-	it.each([
-		[1, "1 klip"],
-		[2, "2 klipy"],
-		[5, "5 klipów"],
-		[12, "12 klipów"],
-		[22, "22 klipy"],
-	])("says for %i clips whether the order waits", (count, clips) => {
-		expect(orderText(count, false)).toBe(`${clips}, do montażu`);
-		expect(orderText(count, true)).toBe(`${clips}, rolka gotowa`);
 	});
 });

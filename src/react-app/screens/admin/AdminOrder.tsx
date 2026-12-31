@@ -5,6 +5,7 @@ import { ChevronLeft, Copy, Download, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, type AdminOrder, type ApiResult } from "@/lib/api";
 import { linkParts, sentAt } from "@/lib/notes";
+import { useOnChange } from "@/lib/use-on-change";
 import type { ReelSending } from "@/lib/use-reel-upload";
 import { clipsText } from "@/lib/watching";
 import { ClipPicture } from "../footballer/ClipTile";
@@ -48,19 +49,25 @@ export function AdminOrderScreen({
 	const [stale, setStale] = useState(false);
 	const newest = useRef(0);
 	const { forget } = reel;
+	/** A load that was asked for and has no answer yet. One that overtakes it takes this over. */
+	const owed = useRef(false);
 
-	const load = useCallback(() => {
+	/** Only a load that was asked for leaves the screen on a refusal: files may not be sent yet. */
+	const load = useCallback((asked: boolean) => {
 		const own = ++newest.current;
+		owed.current ||= asked;
 		void api<{ order: AdminOrder }>(`/api/admin/orders/${orderId}`).then((result) => {
 			// An older answer may still show a reel that was removed since.
 			if (own !== newest.current) return;
+			const mayLeave = owed.current;
+			owed.current = false;
 			if (result.ok) {
 				setStale(false);
 				setState({ kind: "loaded", order: result.data.order });
 				// The order now says what arrived.
 				forget();
 			} else if (result.status === 404) setState({ kind: "missing" });
-			else if (!onRefused(result)) {
+			else if (!(mayLeave && onRefused(result))) {
 				// What is on the screen stays when only a later fetch fails.
 				setState((old) => (old.kind === "loaded" ? old : { kind: "failed" }));
 				setStale(true);
@@ -72,12 +79,16 @@ export function AdminOrderScreen({
 	const own = reel.current?.orderId === orderId ? reel.current.state : null;
 	const settled = own === "sent" ? "sent" : own === null ? "none" : "on the way";
 	// On opening, and again after each of those changes.
-	useEffect(() => load(), [load, settled]);
+	useEffect(() => load(true), [load]);
+	useOnChange(
+		settled,
+		useCallback(() => load(false), [load]),
+	);
 
 	// The team edits outside the app, so on return a note may have changed.
 	useEffect(() => {
 		const look = () => {
-			if (document.visibilityState === "visible") load();
+			if (document.visibilityState === "visible") load(false);
 		};
 		document.addEventListener("visibilitychange", look);
 		return () => document.removeEventListener("visibilitychange", look);
@@ -92,7 +103,7 @@ export function AdminOrderScreen({
 			<div className="-mx-3 grid grid-cols-[48px_minmax(0,1fr)_48px] items-center">
 				<button
 					type="button"
-					aria-label="Wróć do zamówień"
+					aria-label="Wróć do piłkarza"
 					onClick={onBack}
 					className="flex size-12 items-center justify-center"
 				>
@@ -111,7 +122,7 @@ export function AdminOrderScreen({
 						className="h-11"
 						onClick={() => {
 							setState({ kind: "loading" });
-							load();
+							load(true);
 						}}
 					>
 						Spróbuj ponownie
@@ -131,7 +142,7 @@ export function AdminOrderScreen({
 							<p role="alert">
 								Nie udało się odświeżyć zamówienia. To, co widać, może być nieaktualne.
 							</p>
-							<Button variant="outline" className="h-11" onClick={load}>
+							<Button variant="outline" className="h-11" onClick={() => load(true)}>
 								Spróbuj ponownie
 							</Button>
 						</div>
@@ -143,7 +154,7 @@ export function AdminOrderScreen({
 						upload={reel}
 						onCheck={(file) => onCheck(order, file)}
 						onPreview={onPreviewReel}
-						onChanged={load}
+						onChanged={() => load(false)}
 						onRemovalAnswered={onRemovalAnswered}
 						onRefused={onRefused}
 					/>

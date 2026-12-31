@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type { ApiResult, FootballerList, ListedFootballer } from "@/lib/api";
+import type { ApiResult, FootballerList, ListedFootballer, UnknownFootballer } from "@/lib/api";
 import { clipCountText, ordersText, waitingFirst } from "@/lib/footballers";
 import type { Fresh } from "@/lib/fresh";
 import { initials } from "@/lib/initials";
@@ -29,11 +29,17 @@ export function Footballers({
 	onAnew: () => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
 	onRefused: (result: ApiResult<unknown>) => boolean;
-	onOpen: (footballer: ListedFootballer) => void;
+	onOpen: (footballer: ListedFootballer | (UnknownFootballer & { name: null; email: null })) => void;
 }) {
 	const [open, setOpen] = useState<Open>(null);
 	const [unclear, setUnclear] = useState(false);
 	const footballers = list.kind === "loaded" ? waitingFirst(list.data.footballers) : null;
+	/** Owners of orders who are not footballers any more: a row each, after all the others. */
+	const unknown = list.kind === "loaded" ? list.data.unknown : [];
+	const rows = [
+		...(footballers ?? []),
+		...unknown.map((one) => ({ ...one, name: null, email: null })),
+	];
 
 	function add() {
 		setUnclear(false);
@@ -79,7 +85,7 @@ export function Footballers({
 					onRetry={onRetry}
 				/>
 			)}
-			{footballers?.length === 0 && (
+			{footballers && rows.length === 0 && (
 				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 text-center">
 					<h2 className="text-lg font-semibold tracking-tight">Nie ma jeszcze piłkarzy</h2>
 					<p className="text-sm text-pretty text-muted-foreground">
@@ -90,9 +96,9 @@ export function Footballers({
 					</Button>
 				</div>
 			)}
-			{footballers && footballers.length > 0 && (
+			{rows.length > 0 && (
 				<ul className="-mx-4">
-					{footballers.map((footballer) => (
+					{rows.map((footballer) => (
 						<li key={footballer.id}>
 							<button
 								type="button"
@@ -103,17 +109,22 @@ export function Footballers({
 									aria-hidden
 									className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-[15px] font-medium"
 								>
-									{initials(footballer.name)}
+									{footballer.name === null ? "?" : initials(footballer.name)}
 								</span>
 								<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-									<span className="truncate text-sm font-medium">{footballer.name}</span>
+									<span className="truncate text-sm font-medium">
+										{footballer.name ?? "Nieznany piłkarz"}
+									</span>
 									<span className="truncate text-sm text-muted-foreground">
 										{clipCountText(footballer.clips)}
 									</span>
 								</span>
 								{footballer.waiting > 0 && (
 									<span className="flex shrink-0 items-center gap-2 text-sm font-medium">
-										<span aria-hidden className="size-2 rounded-full bg-saved" />
+										{/* Nobody to wait for, so no dot. */}
+										{footballer.name !== null && (
+											<span aria-hidden className="size-2 rounded-full bg-saved" />
+										)}
 										{ordersText(footballer.waiting)}
 									</span>
 								)}

@@ -112,18 +112,22 @@ for the previous.
 
 ## Orders
 
-"Zamówienia" lists every order footballers sent, the newest first. An order shows its notes and its
-clips. A picture opens the clip, the button beside a file name copies it, and "Pobierz" saves the
-file under the name it was uploaded with.
+The footballers list shows who waits for a reel, those first. A footballer's page has the orders
+that wait under "Zamówienia", the orders with a reel under "Rolki" and their clips under "Klipy". An
+order opens over the page and shows its notes and its clips. A picture opens the clip, the button
+beside a file name copies it, and "Pobierz" saves the file under the name it was uploaded with.
+Orders of an account that is no longer a footballer's are reached through the row "Nieznany piłkarz"
+at the end of the list.
 
 "Dodaj gotową rolkę" in an order takes one MP4 of up to 100 MB. It is watched first, beside the
 footballer's name, and reaches the footballer only after "Wyślij"; a file that this browser cannot
 play cannot be sent. "Podmień" replaces the reel and "Usuń" removes it, also after the footballer has
 seen it, and the old file is deleted. One reel is uploaded at a time. A page closed during an upload
-can leave a file in R2 that the app does not see. Each row of the list says "do montażu" while the
-order has no reel and "rolka gotowa" once it has one; the state follows from the reel alone. The list
-is fetched again when the tab is opened, when an order is closed, when the upload of a reel moves on
-and when a removal is answered. A reel added on another device shows at the next of these.
+can leave a file in R2 that the app does not see. An order waits while it has no reel; the state
+follows from the reel alone. The list and a page's orders are fetched again when they are come back
+to, when the upload of a reel moves on, when a removal is answered and when the browser tab is
+returned to. An open order is fetched again on the last two as well. A reel added on another device
+shows at the next of these.
 
 ## Storage
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ApiResult, Footballer, FootballerList, PoolClip } from "@/lib/api";
-import { someoneWaits } from "@/lib/footballers";
+import type { ApiResult, Footballer, FootballerList, PageFootballer, PoolClip } from "@/lib/api";
+import { someoneWaits, startTab, type PageTab } from "@/lib/footballers";
 import { initials } from "@/lib/initials";
 import { useBack } from "@/lib/use-back";
 import { useFresh } from "@/lib/use-fresh";
@@ -8,12 +8,11 @@ import { useOnChange } from "@/lib/use-on-change";
 import { useReelUpload } from "@/lib/use-reel-upload";
 import { useUpload } from "@/lib/use-upload";
 import { AdminClipPreview } from "./admin/AdminClipPreview";
-import { AdminFrame, type AdminTab } from "./admin/AdminFrame";
+import { AdminFrame, type AdminTab, type Layer } from "./admin/AdminFrame";
 import { AdminOrderScreen } from "./admin/AdminOrder";
-import { AdminOrders } from "./admin/AdminOrders";
 import { AdminProfile } from "./admin/AdminProfile";
 import { DiscardDialog } from "./admin/DiscardDialog";
-import { FootballerClips } from "./admin/FootballerClips";
+import { FootballerPage } from "./admin/FootballerPage";
 import { CLIP_WORDS, REEL_WORDS } from "./admin/preview-words";
 import { ReelReview } from "./admin/ReelReview";
 import { Footballers } from "./admin/Footballers";
@@ -22,8 +21,8 @@ import type { ScreenProps } from "./types";
 
 /** The screens over the tabs, in the order they can be opened. */
 type Over =
-	| { kind: "footballer"; footballer: Footballer }
-	| { kind: "order"; id: string }
+	| { kind: "footballer"; footballer: PageFootballer; startsOn: PageTab }
+	| { kind: "order"; id: string; createdAt: string }
 	| {
 			kind: "preview";
 			footballerId: string;
@@ -217,6 +216,74 @@ export function AdminScreen({
 	const reelPreview = screens.find((screen) => screen.kind === "reel");
 	const review = screens.find((screen) => screen.kind === "review");
 
+	const layers: Layer[] = [];
+	if (page) {
+		const { footballer } = page;
+		layers.push({
+			key: footballer.id,
+			node: (
+				<FootballerPage
+					footballer={footballer}
+					startsOn={page.startsOn}
+					version={poolVersion}
+					ordersVersion={ordersVersion}
+					upload={reelState}
+					orderOpen={Boolean(order)}
+					covered={Boolean(order ?? preview)}
+					onRefused={refused}
+					onHold={hold}
+					sending={publishing}
+					onSend={() => {
+						const { id, name, email } = footballer;
+						if (name !== null && email !== null) sendTo({ id, name, email });
+					}}
+					onPreview={(clip) =>
+						back.open({
+							kind: "preview",
+							footballerId: footballer.id,
+							clipId: clip.id,
+							name: clip.name,
+							pooled: { clip, footballerName: footballer.name ?? "Nieznany piłkarz" },
+						})
+					}
+					onOpenOrder={({ id, createdAt }) => back.open({ kind: "order", id, createdAt })}
+					onBack={back.close}
+				/>
+			),
+		});
+	}
+	if (order) {
+		layers.push({
+			key: order.id,
+			node: (
+				<AdminOrderScreen
+					orderId={order.id}
+					uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
+					reel={reel}
+					onCheck={(sent, file) =>
+						back.open({
+							kind: "review",
+							orderId: sent.id,
+							file,
+							footballerName: sent.footballer.name ?? "Nieznany piłkarz",
+							orderedAt: sent.createdAt,
+							replaces: sent.reel !== null,
+						})
+					}
+					onPreviewReel={(reelId, name) =>
+						back.open({ kind: "reel", orderId: order.id, reelId, name })
+					}
+					onRefused={refused}
+					onRemovalAnswered={() => setOrdersVersion((version) => version + 1)}
+					onPreview={(footballerId, clipId, name) =>
+						back.open({ kind: "preview", footballerId, clipId, name })
+					}
+					onBack={back.close}
+				/>
+			),
+		});
+	}
+
 	return (
 		<AdminFrame
 			tab={tab}
@@ -234,58 +301,7 @@ export function AdminScreen({
 			initials={initials(user.name)}
 			waiting={listed.state.kind === "loaded" && someoneWaits(listed.state.data)}
 			view={tab}
-			over={
-				page ? (
-					<FootballerClips
-						key={page.footballer.id}
-						footballer={page.footballer}
-						version={poolVersion}
-						covered={Boolean(preview)}
-						onRefused={refused}
-						onHold={hold}
-						sending={publishing}
-						onSend={() => sendTo(page.footballer)}
-						onPreview={(clip) =>
-							back.open({
-								kind: "preview",
-								footballerId: page.footballer.id,
-								clipId: clip.id,
-								name: clip.name,
-								pooled: { clip, footballerName: page.footballer.name },
-							})
-						}
-						onBack={back.close}
-					/>
-				) : (
-					order && (
-						<AdminOrderScreen
-							key={order.id}
-							orderId={order.id}
-							uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
-							reel={reel}
-							onCheck={(sent, file) =>
-								back.open({
-									kind: "review",
-									orderId: sent.id,
-									file,
-									footballerName: sent.footballer.name ?? "Nieznany piłkarz",
-									orderedAt: sent.createdAt,
-									replaces: sent.reel !== null,
-								})
-							}
-							onPreviewReel={(reelId, name) =>
-								back.open({ kind: "reel", orderId: order.id, reelId, name })
-							}
-							onRefused={refused}
-							onRemovalAnswered={() => setOrdersVersion((version) => version + 1)}
-							onPreview={(footballerId, clipId, name) =>
-								back.open({ kind: "preview", footballerId, clipId, name })
-							}
-							onBack={back.close}
-						/>
-					)
-				)
-			}
+			over={layers}
 			cover={
 				preview ? (
 					<AdminClipPreview
@@ -332,7 +348,17 @@ export function AdminScreen({
 				<Footballers
 					{...listing}
 					onRefused={refused}
-					onOpen={(footballer) => back.open({ kind: "footballer", footballer })}
+					onOpen={(footballer) =>
+						back.open({
+							kind: "footballer",
+							footballer: {
+								id: footballer.id,
+								name: footballer.name,
+								email: footballer.email,
+							},
+							startsOn: startTab(footballer),
+						})
+					}
 				/>
 			)}
 			{tab === "send" && (
@@ -344,17 +370,8 @@ export function AdminScreen({
 					onSeeClips={(footballer) => {
 						upload.tidy();
 						setTab("footballers");
-						back.open({ kind: "footballer", footballer });
+						back.open({ kind: "footballer", footballer, startsOn: "clips" });
 					}}
-				/>
-			)}
-			{tab === "orders" && (
-				<AdminOrders
-					covered={Boolean(order)}
-					version={ordersVersion}
-					upload={reelState}
-					onRefused={refused}
-					onOpen={(id) => back.open({ kind: "order", id })}
 				/>
 			)}
 			{tab === "profile" && (

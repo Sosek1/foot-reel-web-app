@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { clipCountText, ordersText, someoneWaits, waitingFirst } from "./footballers.ts";
+import {
+	clipCountText,
+	excerpt,
+	ordersText,
+	someoneWaits,
+	startTab,
+	waitingFirst,
+} from "./footballers.ts";
 
 const footballer = (name: string, waiting: number) => ({
 	id: name,
@@ -45,5 +52,28 @@ describe("someoneWaits", () => {
 	it("is true only for a footballer, never for an unknown account", () => {
 		expect(someoneWaits({ footballers: [footballer("Adam", 0)], unknown: [{ id: "x", waiting: 2, reels: 0, clips: 0 }] })).toBe(false);
 		expect(someoneWaits({ footballers: [footballer("Adam", 1)], unknown: [] })).toBe(true);
+	});
+});
+
+describe("startTab", () => {
+	it.each([
+		[{ waiting: 1, reels: 2 }, "orders"],
+		[{ waiting: 1, reels: 0 }, "orders"],
+		[{ waiting: 0, reels: 2 }, "reels"],
+		[{ waiting: 0, reels: 0 }, "clips"],
+	])("opens %j on %s", (counts, tab) => {
+		expect(startTab(counts)).toBe(tab);
+	});
+});
+
+describe("excerpt", () => {
+	it.each([
+		["Zrób dynamicznie,\n  z muzyką", "Zrób dynamicznie, z muzyką"],
+		["Muzyka: https://example.com/a i szybko", "Muzyka: i szybko"],
+		["https://example.com/a", "3 klipy"],
+		["", "3 klipy"],
+		["   \n ", "3 klipy"],
+	])("shortens %j to %j", (notes, text) => {
+		expect(excerpt(notes, 3)).toBe(text);
 	});
 });

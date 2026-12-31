@@ -1,5 +1,6 @@
 // The rules of the administrator's footballers, apart from the screens.
 import type { FootballerList, ListedFootballer } from "./api.ts";
+import { linkParts } from "./notes.ts";
 import { clipsText, form } from "./watching.ts";
 
 /** Those who wait for a reel come first; otherwise the given order stays. */
@@ -16,3 +17,19 @@ export const clipCountText = (count: number) => (count === 0 ? "Brak klipów" : 
 /** An unknown account is not counted: it is nobody's to wait. */
 export const someoneWaits = ({ footballers }: FootballerList) =>
 	footballers.some((footballer: ListedFootballer) => footballer.waiting > 0);
+
+/** The tabs of a footballer's page. */
+export type PageTab = "orders" | "reels" | "clips";
+
+/** What a footballer's page opens on: what waits, else what is ready, else the clips. */
+export const startTab = ({ waiting, reels }: { waiting: number; reels: number }): PageTab =>
+	waiting > 0 ? "orders" : reels > 0 ? "reels" : "clips";
+
+/** A sent order's notes on one line, without web addresses; its number of clips when none is left. */
+export function excerpt(notes: string, clipCount: number) {
+	const words = linkParts(notes)
+		.filter((part) => !part.href)
+		.map((part) => part.text)
+		.join("");
+	return words.replace(/\s+/g, " ").trim() || clipsText(clipCount);
+}
