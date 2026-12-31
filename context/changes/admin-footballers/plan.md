@@ -427,7 +427,7 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 - [x] 2.6 Scripted browser run: choosing a recipient, adding a footballer and deleting a clip work as before, and the numbers follow — 2536ff5
 - [x] 2.7 Screenshots at 390x844 and 360x640 next to the prototype: the list with and without someone waiting, a long name, and the menu's dot — 2536ff5
 - [x] 2.8 `npm test`, `npm run check` and `npm run lint` pass — 2536ff5
-- [ ] 2.9 The deploy and its smoke test pass
+- [x] 2.9 The deploy and its smoke test pass — 2536ff5
 
 #### Manual
 
@@ -459,19 +459,19 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 
 #### Automated
 
-- [ ] 4.1 Unit tests of search cover "zajac" for "Zając", "Łuk" and "luk" for "Łukasz", an e-mail, outer spaces, nothing found, and an unknown account
-- [ ] 4.2 Unit tests of `replace` cover a close on its way with one and with two screens open, with and without the guard
-- [ ] 4.3 Scripted run of `back.ts` in a real browser: `close` and `replace` called at once, with one and with two screens open, leave the new screen, and one Back closes it without leaving the app
-- [ ] 4.4 `GET /api/admin/orders` gives 404 to an administrator, and one order still opens
-- [ ] 4.5 Scripted browser run at 1280 px: from an order of one footballer to another through the column, then the browser's Back leads to the list
-- [ ] 4.6 Scripted browser run at 1280 px: files chosen for sending are still there after a jump through the column and a return
-- [ ] 4.7 Scripted browser run at 1280 px: each part of the path leads where it says, and the last part changes from "Zamówienie z" to "Rolka z" after a reel is added
-- [ ] 4.8 Scripted browser run at 1280 px: the column's dot goes after a reel is added, without reloading
-- [ ] 4.9 Scripted browser run at 768, 1024 and 1280 px, with the column shown and hidden: nothing overlaps or scrolls the page sideways, also with a name and an e-mail of 60 characters
-- [ ] 4.10 By keyboard alone at 1280 px: search, open a footballer, open an order, go back by the path; the focus is always visible
-- [ ] 4.11 Exactly one `h1` outside `inert` layers is displayed or read out on every screen at 390 and 1280 px
-- [ ] 4.12 Screenshots at 1280x800 and 768x1024 next to the prototype: list, nothing found, page, order, sending, profile; and at 390x844 the phone screens unchanged since Phase 3
-- [ ] 4.13 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 4.1 Unit tests of search cover "zajac" for "Zając", "Łuk" and "luk" for "Łukasz", an e-mail, outer spaces, nothing found, and an unknown account — ffe85f2
+- [x] 4.2 Unit tests of `replace` cover a close on its way with one and with two screens open, with and without the guard — ffe85f2
+- [x] 4.3 Scripted run of `back.ts` in a real browser: `close` and `replace` called at once, with one and with two screens open, leave the new screen, and one Back closes it without leaving the app — ffe85f2
+- [x] 4.4 `GET /api/admin/orders` gives 404 to an administrator, and one order still opens — ffe85f2
+- [x] 4.5 Scripted browser run at 1280 px: from an order of one footballer to another through the column, then the browser's Back leads to the list — ffe85f2
+- [x] 4.6 Scripted browser run at 1280 px: files chosen for sending are still there after a jump through the column and a return — ffe85f2
+- [x] 4.7 Scripted browser run at 1280 px: each part of the path leads where it says, and the last part changes from "Zamówienie z" to "Rolka z" after a reel is added — ffe85f2
+- [x] 4.8 Scripted browser run at 1280 px: the column's dot goes after a reel is added, without reloading — ffe85f2
+- [x] 4.9 Scripted browser run at 768, 1024 and 1280 px, with the column shown and hidden: nothing overlaps or scrolls the page sideways, also with a name and an e-mail of 60 characters — ffe85f2
+- [x] 4.10 By keyboard alone at 1280 px: search, open a footballer, open an order, go back by the path; the focus is always visible — ffe85f2
+- [x] 4.11 Exactly one `h1` outside `inert` layers is displayed or read out on every screen at 390 and 1280 px — ffe85f2
+- [x] 4.12 Screenshots at 1280x800 and 768x1024 next to the prototype: list, nothing found, page, order, sending, profile; and at 390x844 the phone screens unchanged since Phase 3 — ffe85f2
+- [x] 4.13 `npm test`, `npm run check` and `npm run lint` pass — ffe85f2
 - [ ] 4.14 The deploy and its smoke test pass
 
 #### Manual
