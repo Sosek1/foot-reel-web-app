@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type {
 	ApiResult,
@@ -69,9 +69,14 @@ export function AdminScreen({
 	const { back, screens } = useBack<Over>();
 	/** The window for adding a footballer, which the bar over a wide screen opens too. */
 	const [adding, setAdding] = useState(false);
-	/** Whether the open order has a reel, as far as it last loaded. */
-	const [loaded, setLoaded] = useState<{ id: string; ready: boolean } | null>(null);
-	const orderLoaded = useCallback((id: string, ready: boolean) => setLoaded({ id, ready }), []);
+	/** What the open order last loaded: whether it has a reel and its account takes one. */
+	const [loaded, setLoaded] = useState<{ id: string; ready: boolean; takes: boolean } | null>(null);
+	const orderLoaded = useCallback(
+		(id: string, ready: boolean, takes: boolean) => setLoaded({ id, ready, takes }),
+		[],
+	);
+	/** The open order's file input, empty once it closes. */
+	const reelInput = useRef<HTMLInputElement>(null);
 
 	/** Leaves the screen if the server no longer lets this person in. */
 	const refused = useCallback(
@@ -278,7 +283,16 @@ export function AdminScreen({
 	}
 
 	const pageName = page ? (page.footballer.name ?? "Nieznany piłkarz") : null;
+	// Forgotten with the order, so that opening it again waits for its new answer.
+	if (loaded && loaded.id !== order?.id) setLoaded(null);
 	const orderReady = order && (loaded?.id === order.id ? loaded.ready : order.ready);
+	/** The open order has a reel that may be replaced, and none of its own is on the way. */
+	const replaceable =
+		loaded !== null &&
+		loaded.id === order?.id &&
+		loaded.ready &&
+		loaded.takes &&
+		reel.current?.orderId !== order.id;
 	const orderTitle = order
 		? `${orderReady ? "Rolka" : "Zamówienie"} z ${sentDay(order.createdAt)}`
 		: "";
@@ -297,7 +311,17 @@ export function AdminScreen({
 							]
 						: [{ text: "Piłkarze", onClick: back.clear }, { text: pageName }];
 	const action =
-		tab !== "footballers" || order ? null : !page ? (
+		tab !== "footballers" ? null : order ? (
+			replaceable ? (
+				<Button
+					variant="secondary"
+					disabled={reel.unfinished}
+					onClick={() => reelInput.current?.click()}
+				>
+					Podmień rolkę
+				</Button>
+			) : null
+		) : !page ? (
 			<Button onClick={() => setAdding(true)}>Dodaj piłkarza</Button>
 		) : page.footballer.name !== null ? (
 			<Button disabled={publishing} onClick={sendFromPage}>
@@ -352,6 +376,7 @@ export function AdminScreen({
 					uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
 					reel={reel}
 					covered={Boolean(preview ?? reelPreview ?? review ?? discard)}
+					reelInput={reelInput}
 					onLoaded={orderLoaded}
 					onCheck={(sent, file) =>
 						back.open({

@@ -1,10 +1,10 @@
 // The finished reel on an order's screen. One part with a narrow interface: the order, the upload and
 // callbacks. Never log a name or a link.
-import { useRef, useState } from "react";
+import { useState, type DragEvent, type RefObject } from "react";
 import { Upload as UploadIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AdminOrder, ApiResult } from "@/lib/api";
-import { problemOf, REASONS } from "@/lib/sending";
+import { problemOf, REASONS, takeDrop } from "@/lib/sending";
 import type { ReelSending } from "@/lib/use-reel-upload";
 import { ReelPlayer } from "../footballer/ReelPlayer";
 import { DeleteReelDialog } from "./DeleteReelDialog";
@@ -23,6 +23,7 @@ export function OrderReel({
 	order,
 	stale,
 	upload,
+	input,
 	covered,
 	onCheck,
 	onPreview,
@@ -34,6 +35,8 @@ export function OrderReel({
 	/** The order could not be fetched again, so it may not show what arrived. */
 	stale: boolean;
 	upload: ReelSending;
+	/** The file input, which the bar over a wide screen opens too. */
+	input: RefObject<HTMLInputElement | null>;
 	/** A preview or the check lies over the order. */
 	covered: boolean;
 	/** A file was chosen and fits: it is watched before it goes. */
@@ -45,7 +48,6 @@ export function OrderReel({
 	onRemovalAnswered: () => void;
 	onRefused: (result: ApiResult<unknown>) => boolean;
 }) {
-	const input = useRef<HTMLInputElement>(null);
 	const [wrong, setWrong] = useState<string | null>(null);
 	const [removing, setRemoving] = useState(false);
 	/** Every order starts muted. */
@@ -61,6 +63,35 @@ export function OrderReel({
 	const takes = order.footballer.name !== null;
 	const { reel } = order;
 	const choose = () => input.current?.click();
+	/** Whether a dropped file would be taken now. */
+	const open = takes && !onTheWay && !arriving && !elsewhere;
+	/** Files are being dragged over the reel's place. */
+	const [over, setOver] = useState(false);
+	const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
+
+	function dragOver(event: DragEvent) {
+		if (!open || !hasFiles(event)) return;
+		event.preventDefault();
+		event.dataTransfer.dropEffect = "copy";
+		setOver(true);
+	}
+
+	/** Also fired between the parts of the place, which does not end the drag over it. */
+	function dragLeave(event: DragEvent) {
+		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+	}
+
+	/** A dropped file goes the way of a chosen one: nothing is sent before the check. */
+	function drop(event: DragEvent) {
+		setOver(false);
+		if (!hasFiles(event)) return;
+		event.preventDefault();
+		const taken = open ? takeDrop([...event.dataTransfer.files]) : null;
+		if (!taken) return;
+		if ("refusal" in taken) return setWrong(taken.refusal);
+		setWrong(null);
+		onCheck(taken.file);
+	}
 
 	function chosen(file: File) {
 		const problem = problemOf(file);
@@ -69,7 +100,15 @@ export function OrderReel({
 	}
 
 	return (
-		<section aria-label="Gotowa rolka" className="flex flex-col gap-2 empty:hidden">
+		<section aria-label="Gotowa rolka">
+			{/* The dialog stays outside: React hands its events, drops too, to what renders it. */}
+			<div
+				data-testid="reel-drop"
+				onDragOver={dragOver}
+				onDragLeave={dragLeave}
+				onDrop={drop}
+				className={`flex flex-col gap-2 rounded-xl ${over && open ? "outline-2 outline-offset-4 outline-foreground outline-dashed" : ""}`}
+			>
 			<input
 				ref={input}
 				type="file"
@@ -150,7 +189,12 @@ export function OrderReel({
 					/>
 					<div className="flex flex-wrap justify-center gap-2">
 						{takes && (
-							<Button variant="secondary" className="h-11" disabled={elsewhere} onClick={choose}>
+							<Button
+								variant="secondary"
+								className="h-11 md:hidden"
+								disabled={elsewhere}
+								onClick={choose}
+							>
 								Podmień rolkę
 							</Button>
 						)}
@@ -179,6 +223,7 @@ export function OrderReel({
 					>
 						<UploadIcon aria-hidden className="size-6" />
 						Dodaj gotową rolkę
+						<span className="font-normal text-muted-foreground">albo upuść plik tutaj</span>
 					</button>
 				</>
 			)}
@@ -193,6 +238,8 @@ export function OrderReel({
 					{wrong}
 				</p>
 			)}
+
+			</div>
 
 			{removing && reel && (
 				<DeleteReelDialog

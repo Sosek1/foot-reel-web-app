@@ -1,6 +1,6 @@
 // One order, with everything needed to assemble its reel outside the app. Never log a name or a
 // link.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, Copy, Download, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, type AdminOrder, type ApiResult } from "@/lib/api";
@@ -31,6 +31,7 @@ export function AdminOrderScreen({
 	uploading,
 	reel,
 	covered,
+	reelInput,
 	onLoaded,
 	onCheck,
 	onPreviewReel,
@@ -47,8 +48,10 @@ export function AdminOrderScreen({
 	reel: ReelSending;
 	/** A preview or the check lies over the order. */
 	covered: boolean;
-	/** Each time the order was fetched: whether it has a reel. */
-	onLoaded: (orderId: string, ready: boolean) => void;
+	/** The reel's file input, which the bar opens too. */
+	reelInput: RefObject<HTMLInputElement | null>;
+	/** Each time the order was fetched: whether it has a reel, and whether its account takes one. */
+	onLoaded: (orderId: string, ready: boolean, takes: boolean) => void;
 	onCheck: (order: AdminOrder, file: File) => void;
 	onPreviewReel: (reelId: string, name: string, url: string) => void;
 	/** Leaves the screen on 401 or 403, and then answers true. */
@@ -65,6 +68,14 @@ export function AdminOrderScreen({
 	const [retrying, setRetrying] = useState(false);
 	const newest = useRef(0);
 	const { forget } = reel;
+	/** False once the order is closed: what it learns then says nothing about the next one. */
+	const shown = useRef(true);
+	useEffect(() => {
+		shown.current = true;
+		return () => {
+			shown.current = false;
+		};
+	}, []);
 	/** A load that was asked for and has no answer yet. One that overtakes it takes this over. */
 	const owed = useRef(false);
 
@@ -85,10 +96,16 @@ export function AdminOrderScreen({
 					kind: "loaded",
 					order: old.kind === "loaded" ? keepAdminOrderLinks(old.order, order) : order,
 				}));
-				onLoaded(orderId, result.data.order.reel !== null);
+				if (shown.current) {
+					onLoaded(orderId, order.reel !== null, order.footballer.name !== null);
+				}
 				// The order now says what arrived.
 				forget();
-			} else if (result.status === 404) setState({ kind: "missing" });
+			} else if (result.status === 404) {
+				setState({ kind: "missing" });
+				// The bar's button goes with the order.
+				if (shown.current) onLoaded(orderId, false, false);
+			}
 			else if (!(mayLeave && onRefused(result))) {
 				// What is on the screen stays when only a later fetch fails.
 				setState((old) => (old.kind === "loaded" ? old : { kind: "failed" }));
@@ -194,11 +211,12 @@ export function AdminOrderScreen({
 							className={`flex flex-col gap-4 ${hasReelPlace ? "@min-[560px]:grid @min-[560px]:grid-cols-[auto_minmax(0,1fr)] @min-[560px]:items-start @min-[560px]:gap-6" : ""}`}
 						>
 							{/* Beside the rest, the reel is no wider than lets it and its buttons fit under the bar. */}
-							<div className="min-w-0 [--reel-max:240px] lg:[--reel-max:340px] @min-[560px]:sticky @min-[560px]:top-0 @min-[560px]:w-[clamp(160px,calc((100dvh-172px)*9/16),var(--reel-max))] empty:hidden">
+							<div className="min-w-0 [--reel-max:240px] lg:[--reel-max:340px] @min-[560px]:sticky @min-[560px]:top-0 @min-[560px]:w-[clamp(160px,calc((100dvh-172px)*9/16),var(--reel-max))]">
 								<OrderReel
 									order={order}
 									stale={stale}
 									upload={reel}
+									input={reelInput}
 									covered={covered}
 									onCheck={(file) => onCheck(order, file)}
 									onPreview={onPreviewReel}

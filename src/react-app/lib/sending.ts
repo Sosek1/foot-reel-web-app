@@ -26,6 +26,18 @@ export function problemOf({ name, size }: { name: string; size: number }): Rejec
 	if (size > MAX_SIZE) return "size";
 }
 
+/**
+ * What a drop on the reel's place means: nothing without files, else one file to check or why none
+ * is taken. A drop passes by the input's `accept`, so this is the only filter before the check.
+ */
+export function takeDrop(files: readonly File[]): { file: File } | { refusal: string } | null {
+	const [file, ...rest] = files;
+	if (!file) return null;
+	if (rest.length > 0) return { refusal: "Upuść jeden plik." };
+	const problem = problemOf(file);
+	return problem ? { refusal: REASONS[problem] } : { file };
+}
+
 /** Runs a sending. Gives up when nothing moves for a minute, or when `signal` aborts. */
 export async function watched(
 	send: (onProgress: (percent: number) => void, signal: AbortSignal) => Promise<boolean>,
