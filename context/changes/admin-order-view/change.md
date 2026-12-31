@@ -1,7 +1,7 @@
 ---
 change_id: admin-order-view
 title: Work on an order and its finished reel as the prototype shows
-status: plan_reviewed
+status: implementing
 created: 2026-12-31
 updated: 2026-12-31
 archived_at: null

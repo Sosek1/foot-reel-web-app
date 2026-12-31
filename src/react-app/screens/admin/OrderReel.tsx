@@ -9,6 +9,16 @@ import type { ReelSending } from "@/lib/use-reel-upload";
 import { ClipPicture } from "../footballer/ClipTile";
 import { DeleteReelDialog } from "./DeleteReelDialog";
 
+/**
+ * The reel's 9:16 frame: as high as the screen allows in one column, as wide as its column beside
+ * the notes and clips. The `@min` classes read the width of the order's content.
+ */
+const FRAME =
+	"relative mx-auto aspect-[9/16] h-[min(54dvh,480px)] max-w-full overflow-hidden rounded-xl @min-[560px]:h-auto @min-[560px]:w-full";
+/** The same, from `md` up only. */
+const WIDE_FRAME =
+	"md:relative md:mx-auto md:aspect-[9/16] md:h-[min(54dvh,480px)] md:max-w-full md:justify-center @min-[560px]:md:h-auto @min-[560px]:md:w-full";
+
 export function OrderReel({
 	order,
 	stale,
@@ -53,7 +63,7 @@ export function OrderReel({
 	}
 
 	return (
-		<section aria-label="Gotowa rolka" className="flex flex-col gap-2">
+		<section aria-label="Gotowa rolka" className="flex flex-col gap-2 empty:hidden">
 			<input
 				ref={input}
 				type="file"
@@ -69,7 +79,7 @@ export function OrderReel({
 			/>
 
 			{(onTheWay?.state === "sending" || onTheWay?.state === "publishing" || arriving) && (
-				<div className="flex flex-col gap-2 rounded-xl bg-muted p-3">
+				<div className={`flex flex-col gap-2 rounded-xl bg-muted p-3 ${WIDE_FRAME}`}>
 					{onTheWay?.state === "sending" ? (
 						<>
 							<div className="flex items-center justify-between gap-3">
@@ -103,6 +113,9 @@ export function OrderReel({
 							? "Nie udało się wgrać rolki."
 							: "Nie wiemy, czy rolka dotarła do piłkarza."}
 					</p>
+					{onTheWay.state === "failed" && reel && (
+						<p className="text-sm text-muted-foreground">Piłkarz dalej widzi poprzednią rolkę.</p>
+					)}
 					<Button className="h-11" onClick={upload.retry}>
 						Spróbuj ponownie
 					</Button>
@@ -115,12 +128,12 @@ export function OrderReel({
 			)}
 
 			{!onTheWay && !arriving && reel && (
-				<div className="flex gap-3 rounded-xl bg-muted p-3">
+				<>
 					<button
 						type="button"
 						aria-label="Podgląd rolki"
 						onClick={() => onPreview(reel.id, reel.name)}
-						className="relative h-28 w-[63px] shrink-0 overflow-hidden rounded-md bg-background"
+						className={`${FRAME} bg-card`}
 					>
 						<ClipPicture
 							src={reel.picture}
@@ -129,31 +142,42 @@ export function OrderReel({
 						/>
 						<Play
 							aria-hidden
-							className="absolute inset-0 m-auto size-6 fill-current text-white drop-shadow-md"
+							className="absolute inset-0 m-auto size-10 fill-current text-white drop-shadow-md"
 						/>
 					</button>
-					<div className="flex min-w-0 flex-1 flex-col gap-1">
-						<h2 className="text-sm font-medium">Gotowa rolka</h2>
-						<p className="text-sm text-muted-foreground">Widać ją u piłkarza</p>
-						<div className="mt-auto flex gap-2">
-							{takes && (
-								<Button variant="outline" className="h-11" disabled={elsewhere} onClick={choose}>
-									Podmień
-								</Button>
-							)}
-							<Button variant="destructive" className="h-11" onClick={() => setRemoving(true)}>
-								Usuń
+					<div className="flex flex-wrap justify-center gap-2">
+						{takes && (
+							<Button variant="secondary" className="h-11" disabled={elsewhere} onClick={choose}>
+								Podmień rolkę
 							</Button>
-						</div>
+						)}
+						<Button
+							variant="ghost"
+							className="h-11 text-muted-foreground"
+							onClick={() => setRemoving(true)}
+						>
+							Usuń
+						</Button>
 					</div>
-				</div>
+				</>
 			)}
 
 			{!onTheWay && !arriving && !reel && takes && (
-				<Button className="h-12" disabled={elsewhere} onClick={choose}>
-					<UploadIcon aria-hidden />
-					Dodaj gotową rolkę
-				</Button>
+				<>
+					<Button className="h-12 md:hidden" disabled={elsewhere} onClick={choose}>
+						<UploadIcon aria-hidden />
+						Dodaj gotową rolkę
+					</Button>
+					<button
+						type="button"
+						disabled={elsewhere}
+						onClick={choose}
+						className={`${FRAME} hidden w-auto flex-col items-center justify-center gap-2 border border-dashed p-3 text-center text-sm font-medium hover:bg-card disabled:opacity-50 md:flex`}
+					>
+						<UploadIcon aria-hidden className="size-6" />
+						Dodaj gotową rolkę
+					</button>
+				</>
 			)}
 
 			{elsewhere && (takes || reel) && (

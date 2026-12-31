@@ -1,6 +1,6 @@
 // Each answer signs its links anew, so the same picture comes back under another address and would
 // be downloaded again. A link that is still young stays in place of the newer one.
-import type { FootballerOrder, PoolClip } from "./api.ts";
+import type { AdminOrder, FootballerOrder, PoolClip } from "./api.ts";
 
 /** Links last an hour. A kept one must still work for pictures scrolled to later. */
 const KEEP_MS = 30 * 60 * 1000;
@@ -49,4 +49,17 @@ type Clips = { clips: PoolClip[] };
 export function keepClipLinks(old: Clips, next: Clips): Clips {
 	const keep = keeper(old.clips.map(({ picture }) => picture));
 	return { clips: next.clips.map((clip) => ({ ...clip, picture: keep(clip.picture) })) };
+}
+
+export function keepAdminOrderLinks(old: AdminOrder, next: AdminOrder): AdminOrder {
+	const keep = keeper(
+		[...old.clips.map(({ picture }) => picture), old.reel?.picture].filter(
+			(picture): picture is string => Boolean(picture),
+		),
+	);
+	return {
+		...next,
+		clips: next.clips.map((clip) => ({ ...clip, picture: clip.picture && keep(clip.picture) })),
+		reel: next.reel && { ...next.reel, picture: keep(next.reel.picture) },
+	};
 }

@@ -1,4 +1,5 @@
 // How a sent order reads: its notes, which are plain text apart from web addresses, and its time.
+import { clipsText } from "./watching.ts";
 
 export type NotePart = { text: string; href?: string };
 
@@ -36,4 +37,27 @@ export const sentDay = (createdAt: string) => DAY.format(new Date(createdAt));
 export function sentAt(createdAt: string) {
 	const date = new Date(createdAt);
 	return `${DAY.format(date)}, ${TIME.format(date)}`;
+}
+
+export const orderSize = (count: number, createdAt: string) =>
+	`${clipsText(count)}, godz. ${TIME.format(new Date(createdAt))}`;
+
+/** An address as it is read aloud, without what every address starts with. */
+const short = (address: string) => address.replace(/^https?:\/\/(www\.)?/i, "");
+
+/**
+ * The notes as the administrator reads them: the text, and every address listed apart. A line with
+ * nothing but addresses leaves the text; an address among words stays, in its short form.
+ */
+export function readNotes(notes: string) {
+	const links: { text: string; href: string }[] = [];
+	const lines: string[] = [];
+	for (const line of notes.split("\n")) {
+		const parts = linkParts(line);
+		for (const { text, href } of parts) if (href) links.push({ text: short(text), href });
+		const words = parts.map((part) => (part.href ? "" : part.text)).join("");
+		if (parts.some((part) => part.href) && !/[\p{L}\p{N}]/u.test(words)) continue;
+		lines.push(parts.map((part) => (part.href ? short(part.text) : part.text)).join(""));
+	}
+	return { text: lines.join("\n").trim(), links };
 }

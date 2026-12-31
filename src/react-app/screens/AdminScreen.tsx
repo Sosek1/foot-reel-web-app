@@ -279,6 +279,9 @@ export function AdminScreen({
 
 	const pageName = page ? (page.footballer.name ?? "Nieznany piłkarz") : null;
 	const orderReady = order && (loaded?.id === order.id ? loaded.ready : order.ready);
+	const orderTitle = order
+		? `${orderReady ? "Rolka" : "Zamówienie"} z ${sentDay(order.createdAt)}`
+		: "";
 	const path: Crumb[] =
 		tab === "send"
 			? [{ text: "Wyślij klipy" }]
@@ -290,7 +293,7 @@ export function AdminScreen({
 						? [
 								{ text: "Piłkarze", onClick: back.clear },
 								{ text: pageName, onClick: back.close },
-								{ text: `${orderReady ? "Rolka" : "Zamówienie"} z ${sentDay(order.createdAt)}` },
+								{ text: orderTitle },
 							]
 						: [{ text: "Piłkarze", onClick: back.clear }, { text: pageName }];
 	const action =
@@ -341,9 +344,11 @@ export function AdminScreen({
 	if (order) {
 		layers.push({
 			key: order.id,
+			wide: true,
 			node: (
 				<AdminOrderScreen
 					orderId={order.id}
+					title={orderTitle}
 					uploading={reel.unfinished ? "reel" : unfinished ? "clips" : null}
 					reel={reel}
 					onLoaded={orderLoaded}
