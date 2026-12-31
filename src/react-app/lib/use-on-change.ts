@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 
-/** Calls `then` when the value changes, and not for the one it starts with. */
-export function useOnChange(value: unknown, then: () => void) {
+/** Calls `then` with the old value when the value changes, and not for the one it starts with. */
+export function useOnChange<T>(value: T, then: (was: T) => void) {
 	const seen = useRef(value);
 	useEffect(() => {
-		if (Object.is(seen.current, value)) return;
+		const was = seen.current;
+		if (Object.is(was, value)) return;
 		seen.current = value;
-		then();
+		then(was);
 	}, [value, then]);
 }

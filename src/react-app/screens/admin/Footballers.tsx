@@ -53,11 +53,6 @@ export function Footballers({
 		...unknown.map((one) => ({ ...one, name: null, email: null }) as const),
 	];
 
-	function add() {
-		setUnclear(false);
-		onAdding(true);
-	}
-
 	return (
 		<>
 			<div className="flex items-center justify-between gap-3 md:hidden">
@@ -65,14 +60,15 @@ export function Footballers({
 				<button
 					type="button"
 					aria-label="Dodaj piłkarza"
-					onClick={add}
+					onClick={() => onAdding(true)}
 					className="-mr-3 flex size-12 shrink-0 items-center justify-center"
 				>
 					<Plus aria-hidden className="size-7" />
 				</button>
 			</div>
 
-			{unclear && (
+			{/* Not once it is acted on: the window for adding opens from several places. */}
+			{unclear && !adding && (
 				<Alert>
 					<AlertDescription>
 						Nie wiemy, czy konto powstało. Jeśli piłkarz jest na liście, użyj „Ustaw nowe hasło”,
@@ -103,7 +99,7 @@ export function Footballers({
 					<p className="text-sm text-pretty text-muted-foreground">
 						Dodaj pierwszego, żeby wysłać mu klipy.
 					</p>
-					<Button className="mt-3.5 h-12 w-50" onClick={add}>
+					<Button className="mt-3.5 h-12 w-50" onClick={() => onAdding(true)}>
 						Dodaj piłkarza
 					</Button>
 				</div>
@@ -170,7 +166,10 @@ export function Footballers({
 			{adding && (
 				<AddFootballerDialog
 					onRefused={onRefused}
-					onClose={() => onAdding(false)}
+					onClose={() => {
+						setUnclear(false);
+						onAdding(false);
+					}}
 					onCreated={({ footballer, password }) => {
 						setUnclear(false);
 						onAdding(false);
@@ -186,7 +185,7 @@ export function Footballers({
 			{password && (
 				<PasswordDialog
 					credentials={password}
-					// Not earlier: the list is not refreshed beneath a password that is shown once.
+					// The new footballer is not in the list yet.
 					onClose={() => {
 						setPassword(null);
 						onRefresh();

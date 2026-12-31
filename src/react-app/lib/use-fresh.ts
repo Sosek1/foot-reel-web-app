@@ -6,12 +6,13 @@ import { createFresh } from "./fresh.ts";
  * What a path gives, loaded once and refreshed when the browser tab is come back to. The caller
  * names the other moments with `refresh`.
  */
-export function useFresh<T>(path: string, onRefused: (result: ApiResult<unknown>) => boolean) {
-	// The path and `onRefused` are fixed for the life of the component.
-	const [fresh] = useState(() => {
-		const source = createFresh<T>(() => api<T>(path), onRefused);
-		return { ...source, refresh: () => source.load(false) };
-	});
+export function useFresh<T>(
+	path: string,
+	onRefused: (result: ApiResult<unknown>) => boolean,
+	merge?: (old: T, next: T) => T,
+) {
+	// The arguments are fixed for the life of the component.
+	const [fresh] = useState(() => createFresh<T>(() => api<T>(path), onRefused, merge));
 	const state = useSyncExternalStore(fresh.subscribe, fresh.snapshot);
 
 	useEffect(() => {

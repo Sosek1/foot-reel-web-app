@@ -62,7 +62,7 @@ export function AdminScreen({
 	onRefused,
 }: ScreenProps & { onRefused: (status: 401 | 403) => void }) {
 	const [tab, setTab] = useState<AdminTab>("footballers");
-	/** Grows when a clip may have left the open pool. */
+	/** Grows when a clip may have left the open pool or come to it. */
 	const [poolVersion, setPoolVersion] = useState(0);
 	/** Grows when a removal of a reel was answered. */
 	const [ordersVersion, setOrdersVersion] = useState(0);
@@ -140,17 +140,26 @@ export function AdminScreen({
 	// One list for the panel: the footballers, the choice of a recipient and the menu's dot.
 	const listed = useFresh<FootballerList>("/api/admin/footballers", refused);
 	const { refresh } = listed;
-	// Refreshed when it is come to, when a screen over the tabs closes, and whenever the counts
-	// may have changed: a reel added or removed, clips sent or one deleted.
-	useOnChange(tab === "footballers" || tab === "send" ? tab : null, refresh);
-	const covered = screens.length > 0;
-	useOnChange(covered, () => {
-		if (!covered) refresh();
+	const page = screens.find((screen) => screen.kind === "footballer");
+	const order = screens.find((screen) => screen.kind === "order");
+	// Refreshed when it is come to, when a page or an order closes (the column stays in sight
+	// beside a page), and whenever the counts may have changed: a reel added or removed, clips sent
+	// or one deleted.
+	useOnChange(tab, () => {
+		if (tab !== "profile") refresh();
 	});
+	const closed = (was: string | null) => {
+		if (was !== null) refresh();
+	};
+	useOnChange(page?.footballer.id ?? null, closed);
+	useOnChange(order?.id ?? null, closed);
 	useOnChange(reelState, refresh);
 	useOnChange(ordersVersion, refresh);
 	useOnChange(poolVersion, refresh);
-	useOnChange(publishing, refresh);
+	// Also for a page opened from the column while the clips were arriving.
+	useOnChange(publishing, (was) => {
+		if (was) setPoolVersion((version) => version + 1);
+	});
 	const listing = {
 		list: listed.state,
 		onRetry: listed.retry,
@@ -224,8 +233,6 @@ export function AdminScreen({
 		else show();
 	}
 
-	const page = screens.find((screen) => screen.kind === "footballer");
-	const order = screens.find((screen) => screen.kind === "order");
 	const preview = screens.find((screen) => screen.kind === "preview");
 	const reelPreview = screens.find((screen) => screen.kind === "reel");
 	const review = screens.find((screen) => screen.kind === "review");

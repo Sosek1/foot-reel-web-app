@@ -16,6 +16,13 @@ export type FootballerList = {
 	unknown: ({ id: string } & Counts)[];
 };
 
+/**
+ * Long lists are read page by page, and a row added in between moves another one to the next page,
+ * where it comes a second time.
+ */
+const once = <Row extends { id: string }>(rows: Row[]) =>
+	new Map(rows.map((row) => [row.id, row])).values();
+
 export async function listCountedFootballers(env: Env): Promise<FootballerList | ListError> {
 	const [accounts, orders, reels, clips] = await Promise.all([
 		listFootballers(env),
@@ -35,11 +42,11 @@ export async function listCountedFootballers(env: Env): Promise<FootballerList |
 		return counts;
 	};
 	const done = new Set(reels.map((reel) => reel.order_id));
-	for (const order of orders) {
+	for (const order of once(orders)) {
 		countsOf(order.footballer_id)[done.has(order.id) ? "reels" : "waiting"]++;
 	}
 	const owners = [...counted.keys()];
-	for (const clip of clips) countsOf(clip.footballer_id).clips++;
+	for (const clip of once(clips)) countsOf(clip.footballer_id).clips++;
 
 	const known = new Set(accounts.map(({ id }) => id));
 	return {

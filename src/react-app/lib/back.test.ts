@@ -129,6 +129,37 @@ describe("the phone's Back", () => {
 		expect(depth()).toBe(0);
 	});
 
+	it("replaces during a close with three screens open", () => {
+		const { back, arrive, open, depth } = setup();
+		for (const screen of ["page", "order", "preview"]) back.open(screen);
+
+		back.close();
+		back.replace("next");
+		arrive();
+		expect(open()).toEqual(["next"]);
+		expect(depth()).toBe(1);
+	});
+
+	it("keeps an entry for each screen opened or replaced before the close arrives", () => {
+		const { back, arrive, open, depth } = setup();
+		back.open("password");
+
+		back.close();
+		back.replace("page");
+		back.replace("other");
+		back.open("order");
+		// Nothing to go back over yet: this one is not heard.
+		back.close();
+		arrive();
+		expect(open()).toEqual(["other", "order"]);
+		expect(depth()).toBe(2);
+
+		back.close();
+		arrive();
+		expect(open()).toEqual(["other"]);
+		expect(depth()).toBe(1);
+	});
+
 	it("closes everything at once", () => {
 		const { back, arrive, open, depth } = setup();
 		back.open("pick");

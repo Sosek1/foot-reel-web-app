@@ -3,7 +3,7 @@ import type { ApiResult } from "./api.ts";
 import { createFresh } from "./fresh.ts";
 
 /** A source whose answers are given by hand, in any order. */
-function setup() {
+function setup(merge?: (old: string, next: string) => string) {
 	const waiting: ((result: ApiResult<string>) => void)[] = [];
 	const refused: number[] = [];
 	const fresh = createFresh<string>(
@@ -13,6 +13,7 @@ function setup() {
 			refused.push(result.status);
 			return true;
 		},
+		merge,
 	);
 	async function answer(index: number, result: ApiResult<string>) {
 		waiting[index]!(result);
@@ -129,6 +130,33 @@ describe("createFresh", () => {
 		await answer(1, fail(401));
 
 		expect(refused).toEqual([401]);
+	});
+
+	it("makes one request of refreshes asked for in the same moment, and another later", async () => {
+		const { fresh, answer, asked } = setup();
+		fresh.load(true);
+		await answer(0, ok("a"));
+
+		fresh.refresh();
+		fresh.refresh();
+		await Promise.resolve();
+		expect(asked()).toBe(2);
+		await answer(1, ok("b"));
+		expect(fresh.snapshot()).toEqual(loaded("b"));
+
+		fresh.refresh();
+		await Promise.resolve();
+		expect(asked()).toBe(3);
+	});
+
+	it("merges a new answer only into data on the screen", async () => {
+		const { fresh, answer } = setup((old, next) => `${old}+${next}`);
+		fresh.load(true);
+		await answer(0, ok("a"));
+		expect(fresh.snapshot()).toEqual(loaded("a"));
+		fresh.load(false);
+		await answer(1, ok("b"));
+		expect(fresh.snapshot()).toEqual(loaded("a+b"));
 	});
 
 	it("shows the data anew as loading when told to, without leaving on a refusal", async () => {

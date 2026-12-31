@@ -201,6 +201,14 @@ describe("GET /api/admin/footballers", () => {
 		expect(await counts(franek)).toEqual({ waiting: 1001, reels: 0, clips: 1001 });
 	});
 
+	it("counts once a row that moved to the next page and came twice", async () => {
+		order(franek, [clip(franek)], AT);
+		tables.orders.push({ ...tables.orders[0]! });
+		tables.rows.push({ ...tables.rows[0]! });
+
+		expect(await counts(franek)).toEqual({ waiting: 1, reels: 0, clips: 1 });
+	});
+
 	it("counts a reel beyond the first 1000 rows", async () => {
 		const many = order(franek, [clip(franek)], AT);
 		const last = order(olek, [clip(olek)], AT);

@@ -15,7 +15,7 @@ export function StaleNotice({
 }) {
 	return (
 		<div
-			className={`-mx-4 flex flex-col items-start gap-3 bg-background px-4 py-2 ${sticky ? "sticky top-[env(safe-area-inset-top)] z-10" : ""}`}
+			className={`-mx-4 flex flex-col items-start gap-3 px-4 py-2 ${sticky ? "sticky top-[env(safe-area-inset-top)] z-10 bg-background" : ""}`}
 		>
 			<p role="alert">{text}</p>
 			<Button variant="outline" className="h-11" disabled={retrying} onClick={onRetry}>

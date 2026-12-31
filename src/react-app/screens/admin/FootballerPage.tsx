@@ -6,6 +6,7 @@ import type { ApiResult, FootballerOrder, PageFootballer, PoolClip } from "@/lib
 import type { PageTab } from "@/lib/footballers";
 import { initials } from "@/lib/initials";
 import type { ReelUpload } from "@/lib/reel-upload";
+import { keepOrderLinks } from "@/lib/keep-links";
 import { useFresh } from "@/lib/use-fresh";
 import { useOnChange } from "@/lib/use-on-change";
 import { NewPasswordDialog } from "./NewPasswordDialog";
@@ -43,7 +44,7 @@ export function FootballerPage({
 }: {
 	footballer: PageFootballer;
 	startsOn: PageTab;
-	/** Grows when a clip may have gone, so that the clips are fetched again. */
+	/** Grows when a clip may have gone or come, so that the clips are fetched again. */
 	version: number;
 	/** Grows when a removal of a reel was answered. */
 	ordersVersion: number;
@@ -74,6 +75,7 @@ export function FootballerPage({
 	const orders = useFresh<{ orders: FootballerOrder[] }>(
 		`/api/admin/footballers/${id}/orders`,
 		onRefused,
+		keepOrderLinks,
 	);
 	const { refresh } = orders;
 	// An order that was closed, a reel that moved on or a removal may have changed them.
