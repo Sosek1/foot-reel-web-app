@@ -34,8 +34,11 @@ milestone_status: open
   - MS-06: On a computer the panel has the prototype's layout: side column with footballers, breadcrumbs, table with search.
   - MS-07: Adding a footballer, the profile and the empty states look as in the prototype.
   - MS-08: What the panel does today and the prototype does not show is kept: removing a clip from a pool, removing a reel, setting a new password, the check before a reel is sent.
+  - MS-09: A new footballer gets a link by e-mail and sets their own password.
 
-The footballer's screens do not change in this milestone.
+The footballer's screens do not change in this milestone, apart from setting a password from the link.
+
+This milestone brings in scope that PRD v1 does not have (e-mail sent by the app), by the user's decision of 2026-12-31.
 
 ## Vision recap
 
@@ -54,6 +57,7 @@ The footballer's screens do not change in this milestone.
 | S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | proposed |
 | S-19 | admin-send-clips | (admin) send clips on the screen from the prototype | — | MS-05, MS-08 | ready |
 | S-20 | admin-look | (admin) find every screen as the prototype shows it | S-16, S-17, S-18, S-19 | MS-06, MS-07, MS-08 | proposed |
+| S-21 | footballer-invite | (footballer) set their password from a link sent by e-mail | S-20, e-mail sending set up | MS-09 | proposed |
 
 The recommended order is the order of the rows, one change at a time.
 
@@ -135,8 +139,22 @@ None. The layers this milestone needs exist.
 - **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:**
-  - The prototype's new-footballer window says a password link is sent by e-mail, while the app sends no e-mail and shows a password once. Which holds? — Owner: user. Block: no.
+  - The prototype's new-footballer window promises a password link by e-mail. — Resolved 2026-12-31: by e-mail, built in S-21; until then the window keeps showing the password.
 - **Risk:** Closes what the other slices leave, so it comes last.
+- **Status:** proposed
+
+### S-21: Access by a link in e-mail
+
+- **Outcome:** administrator adds a footballer by name and address, and the footballer sets their own password from the link sent to them.
+- **Change ID:** footballer-invite
+- **PRD refs:** MS-09, FR-001
+- **Prerequisites:** S-20, e-mail sending set up in Supabase
+- **Parallel with:** —
+- **Blockers:** The user sets up custom SMTP in Supabase. The built-in sender reaches only the Supabase team's own addresses (https://supabase.com/docs/guides/auth/auth-smtp).
+- **Unknowns:**
+  - Which e-mail service, and does it need the team's own domain? — Owner: research, then user. Block: no.
+  - Can the text of the e-mail be changed on the free plan? — Owner: research. Block: no.
+- **Risk:** A link that does not arrive locks a new footballer out, so setting a password by hand must stay possible.
 - **Status:** proposed
 
 ## Backlog Handoff
@@ -148,6 +166,7 @@ None. The layers this milestone needs exist.
 | S-18 | admin-footballer-clips | Footballer's clips at a glance | no | Needs S-16 |
 | S-19 | admin-send-clips | Sending clips | yes | — |
 | S-20 | admin-look | The rest of the panel | no | Needs S-16, S-17, S-18, S-19 |
+| S-21 | footballer-invite | Access by a link in e-mail | no | Needs S-20 and e-mail set up |
 
 ## Open Roadmap Questions
 
@@ -163,7 +182,7 @@ None. The layers this milestone needs exist.
 - **First real footballer (staging, paid plan, checks on phones, deletion for good)** — Why parked: the user chose the panel first on 2026-12-31.
 - **Receiving match recordings and connecting the montage engine** — Why parked: the same choice; PRD §Non-Goals for the first version.
 - **Filtering clips by match (FR-009)** — Why parked: the prototype does not have it and the app has no match data.
-- **Registration and password reset by e-mail** — Why parked: PRD §Access Control has no open sign-up, and the app sends no e-mail.
+- **Registration and self-service password reset by e-mail** — Why parked: PRD §Access Control has no open sign-up; the e-mail decision of 2026-12-31 covers only a new footballer's link.
 - **Publishing to Instagram, notifications, payments, app-store app** — Why parked: PRD §Non-Goals.
 
 ## Milestone History
