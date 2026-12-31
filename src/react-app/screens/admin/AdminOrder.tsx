@@ -105,8 +105,7 @@ export function AdminOrderScreen({
 				setState({ kind: "missing" });
 				// The bar's button goes with the order.
 				if (shown.current) onLoaded(orderId, false, false);
-			}
-			else if (!(mayLeave && onRefused(result))) {
+			} else if (!(mayLeave && onRefused(result))) {
 				// What is on the screen stays when only a later fetch fails.
 				setState((old) => (old.kind === "loaded" ? old : { kind: "failed" }));
 				setStale(true);
@@ -371,13 +370,19 @@ function ClipRow({
 					type="button"
 					aria-label={`Kopiuj nazwę ${name}`}
 					onClick={copy}
-					className="flex min-h-11 max-w-full items-center gap-2 text-left"
+					className="relative flex min-h-11 w-full items-center gap-2 text-left"
 				>
 					<span className="min-w-0 text-sm font-medium break-all tabular-nums">{name}</span>
-					<span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-						<Copy aria-hidden className="size-4" />
-						{copied === "yes" && <span aria-hidden>Skopiowano</span>}
-					</span>
+					<Copy aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+					{/* Over the row, not in it: a long name would wrap anew and move what is below. */}
+					{copied === "yes" && (
+						<span
+							aria-hidden
+							className="absolute top-1/2 right-0 -translate-y-1/2 rounded-md bg-secondary px-2 py-1 text-xs"
+						>
+							Skopiowano
+						</span>
+					)}
 				</button>
 				<span role="status" className="sr-only">
 					{copied === "yes" ? "Skopiowano" : ""}

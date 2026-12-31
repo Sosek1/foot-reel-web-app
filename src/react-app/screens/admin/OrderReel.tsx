@@ -1,6 +1,6 @@
 // The finished reel on an order's screen. One part with a narrow interface: the order, the upload and
 // callbacks. Never log a name or a link.
-import { useState, type DragEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
 import { Upload as UploadIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AdminOrder, ApiResult } from "@/lib/api";
@@ -48,7 +48,13 @@ export function OrderReel({
 	onRemovalAnswered: () => void;
 	onRefused: (result: ApiResult<unknown>) => boolean;
 }) {
-	const [wrong, setWrong] = useState<string | null>(null);
+	/** Why the last file was not taken. A new object each time, so that the same reason counts again. */
+	const [wrong, setWrong] = useState<{ reason: string } | null>(null);
+	const wrongText = useRef<HTMLParagraphElement>(null);
+	// The bar's button works from far down the clips, where the reason would be out of sight.
+	useEffect(() => {
+		wrongText.current?.scrollIntoView({ block: "nearest" });
+	}, [wrong]);
 	const [removing, setRemoving] = useState(false);
 	/** Every order starts muted. */
 	const [sound, setSound] = useState(false);
@@ -88,14 +94,14 @@ export function OrderReel({
 		event.preventDefault();
 		const taken = open ? takeDrop([...event.dataTransfer.files]) : null;
 		if (!taken) return;
-		if ("refusal" in taken) return setWrong(taken.refusal);
+		if ("refusal" in taken) return setWrong({ reason: taken.refusal });
 		setWrong(null);
 		onCheck(taken.file);
 	}
 
 	function chosen(file: File) {
 		const problem = problemOf(file);
-		setWrong(problem ? REASONS[problem] : null);
+		setWrong(problem ? { reason: REASONS[problem] } : null);
 		if (!problem) onCheck(file);
 	}
 
@@ -109,136 +115,135 @@ export function OrderReel({
 				onDrop={drop}
 				className={`flex flex-col gap-2 rounded-xl ${over && open ? "outline-2 outline-offset-4 outline-foreground outline-dashed" : ""}`}
 			>
-			<input
-				ref={input}
-				type="file"
-				accept=".mp4,video/mp4"
-				className="hidden"
-				aria-label="Plik rolki"
-				onChange={(event) => {
-					const file = event.target.files?.[0];
-					// The same file can be chosen again.
-					event.target.value = "";
-					if (file) chosen(file);
-				}}
-			/>
+				<input
+					ref={input}
+					type="file"
+					accept=".mp4,video/mp4"
+					className="hidden"
+					aria-label="Plik rolki"
+					onChange={(event) => {
+						const file = event.target.files?.[0];
+						// The same file can be chosen again.
+						event.target.value = "";
+						if (file) chosen(file);
+					}}
+				/>
 
-			{(onTheWay?.state === "sending" || onTheWay?.state === "publishing" || arriving) && (
-				<div className={`flex flex-col gap-2 rounded-xl bg-muted p-3 ${WIDE_FRAME}`}>
-					{onTheWay?.state === "sending" ? (
-						<>
-							<div className="flex items-center justify-between gap-3">
-								<p className="text-sm font-medium">Wgrywanie rolki</p>
-								<p className="text-sm text-muted-foreground tabular-nums">{onTheWay.percent}%</p>
-							</div>
-							<div
-								role="progressbar"
-								aria-label="Wgrywanie rolki"
-								aria-valuenow={onTheWay.percent}
-								className="h-[3px] overflow-hidden rounded-full bg-border"
-							>
-								<div className="h-full bg-primary" style={{ width: `${onTheWay.percent}%` }} />
-							</div>
-							<Button variant="ghost" className="h-11 self-end" onClick={() => void upload.cancel()}>
-								Przerwij
-							</Button>
-						</>
-					) : (
-						<p role="status" className="py-2 text-sm font-medium">
-							{arriving && stale ? "Rolka dotarła do piłkarza." : "Wysyłanie do piłkarza…"}
+				{(onTheWay?.state === "sending" || onTheWay?.state === "publishing" || arriving) && (
+					<div className={`flex flex-col gap-2 rounded-xl bg-muted p-3 ${WIDE_FRAME}`}>
+						{onTheWay?.state === "sending" ? (
+							<>
+								<div className="flex items-center justify-between gap-3">
+									<p className="text-sm font-medium">Wgrywanie rolki</p>
+									<p className="text-sm text-muted-foreground tabular-nums">{onTheWay.percent}%</p>
+								</div>
+								<div
+									role="progressbar"
+									aria-label="Wgrywanie rolki"
+									aria-valuenow={onTheWay.percent}
+									className="h-[3px] overflow-hidden rounded-full bg-border"
+								>
+									<div className="h-full bg-primary" style={{ width: `${onTheWay.percent}%` }} />
+								</div>
+								<Button variant="ghost" className="h-11 self-end" onClick={() => void upload.cancel()}>
+									Przerwij
+								</Button>
+							</>
+						) : (
+							<p role="status" className="py-2 text-sm font-medium">
+								{arriving && stale ? "Rolka dotarła do piłkarza." : "Wysyłanie do piłkarza…"}
+							</p>
+						)}
+					</div>
+				)}
+
+				{(onTheWay?.state === "failed" || onTheWay?.state === "unclear") && (
+					<div className="flex flex-col gap-2 rounded-xl bg-muted p-3">
+						<p role="alert" className="text-sm font-medium">
+							{onTheWay.state === "failed"
+								? "Nie udało się wgrać rolki."
+								: "Nie wiemy, czy rolka dotarła do piłkarza."}
 						</p>
-					)}
-				</div>
-			)}
-
-			{(onTheWay?.state === "failed" || onTheWay?.state === "unclear") && (
-				<div className="flex flex-col gap-2 rounded-xl bg-muted p-3">
-					<p role="alert" className="text-sm font-medium">
-						{onTheWay.state === "failed"
-							? "Nie udało się wgrać rolki."
-							: "Nie wiemy, czy rolka dotarła do piłkarza."}
-					</p>
-					{onTheWay.state === "failed" && reel && (
-						<p className="text-sm text-muted-foreground">Piłkarz dalej widzi poprzednią rolkę.</p>
-					)}
-					<Button className="h-11" onClick={upload.retry}>
-						Spróbuj ponownie
-					</Button>
-					{onTheWay.state === "failed" && (
-						<Button variant="ghost" className="h-11" onClick={() => void upload.cancel()}>
-							Porzuć
+						{onTheWay.state === "failed" && reel && (
+							<p className="text-sm text-muted-foreground">Piłkarz dalej widzi poprzednią rolkę.</p>
+						)}
+						<Button className="h-11" onClick={upload.retry}>
+							Spróbuj ponownie
 						</Button>
-					)}
-				</div>
-			)}
-
-			{!onTheWay && !arriving && reel && (
-				<>
-					<ReelPlayer
-						key={reel.id}
-						linkPath={`/api/admin/orders/${order.id}/reel/${reel.id}/link`}
-						frame={`${FRAME} shrink-0 bg-card`}
-						picture={reel.picture}
-						sound={sound}
-						onSound={setSound}
-						covered={covered || removing}
-						onOpen={(url) => onPreview(reel.id, reel.name, url)}
-						onGone={onChanged}
-						// A request nobody made must not take away files that are not sent yet.
-						onRefused={(status, asked) => asked && onRefused({ ok: false, status, error: "refused" })}
-					/>
-					<div className="flex flex-wrap justify-center gap-2">
-						{takes && (
-							<Button
-								variant="secondary"
-								className="h-11 md:hidden"
-								disabled={elsewhere}
-								onClick={choose}
-							>
-								Podmień rolkę
+						{onTheWay.state === "failed" && (
+							<Button variant="ghost" className="h-11" onClick={() => void upload.cancel()}>
+								Porzuć
 							</Button>
 						)}
-						<Button
-							variant="ghost"
-							className="h-11 text-muted-foreground"
-							onClick={() => setRemoving(true)}
-						>
-							Usuń
-						</Button>
 					</div>
-				</>
-			)}
+				)}
 
-			{!onTheWay && !arriving && !reel && takes && (
-				<>
-					<Button className="h-12 md:hidden" disabled={elsewhere} onClick={choose}>
-						<UploadIcon aria-hidden />
-						Dodaj gotową rolkę
-					</Button>
-					<button
-						type="button"
-						disabled={elsewhere}
-						onClick={choose}
-						className={`${FRAME} hidden w-auto flex-col items-center justify-center gap-2 border border-dashed p-3 text-center text-sm font-medium hover:bg-card disabled:opacity-50 md:flex`}
-					>
-						<UploadIcon aria-hidden className="size-6" />
-						Dodaj gotową rolkę
-						<span className="font-normal text-muted-foreground">albo upuść plik tutaj</span>
-					</button>
-				</>
-			)}
+				{!onTheWay && !arriving && reel && (
+					<>
+						<ReelPlayer
+							key={reel.id}
+							linkPath={`/api/admin/orders/${order.id}/reel/${reel.id}/link`}
+							frame={`${FRAME} shrink-0 bg-card`}
+							picture={reel.picture}
+							sound={sound}
+							onSound={setSound}
+							covered={covered || removing}
+							onOpen={(url) => onPreview(reel.id, reel.name, url)}
+							onGone={onChanged}
+							// A request nobody made must not take away files that are not sent yet.
+							onRefused={(status, asked) => asked && onRefused({ ok: false, status, error: "refused" })}
+						/>
+						<div className="flex flex-wrap justify-center gap-2">
+							{takes && (
+								<Button
+									variant="secondary"
+									className="h-11 md:hidden"
+									disabled={elsewhere}
+									onClick={choose}
+								>
+									Podmień rolkę
+								</Button>
+							)}
+							<Button
+								variant="ghost"
+								className="h-11 text-muted-foreground"
+								onClick={() => setRemoving(true)}
+							>
+								Usuń
+							</Button>
+						</div>
+					</>
+				)}
 
-			{elsewhere && (takes || reel) && (
-				<p className="text-sm text-muted-foreground">
-					Najpierw dokończ wysyłanie rolki w innym zamówieniu.
-				</p>
-			)}
-			{wrong && !onTheWay && (
-				<p role="alert" className="text-sm text-destructive">
-					{wrong}
-				</p>
-			)}
+				{!onTheWay && !arriving && !reel && takes && (
+					<>
+						<Button className="h-12 md:hidden" disabled={elsewhere} onClick={choose}>
+							<UploadIcon aria-hidden />
+							Dodaj gotową rolkę
+						</Button>
+						<button
+							type="button"
+							disabled={elsewhere}
+							onClick={choose}
+							className={`${FRAME} hidden w-auto flex-col items-center justify-center gap-2 border border-dashed p-3 text-center text-sm font-medium hover:bg-card disabled:opacity-50 md:flex`}
+						>
+							<UploadIcon aria-hidden className="size-6" />
+							Dodaj gotową rolkę
+							<span className="font-normal text-muted-foreground">albo upuść plik tutaj</span>
+						</button>
+					</>
+				)}
 
+				{elsewhere && (takes || reel) && (
+					<p className="text-sm text-muted-foreground">
+						Najpierw dokończ wysyłanie rolki w innym zamówieniu.
+					</p>
+				)}
+				{wrong && !onTheWay && (
+					<p ref={wrongText} role="alert" className="scroll-my-20 text-sm text-destructive">
+						{wrong.reason}
+					</p>
+				)}
 			</div>
 
 			{removing && reel && (
