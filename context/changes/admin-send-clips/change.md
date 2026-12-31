@@ -1,7 +1,7 @@
 ---
 change_id: admin-send-clips
 title: Send clips on the screen the prototype shows
-status: new
+status: preparing
 created: 2026-12-31
 updated: 2026-12-31
 archived_at: null
