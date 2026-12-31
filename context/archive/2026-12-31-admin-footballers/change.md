@@ -1,10 +1,10 @@
 ---
 change_id: admin-footballers
 title: See who waits for a reel and open orders from the footballer's page
-status: impl_reviewed
+status: archived
 created: 2026-12-31
 updated: 2026-12-31
-archived_at: null
+archived_at: 2026-12-31T10:48:19Z
 ---
 
 ## Notes

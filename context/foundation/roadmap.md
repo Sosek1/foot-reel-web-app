@@ -52,7 +52,7 @@ This milestone brings in scope that PRD v1 does not have (e-mail sent by the app
 
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | -- | --------- | -------------------- | ------------- | -------- | ------ |
-| S-16 | admin-footballers | (admin) see who waits and open their orders from the footballer's page | — | MS-01, MS-02, MS-06 | planning |
+| S-16 | admin-footballers | (admin) see who waits and open their orders from the footballer's page | — | MS-01, MS-02, MS-06 | done |
 | S-17 | admin-order-view | (admin) work on an order and its reel as the prototype shows | S-16 | MS-03, MS-08 | proposed |
 | S-18 | admin-footballer-clips | (admin) filter a footballer's clips by what happened to them | S-16 | MS-04, MS-08 | proposed |
 | S-19 | admin-send-clips | (admin) send clips on the screen from the prototype | — | MS-05, MS-08 | ready |
@@ -89,7 +89,7 @@ None. The layers this milestone needs exist.
 - **Unknowns:**
   - —
 - **Risk:** Removing the orders tab must not leave an order unreachable, also one whose account is no longer a footballer's.
-- **Status:** planning
+- **Status:** done
 
 ### S-17: Order and finished reel
 
@@ -207,3 +207,4 @@ None. The layers this milestone needs exist.
 - **S-13: footballer can remove a clip they do not want.** — Archived 2026-12-30 → `context/archive/2026-12-30-clip-removal/`. Lesson: —.
 - **S-14: footballer can see how many clips they have and saved and how many reels they sent, and can change their password.** — Archived 2026-12-30 → `context/archive/2026-12-30-footballer-profile/`. Lesson: —.
 - **S-15: footballer can go through the whole app and find every screen as the prototype shows it.** — Archived 2026-12-30 → `context/archive/2026-12-30-footballer-look/`. Archived before the deploy passed and without the checks on a phone. Lesson: —.
+- **S-16: administrator can see on the footballers list who waits for a reel, and open a footballer to see their waiting orders and ready reels; on a computer the panel has the prototype's side column, table and search. The separate "Zamówienia" tab goes.** — Archived 2026-12-31 → `context/archive/2026-12-31-admin-footballers/`. Lesson: —.
