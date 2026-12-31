@@ -58,7 +58,7 @@ Sizes and texts not repeated here are read from the prototype at the lines given
 
 ## Critical Implementation Details
 
-- **A refresh nobody asked for never leaves the screen.** `onRefused` on a 401 or 403 replaces the whole panel, which would lose a password that is shown once, or files not sent yet. Coming back to the browser tab after copying a password is exactly when a refresh runs. So a background refresh that is refused counts as a failed one, and only the first load and "Spróbuj ponownie" may leave.
+- **A refresh nobody asked for never leaves the screen.** `onRefused` on a 401 or 403 replaces the whole panel, which would lose a password that is shown once, or files not sent yet. Coming back to the browser tab after copying a password is exactly when a refresh runs. So a background refresh that is refused counts as a failed one, and only the first load and "Spróbuj ponownie" may leave. The open order follows the same rule from Phase 3: today its refresh in `AdminOrder.tsx:75-84` leaves.
 - **Unknown accounts travel apart from `footballers`,** so that they can never be offered as recipients of clips.
 - **The page stays mounted under an order,** `inert`, so that its tab and scroll position survive. `covered` on the page then means an order as well as a preview.
 - **An order is opened only from a page.** Its Back always has a footballer's page beneath it.
@@ -101,7 +101,7 @@ The list says how much waits, how much is ready and how many clips there are. On
 
 **Intent**: Everything the page shows about orders, in one request.
 
-**Contract**: `GET /api/admin/footballers/:id/orders` answers `{ orders: { id, createdAt, notes, clipCount, pictures, reel }[] }`, newest first, built on `listOrders`. `pictures` are links to the first four clips' pictures in the order's own sequence for a waiting order, and empty for one with a reel. `reel` is `{ id, picture }` or null. A malformed ID gives 404 and the ID is lower-cased, as for clips. The account is not checked: an unknown one with orders gives them, and an ID with no orders gives an empty list. Unreadable tables or storage give 503.
+**Contract**: `GET /api/admin/footballers/:id/orders` answers `{ orders: { id, createdAt, notes, clipCount, pictures, reel }[] }`, newest first, built on `listOrders`. `pictures` are links to the first four clips' pictures in the order's own sequence for a waiting order, and only the first clip's for one with a reel, because a reel's picture may be missing. `reel` is `{ id, picture }` or null. A malformed ID gives 404 and the ID is lower-cased, as for clips. The account is not checked: an unknown one with orders gives them, and an ID with no orders gives an empty list. Unreadable tables or storage give 503.
 
 ### Success Criteria:
 
@@ -112,7 +112,7 @@ The list says how much waits, how much is ready and how many clips there are. On
 - Counts are right with more than 1000 orders and more than 1000 clips
 - An account whose role was changed is in `unknown` with its counts and not in `footballers`, and one without orders is in neither
 - Each unreadable source (accounts, orders, reels, clips) gives 503 for the list
-- One footballer's orders hold only theirs, newest first, with at most four pictures when waiting and none when ready
+- One footballer's orders hold only theirs, newest first, with at most four pictures when waiting and one when ready
 - The orders of an unknown account are given, and a malformed ID gives 404
 - The new route gives 401 without a session and 403 to a footballer
 - No log holds a name, a note or a link
@@ -211,7 +211,7 @@ The page holds orders, reels and clips, an order opens over it, and "Zamówienia
 
 **Intent**: An order lies over the page instead of replacing it.
 
-**Contract**: `over` becomes a list of layers, each with its own scrolling, and all but the top one `inert`, like the tab beneath. A footballer on the stack carries `id`, `name` and `email` that may be null, and a starting tab. An order carries its ID and the time it was sent. `covered` for the page is true under an order or anything over it. The preview's link and pool data take "Nieznany piłkarz" for a missing name.
+**Contract**: `over` becomes a list of layers, each with its own scrolling, and all but the top one `inert`, like the tab beneath. A footballer on the stack carries `id`, `name` and `email` that may be null, and a starting tab. An order carries its ID and the time it was sent. `covered` for the page is true under an order or anything over it. A layer takes the focus when it opens and gives it back to what opened it when it closes, as `AdminClipPreview.tsx` does; if that is gone, the focus goes to the layer that is then on top. The preview's link and pool data take "Nieznany piłkarz" for a missing name.
 
 #### 3. The page
 
@@ -223,9 +223,9 @@ The page holds orders, reels and clips, an order opens over it, and "Zamówienia
 - Top row with "Wróć do piłkarzy" and the name as `h1`; under it initials, e-mail and "Wyślij klipy"; under that the quieter "Ustaw nowe hasło". Every button has at least 44 px to touch.
 - Three tabs that stay at the top while scrolling. The chosen tab lives as long as the page.
 - "Zamówienia": only waiting ones, newest first, with the first clip's picture, the number of clips and `sentAt`. Empty: "Nic nie czeka na montaż."
-- "Rolki": orders with a reel as 9:16 tiles with the reel's picture and `sentDay` of the order, named "Rolka z 28 grudnia". Empty: "Nie ma jeszcze gotowych rolek."
+- "Rolki": orders with a reel as 9:16 tiles with the reel's picture (the first clip's as `fallback`) and `sentDay` of the order, named "Rolka z 28 grudnia". Empty: "Nie ma jeszcze gotowych rolek."
 - "Klipy": today's grid with the marks of removed clips.
-- Orders and clips load apart, and each has its own loading and failed state. Orders refresh by the rules of `fresh.ts`: when the order over the page closes, when the reel's state changes, when a removal is answered, and on return to the browser tab. The stale notice reads "Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne."
+- Orders and clips load apart, and each has its own loading and failed state. Orders refresh by the rules of `fresh.ts`: when the order over the page closes, when the reel's state changes, when a removal is answered, and on return to the browser tab. The stale notice reads "Nie udało się odświeżyć zamówień. To, co widać, może być nieaktualne." It stands beneath the tabs, in "Zamówienia" and in "Rolki", and is not sticky here, so that it never covers the tabs.
 - Without an account: "Nieznany piłkarz", "?" for initials, no e-mail, no "Wyślij klipy", no "Ustaw nowe hasło".
 - The phone's Back is still held while a password is shown.
 
@@ -243,7 +243,7 @@ The page holds orders, reels and clips, an order opens over it, and "Zamówienia
 
 **Intent**: One way to an order.
 
-**Contract**: The tab, its screen, `orderText` with its test, and `AdminOrderSummary` in the app are gone. The order's back button is named "Wróć do piłkarza". README's "Orders" describes the new way and the moments of refreshing. `GET /api/admin/orders` stays until Phase 4.
+**Contract**: The tab, its screen, `orderText` with its test, and `AdminOrderSummary` in the app are gone. The order's back button is named "Wróć do piłkarza". In `AdminOrder.tsx` only the first load and "Spróbuj ponownie" call `onRefused`; a refresh on return to the browser tab, after the reel's state changed or after a removal that is refused keeps the order with its stale notice. README's "Orders" describes the new way and the moments of refreshing. `GET /api/admin/orders` stays until Phase 4.
 
 ### Success Criteria:
 
@@ -257,7 +257,9 @@ The page holds orders, reels and clips, an order opens over it, and "Zamówienia
 - Scripted browser run: "Zobacz klipy piłkarza" after sending opens "Klipy", also for a footballer who waits
 - Scripted browser run: a shown password survives the phone's Back and a return to the browser tab with the session ended, and deleting a clip refreshes the grid
 - Scripted browser run: with orders unreadable the clips still show, and the other way round
-- Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, a long name and e-mail, and the unknown footballer
+- Scripted browser run: with an order open, files chosen for sending and the session ended, returning to the browser tab keeps the order with its notice and the files
+- Scripted browser run: by keyboard, an order opened from the page takes the focus, and closing it returns the focus to its row
+- Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, the stale notice, a reel without a picture, a long name and e-mail, and the unknown footballer
 - `npm test`, `npm run check` and `npm run lint` pass
 - The deploy and its smoke test pass
 
@@ -281,7 +283,7 @@ From 768 px the panel gets the side column, the path, the table with search and 
 
 **Intent**: The two rules under the new layout.
 
-**Contract**: Search matches a part of "name e-mail", without regard to letter case, outer spaces and Polish letters in either direction, "ł" included. An unknown account matches by "Nieznany piłkarz". `replace` called while a close is on its way leaves exactly the new screen open (`clear` already handles this case for leaving none), with and without the guard.
+**Contract**: Search matches a part of "name e-mail", without regard to letter case, outer spaces and Polish letters in either direction, "ł" included. An unknown account matches by "Nieznany piłkarz". `replace` called while a close is on its way leaves exactly the new screen open (`clear` already handles this case for leaving none), with and without the guard. With one screen open the new entry is pushed only after the close has arrived: in Chromium a `pushState` right after `back()` ends on the entry beneath all screens, which the fake history in `back.test.ts` does not show.
 
 #### 2. The frame
 
@@ -302,7 +304,7 @@ From 768 px the panel gets the side column, the path, the table with search and 
 
 **Intent**: Say where one is, and lead back.
 
-**Contract**: "Piłkarze", "Piłkarze > Kuba Nowak", "Piłkarze > Kuba Nowak > Zamówienie z 28 grudnia" ("Rolka z ..." once the order has a reel, following what the open order last loaded), "Wyślij klipy", "Profil". The last part is the `h1`. "Piłkarze" goes through `back.clear`, the footballer through `back.close`. From 768 px the screens' own title and back rows are not displayed. At every width exactly one `h1` is displayed or read out: on the profile and after sending, the big text becomes an `h2` or a paragraph, and a phone gets a visually hidden `h1`.
+**Contract**: "Piłkarze", "Piłkarze > Kuba Nowak", "Piłkarze > Kuba Nowak > Zamówienie z 28 grudnia" ("Rolka z ..." once the order has a reel, following what the open order last loaded), "Wyślij klipy", "Profil". The last part is the `h1`. "Piłkarze" goes through `back.clear`, the footballer through `back.close`; the pressed part stops being a button, so the focus moves as for any closed layer. From 768 px the screens' own title and back rows are not displayed. At every width exactly one `h1` is displayed or read out, not counting those in `inert` layers: on the profile and after sending, the big text becomes an `h2` or a paragraph, and a phone gets a visually hidden `h1`.
 
 #### 4. Moving from the column
 
@@ -342,6 +344,7 @@ From 768 px the panel gets the side column, the path, the table with search and 
 
 - Unit tests of search cover "zajac" for "Zając", "Łuk" and "luk" for "Łukasz", an e-mail, outer spaces, nothing found, and an unknown account
 - Unit tests of `replace` cover a close on its way with one and with two screens open, with and without the guard
+- Scripted run of `back.ts` in a real browser: `close` and `replace` called at once, with one and with two screens open, leave the new screen, and one Back closes it without leaving the app
 - `GET /api/admin/orders` gives 404 to an administrator, and one order still opens
 - Scripted browser run at 1280 px: from an order of one footballer to another through the column, then the browser's Back leads to the list
 - Scripted browser run at 1280 px: files chosen for sending are still there after a jump through the column and a return
@@ -349,7 +352,7 @@ From 768 px the panel gets the side column, the path, the table with search and 
 - Scripted browser run at 1280 px: the column's dot goes after a reel is added, without reloading
 - Scripted browser run at 768, 1024 and 1280 px, with the column shown and hidden: nothing overlaps or scrolls the page sideways, also with a name and an e-mail of 60 characters
 - By keyboard alone at 1280 px: search, open a footballer, open an order, go back by the path; the focus is always visible
-- Exactly one `h1` is displayed on every screen at 390 and 1280 px
+- Exactly one `h1` outside `inert` layers is displayed or read out on every screen at 390 and 1280 px
 - Screenshots at 1280x800 and 768x1024 next to the prototype: list, nothing found, page, order, sending, profile; and at 390x844 the phone screens unchanged since Phase 3
 - `npm test`, `npm run check` and `npm run lint` pass
 - The deploy and its smoke test pass
@@ -405,7 +408,7 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 - [ ] 1.3 Counts are right with more than 1000 orders and more than 1000 clips
 - [ ] 1.4 An account whose role was changed is in `unknown` with its counts and not in `footballers`, and one without orders is in neither
 - [ ] 1.5 Each unreadable source (accounts, orders, reels, clips) gives 503 for the list
-- [ ] 1.6 One footballer's orders hold only theirs, newest first, with at most four pictures when waiting and none when ready
+- [ ] 1.6 One footballer's orders hold only theirs, newest first, with at most four pictures when waiting and one when ready
 - [ ] 1.7 The orders of an unknown account are given, and a malformed ID gives 404
 - [ ] 1.8 The new route gives 401 without a session and 403 to a footballer
 - [ ] 1.9 No log holds a name, a note or a link
@@ -442,13 +445,15 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 - [ ] 3.6 Scripted browser run: "Zobacz klipy piłkarza" after sending opens "Klipy", also for a footballer who waits
 - [ ] 3.7 Scripted browser run: a shown password survives the phone's Back and a return to the browser tab with the session ended, and deleting a clip refreshes the grid
 - [ ] 3.8 Scripted browser run: with orders unreadable the clips still show, and the other way round
-- [ ] 3.9 Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, a long name and e-mail, and the unknown footballer
-- [ ] 3.10 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 3.11 The deploy and its smoke test pass
+- [ ] 3.9 Scripted browser run: with an order open, files chosen for sending and the session ended, returning to the browser tab keeps the order with its notice and the files
+- [ ] 3.10 Scripted browser run: by keyboard, an order opened from the page takes the focus, and closing it returns the focus to its row
+- [ ] 3.11 Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, the stale notice, a reel without a picture, a long name and e-mail, and the unknown footballer
+- [ ] 3.12 `npm test`, `npm run check` and `npm run lint` pass
+- [ ] 3.13 The deploy and its smoke test pass
 
 #### Manual
 
-- [ ] 3.12 On an iPhone in Safari and on an Android phone, the swipe or button Back from an order returns to the page where it was left
+- [ ] 3.14 On an iPhone in Safari and on an Android phone, the swipe or button Back from an order returns to the page where it was left
 
 ### Phase 4: The Computer Layout
 
@@ -456,18 +461,19 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 
 - [ ] 4.1 Unit tests of search cover "zajac" for "Zając", "Łuk" and "luk" for "Łukasz", an e-mail, outer spaces, nothing found, and an unknown account
 - [ ] 4.2 Unit tests of `replace` cover a close on its way with one and with two screens open, with and without the guard
-- [ ] 4.3 `GET /api/admin/orders` gives 404 to an administrator, and one order still opens
-- [ ] 4.4 Scripted browser run at 1280 px: from an order of one footballer to another through the column, then the browser's Back leads to the list
-- [ ] 4.5 Scripted browser run at 1280 px: files chosen for sending are still there after a jump through the column and a return
-- [ ] 4.6 Scripted browser run at 1280 px: each part of the path leads where it says, and the last part changes from "Zamówienie z" to "Rolka z" after a reel is added
-- [ ] 4.7 Scripted browser run at 1280 px: the column's dot goes after a reel is added, without reloading
-- [ ] 4.8 Scripted browser run at 768, 1024 and 1280 px, with the column shown and hidden: nothing overlaps or scrolls the page sideways, also with a name and an e-mail of 60 characters
-- [ ] 4.9 By keyboard alone at 1280 px: search, open a footballer, open an order, go back by the path; the focus is always visible
-- [ ] 4.10 Exactly one `h1` is displayed on every screen at 390 and 1280 px
-- [ ] 4.11 Screenshots at 1280x800 and 768x1024 next to the prototype: list, nothing found, page, order, sending, profile; and at 390x844 the phone screens unchanged since Phase 3
-- [ ] 4.12 `npm test`, `npm run check` and `npm run lint` pass
-- [ ] 4.13 The deploy and its smoke test pass
+- [ ] 4.3 Scripted run of `back.ts` in a real browser: `close` and `replace` called at once, with one and with two screens open, leave the new screen, and one Back closes it without leaving the app
+- [ ] 4.4 `GET /api/admin/orders` gives 404 to an administrator, and one order still opens
+- [ ] 4.5 Scripted browser run at 1280 px: from an order of one footballer to another through the column, then the browser's Back leads to the list
+- [ ] 4.6 Scripted browser run at 1280 px: files chosen for sending are still there after a jump through the column and a return
+- [ ] 4.7 Scripted browser run at 1280 px: each part of the path leads where it says, and the last part changes from "Zamówienie z" to "Rolka z" after a reel is added
+- [ ] 4.8 Scripted browser run at 1280 px: the column's dot goes after a reel is added, without reloading
+- [ ] 4.9 Scripted browser run at 768, 1024 and 1280 px, with the column shown and hidden: nothing overlaps or scrolls the page sideways, also with a name and an e-mail of 60 characters
+- [ ] 4.10 By keyboard alone at 1280 px: search, open a footballer, open an order, go back by the path; the focus is always visible
+- [ ] 4.11 Exactly one `h1` outside `inert` layers is displayed or read out on every screen at 390 and 1280 px
+- [ ] 4.12 Screenshots at 1280x800 and 768x1024 next to the prototype: list, nothing found, page, order, sending, profile; and at 390x844 the phone screens unchanged since Phase 3
+- [ ] 4.13 `npm test`, `npm run check` and `npm run lint` pass
+- [ ] 4.14 The deploy and its smoke test pass
 
 #### Manual
 
-- [ ] 4.14 On a tablet held upright the column opens and closes, and the table can be read
+- [ ] 4.15 On a tablet held upright the column opens and closes, and the table can be read
