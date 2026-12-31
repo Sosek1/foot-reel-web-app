@@ -419,14 +419,14 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 
 #### Automated
 
-- [ ] 2.1 Unit tests of `fresh.ts` cover a late older answer, a failed refresh over data, a failed first load, a retry, and a 401 on a background refresh and on an asked-for load
-- [ ] 2.2 Unit tests of `footballers.ts` cover the order, the words for 0, 1, 2, 5, 12 and 22, and an unknown account that waits lighting no dot
-- [ ] 2.3 Scripted browser run: a new order appears after returning to the browser tab, and the mark goes after a reel is added to the last waiting order and comes back after it is removed
-- [ ] 2.4 Scripted browser run: with the session ended, returning to the browser tab while a new password is shown keeps the password on the screen
-- [ ] 2.5 Scripted browser run: a failed refresh keeps the rows with the notice, and "Spróbuj ponownie" clears it
-- [ ] 2.6 Scripted browser run: choosing a recipient, adding a footballer and deleting a clip work as before, and the numbers follow
-- [ ] 2.7 Screenshots at 390x844 and 360x640 next to the prototype: the list with and without someone waiting, a long name, and the menu's dot
-- [ ] 2.8 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 2.1 Unit tests of `fresh.ts` cover a late older answer, a failed refresh over data, a failed first load, a retry, and a 401 on a background refresh and on an asked-for load — 2536ff5
+- [x] 2.2 Unit tests of `footballers.ts` cover the order, the words for 0, 1, 2, 5, 12 and 22, and an unknown account that waits lighting no dot — 2536ff5
+- [x] 2.3 Scripted browser run: a new order appears after returning to the browser tab, and the mark goes after a reel is added to the last waiting order and comes back after it is removed — 2536ff5
+- [x] 2.4 Scripted browser run: with the session ended, returning to the browser tab while a new password is shown keeps the password on the screen — 2536ff5
+- [x] 2.5 Scripted browser run: a failed refresh keeps the rows with the notice, and "Spróbuj ponownie" clears it — 2536ff5
+- [x] 2.6 Scripted browser run: choosing a recipient, adding a footballer and deleting a clip work as before, and the numbers follow — 2536ff5
+- [x] 2.7 Screenshots at 390x844 and 360x640 next to the prototype: the list with and without someone waiting, a long name, and the menu's dot — 2536ff5
+- [x] 2.8 `npm test`, `npm run check` and `npm run lint` pass — 2536ff5
 - [ ] 2.9 The deploy and its smoke test pass
 
 #### Manual
