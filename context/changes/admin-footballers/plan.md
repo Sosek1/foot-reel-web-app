@@ -413,7 +413,7 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 - [x] 1.8 The new route gives 401 without a session and 403 to a footballer — 1805184
 - [x] 1.9 No log holds a name, a note or a link — 1805184
 - [x] 1.10 `npm test`, `npm run check` and `npm run lint` pass — 1805184
-- [ ] 1.11 The deploy and its smoke test pass
+- [x] 1.11 The deploy and its smoke test pass — 1805184
 
 ### Phase 2: The Footballers List
 
@@ -437,18 +437,18 @@ No data changes. After Phase 3 a page opened earlier still gets `GET /api/admin/
 
 #### Automated
 
-- [ ] 3.1 Unit tests cover the starting tab for each case, and the excerpt for notes with text, with text and an address, with an address only, and with none
-- [ ] 3.2 Scripted browser run: from an order opened far down the page, Back by the button and by the browser returns to the same tab and scroll position
-- [ ] 3.3 Scripted browser run: a reel added to an order moves it from "Zamówienia" to "Rolki" after closing it, and removing the reel moves it back
-- [ ] 3.4 Scripted browser run: "Nieznany piłkarz" appears after a role is changed, and its order, reel and clips open, with neither button on the page
-- [ ] 3.5 Scripted browser run: every order in the fake tables is reached from the list
-- [ ] 3.6 Scripted browser run: "Zobacz klipy piłkarza" after sending opens "Klipy", also for a footballer who waits
-- [ ] 3.7 Scripted browser run: a shown password survives the phone's Back and a return to the browser tab with the session ended, and deleting a clip refreshes the grid
-- [ ] 3.8 Scripted browser run: with orders unreadable the clips still show, and the other way round
-- [ ] 3.9 Scripted browser run: with an order open, files chosen for sending and the session ended, returning to the browser tab keeps the order with its notice and the files
-- [ ] 3.10 Scripted browser run: by keyboard, an order opened from the page takes the focus, and closing it returns the focus to its row
-- [ ] 3.11 Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, the stale notice, a reel without a picture, a long name and e-mail, and the unknown footballer
-- [ ] 3.12 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 3.1 Unit tests cover the starting tab for each case, and the excerpt for notes with text, with text and an address, with an address only, and with none — d03c4a9
+- [x] 3.2 Scripted browser run: from an order opened far down the page, Back by the button and by the browser returns to the same tab and scroll position — d03c4a9
+- [x] 3.3 Scripted browser run: a reel added to an order moves it from "Zamówienia" to "Rolki" after closing it, and removing the reel moves it back — d03c4a9
+- [x] 3.4 Scripted browser run: "Nieznany piłkarz" appears after a role is changed, and its order, reel and clips open, with neither button on the page — d03c4a9
+- [x] 3.5 Scripted browser run: every order in the fake tables is reached from the list — d03c4a9
+- [x] 3.6 Scripted browser run: "Zobacz klipy piłkarza" after sending opens "Klipy", also for a footballer who waits — d03c4a9
+- [x] 3.7 Scripted browser run: a shown password survives the phone's Back and a return to the browser tab with the session ended, and deleting a clip refreshes the grid — d03c4a9
+- [x] 3.8 Scripted browser run: with orders unreadable the clips still show, and the other way round — d03c4a9
+- [x] 3.9 Scripted browser run: with an order open, files chosen for sending and the session ended, returning to the browser tab keeps the order with its notice and the files — d03c4a9
+- [x] 3.10 Scripted browser run: by keyboard, an order opened from the page takes the focus, and closing it returns the focus to its row — d03c4a9
+- [x] 3.11 Screenshots at 390x844 and 360x640 next to the prototype: the three tabs, their empty states, the stale notice, a reel without a picture, a long name and e-mail, and the unknown footballer — d03c4a9
+- [x] 3.12 `npm test`, `npm run check` and `npm run lint` pass — d03c4a9
 - [ ] 3.13 The deploy and its smoke test pass
 
 #### Manual
