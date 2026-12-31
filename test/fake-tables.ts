@@ -75,16 +75,24 @@ const DENIED: Record<TableName, TableOperation[]> = {
 
 type Row = Record<string, unknown>;
 
-/** Filters of the `column=eq.value` and `column=cs.{a,b}` (array contains) forms. */
+/** Parameters of a request that filter nothing. */
+const NOT_FILTERS = new Set(["select", "order", "offset", "limit", "on_conflict", "columns"]);
+
+/**
+ * Filters of the `column=eq.value`, `column=is.null` and `column=cs.{a,b}` (array contains) forms.
+ * Any other throws: letting every row through would hide a wrong filter.
+ */
 function matching<T extends Row>(rows: T[], params: URLSearchParams): T[] {
 	return rows.filter((row) =>
 		[...params].every(([column, value]) => {
+			if (NOT_FILTERS.has(column)) return true;
 			if (value.startsWith("eq.")) return String(row[column]) === value.slice(3);
+			if (value === "is.null") return row[column] === null || row[column] === undefined;
 			if (value.startsWith("cs.{")) {
 				const held = row[column] as string[];
 				return value.slice(4, -1).split(",").every((one) => held.includes(one));
 			}
-			return true;
+			throw new Error(`The fake tables know no filter ${column}=${value}`);
 		}),
 	);
 }

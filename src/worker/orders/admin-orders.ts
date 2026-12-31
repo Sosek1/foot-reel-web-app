@@ -7,6 +7,7 @@ import { createStorage, pictureKey, reelPictureKey, type StorageError } from "..
 import { createClipsTable, createNotesTable } from "../clips/table.ts";
 import { toReel, type Reel } from "../reels/reels.ts";
 import { createReelsTable } from "../reels/table.ts";
+import { listOrders } from "./orders.ts";
 import { createOrdersTable, type StoredOrderRow } from "./table.ts";
 
 export type AdminOrderError = "not_found" | "auth_unavailable" | StorageError;
@@ -81,6 +82,44 @@ export async function listAdminOrders(env: Env): Promise<AdminOrderSummary[] | A
 		}),
 	);
 	return orders.every((order) => order !== null) ? orders : "storage_unavailable";
+}
+
+/** An order as its footballer's page shows it. */
+export type FootballerOrder = {
+	id: string;
+	createdAt: string;
+	notes: string;
+	clipCount: number;
+	/** Links to pictures of its first clips, any of which may not be there. */
+	pictures: string[];
+	/** The picture may not be there. */
+	reel: { id: string; picture: string } | null;
+};
+
+/** A waiting order shows a few clips; one with a reel needs a picture only if the reel's is gone. */
+const PICTURES = { waiting: 4, ready: 1 };
+
+/** The account is not looked at: orders stay reachable when it is no longer a footballer's. */
+export async function footballerOrders(
+	env: Env,
+	footballerId: string,
+): Promise<FootballerOrder[] | StorageError> {
+	const orders = await listOrders(env, footballerId);
+	// Reading has no other way to fail.
+	if (typeof orders === "string") return "storage_unavailable";
+	const storage = createStorage(env);
+	const shown = await Promise.all(
+		orders.map(async ({ id, createdAt, notes, clipIds, reel }) => {
+			const pictures = await Promise.all(
+				clipIds
+					.slice(0, reel ? PICTURES.ready : PICTURES.waiting)
+					.map((clipId) => storage.signGet(pictureKey(footballerId, clipId))),
+			);
+			if (pictures.includes("storage_unavailable")) return null;
+			return { id, createdAt, notes, clipCount: clipIds.length, pictures, reel };
+		}),
+	);
+	return shown.every((order) => order !== null) ? shown : "storage_unavailable";
 }
 
 export async function adminOrder(env: Env, orderId: string): Promise<AdminOrder | AdminOrderError> {

@@ -43,6 +43,11 @@ export function createClipsTable(env: Env) {
 			readAll<StoredClipRow>("list", (from, to) =>
 				clips().select("*").eq("footballer_id", footballerId).order("id").range(from, to),
 			),
+		/** Whose every clip is that its footballer has not removed, for counting. */
+		listKeptOwners: () =>
+			readAll<Pick<ClipRow, "id" | "footballer_id">>("list clip owners", (from, to) =>
+				clips().select("id,footballer_id").is("removed_at", null).order("id").range(from, to),
+			),
 		/** Reads at most one row, to prove that the table can be read. */
 		async probe(): Promise<"ok" | TableError> {
 			const result = await limited("probe", clips().select("*").limit(1));

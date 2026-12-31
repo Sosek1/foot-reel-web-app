@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeAuth, FAKE_SECRET_KEY, type FakeAuth, type FakeUser } from "../../test/fake-auth.ts";
+import { createFakeTables, type FakeTables } from "../../test/fake-tables.ts";
 import { generatePassword } from "./accounts/password.ts";
 import app from "./index.ts";
 
@@ -14,6 +15,7 @@ const SLOW = { timeout: 15_000 };
 const PASSWORD = /^[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}$/;
 
 let fake: FakeAuth;
+let tables: FakeTables;
 let admin: FakeUser;
 let footballer: FakeUser;
 
@@ -29,9 +31,13 @@ beforeEach(() => {
 		password: "zenek-password",
 		app_metadata: { role: "footballer", name: "Zenek" },
 	});
-	vi.stubGlobal("fetch", (input: RequestInfo, init?: RequestInit) =>
-		fake.fetch(new Request(input, init)),
-	);
+	// The list of footballers counts what is in the tables.
+	tables = createFakeTables((id) => fake.users.has(id));
+	vi.stubGlobal("fetch", (input: RequestInfo, init?: RequestInit) => {
+		const request = new Request(input, init);
+		const { pathname } = new URL(request.url);
+		return (pathname.startsWith("/rest/") ? tables : fake).fetch(request);
+	});
 });
 
 afterEach(() => {
@@ -110,7 +116,14 @@ describe("GET /api/admin/footballers", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toContain("no-store");
 		expect(body.footballers.map(({ name }) => name)).toEqual(["Adam", "Łukasz", "Marek", "Zenek"]);
-		expect(Object.keys(body.footballers[0] ?? {})).toEqual(["id", "name", "email"]);
+		expect(Object.keys(body.footballers[0] ?? {})).toEqual([
+			"id",
+			"name",
+			"email",
+			"waiting",
+			"reels",
+			"clips",
+		]);
 	});
 
 	it("goes through every page", async () => {

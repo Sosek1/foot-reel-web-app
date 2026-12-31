@@ -54,6 +54,11 @@ export function createOrdersTable(env: Env) {
 					.order("id")
 					.range(from, to),
 			),
+		/** Whose every order is, for counting. */
+		listOwners: () =>
+			readAll<Pick<OrderRow, "id" | "footballer_id">>("list order owners", (from, to) =>
+				orders().select("id,footballer_id").order("id").range(from, to),
+			),
 		async insert(row: OrderRow): Promise<"inserted" | "taken" | "unknown_footballer" | TableError> {
 			const result = await limited("insert order", orders().insert(row));
 			if (typeof result === "string") return result;
