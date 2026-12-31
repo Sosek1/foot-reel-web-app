@@ -292,7 +292,9 @@ describe("confirming an upload", () => {
 		};
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ clip });
-		expect(await list()).toEqual([{ ...clip, picture: expect.any(String) }]);
+		expect(await list()).toEqual([
+			{ ...clip, picture: expect.any(String), marked: false, inReel: false, watched: false, note: "" },
+		]);
 	});
 
 	it("answers the same when repeated, keeping one row and the file", async () => {
@@ -620,6 +622,116 @@ describe("the administrator's pictures", () => {
 		expect(response.status).toBe(503);
 		expect(await response.json()).toEqual({ error: "storage_unavailable" });
 	});
+});
+
+describe("the administrator's states", () => {
+	type State = { id: string; marked: boolean; inReel: boolean; watched: boolean; note: string };
+	const UNTOUCHED = { marked: false, inReel: false, watched: false, note: "" };
+	const AT = "2026-02-01T00:00:00+00:00";
+
+	async function states(owner = footballer) {
+		const clips = (await list(owner)) as unknown as State[];
+		return Object.fromEntries(
+			clips.map(({ id, marked, inReel, watched, note }) => [
+				id,
+				{ marked, inReel, watched, note },
+			]),
+		);
+	}
+
+	const mark = (clip_id: string, footballer_id = footballer) =>
+		tables.marks.push({ footballer_id, clip_id, created_at: AT });
+	const view = (clip_id: string, footballer_id = footballer) =>
+		tables.views.push({ footballer_id, clip_id, created_at: AT });
+	const write = (clip_id: string, note: string, footballer_id = footballer) =>
+		tables.notes.push({ footballer_id, clip_id, note, updated_at: AT });
+	const order = (clip_ids: string[], footballer_id = footballer) =>
+		tables.orders.push({
+			id: crypto.randomUUID(),
+			footballer_id,
+			clip_ids,
+			notes: "",
+			created_at: AT,
+		});
+
+	const two = async () => [await uploaded(), await uploaded({ name: "02.mp4", sha256: hash("b") })];
+
+	it("says for each clip whether it is saved, in a reel and watched, and gives its note", async () => {
+		const [touched, untouched] = (await two()) as [string, string];
+		mark(touched);
+		view(touched);
+		write(touched, "lewa noga\nostatnia akcja");
+		order([touched]);
+
+		expect(await states()).toEqual({
+			[touched]: { marked: true, inReel: true, watched: true, note: "lewa noga\nostatnia akcja" },
+			[untouched]: UNTOUCHED,
+		});
+	});
+
+	it.each([
+		["saved", (id: string) => mark(id), { marked: true }],
+		["watched", (id: string) => view(id), { watched: true }],
+		["noted", (id: string) => write(id, "raz"), { note: "raz" }],
+		["ordered", (id: string) => order([id]), { inReel: true }],
+	])("sets nothing else on a clip that is only %s", async (_, touch, expected) => {
+		const id = await uploaded();
+		touch(id);
+
+		expect(await states()).toEqual({ [id]: { ...UNTOUCHED, ...expected } });
+	});
+
+	it("counts a clip that is in two orders", async () => {
+		const [a, b] = (await two()) as [string, string];
+		order([a, b]);
+		order([a]);
+
+		const all = await states();
+
+		expect(all[a]?.inReel).toBe(true);
+		expect(all[b]?.inReel).toBe(true);
+	});
+
+	it("shows nothing of another footballer's save, view, note and order", async () => {
+		const id = await uploaded();
+		mark(id, other);
+		view(id, other);
+		write(id, "nie moje", other);
+		order([id], other);
+
+		expect(await states()).toEqual({ [id]: UNTOUCHED });
+	});
+
+	it("keeps the states of a removed clip", async () => {
+		const id = await uploaded();
+		mark(id);
+		view(id);
+		write(id, "raz");
+		order([id]);
+		tables.rows[0]!.removed_at = AT;
+
+		const [clip] = await list();
+
+		expect(clip).toMatchObject({ removedAt: AT, marked: true, inReel: true, watched: true, note: "raz" });
+	});
+
+	it("answers for an account that is no longer a footballer's", async () => {
+		const id = await uploaded();
+		mark(id);
+		auth.users.get(footballer)!.app_metadata.role = "admin";
+
+		expect((await states())[id]?.marked).toBe(true);
+	});
+
+	it.each(["clips", "clip_marks", "orders", "clip_views", "clip_notes"] as const)(
+		"answers 503 when %s cannot be read",
+		async (table) => {
+			await uploaded();
+			tables.faults.set(`select ${table}`, 500);
+
+			await expectError(await call("GET", `${footballer}/clips`), 503, "storage_unavailable");
+		},
+	);
 });
 
 describe("a footballer's own clips", () => {

@@ -170,56 +170,30 @@ export async function listClips(env: Env, footballerId: string): Promise<Clip[] 
 		.map(toClip);
 }
 
-/** A clip as an administrator's grid shows it. */
-export type PoolClip = Clip & { picture: string };
-
-/**
- * The pool with a signed link to each clip's picture, not checked for existence. As for the
- * footballer, one link that cannot be signed fails the whole answer.
- */
-export async function poolClips(env: Env, footballerId: string): Promise<PoolClip[] | ClipError> {
-	const clips = await listClips(env, footballerId);
-	if (typeof clips === "string") return clips;
-	const storage = createStorage(env);
-	const signed = await Promise.all(
-		clips.map(async (clip) => {
-			const picture = await storage.signGet(pictureKey(footballerId, clip.id));
-			return picture === "storage_unavailable" ? null : { ...clip, picture };
-		}),
-	);
-	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
-}
-
-export type WatchableClip = {
-	id: string;
-	url: string;
-	picture: string;
+/** What a footballer did with a clip. */
+type ClipStates = {
 	/** Saved by the footballer. */
 	marked: boolean;
 	/** In an order the footballer sent. */
 	inReel: boolean;
-	/** The footballer's orders that hold the clip, newest first. */
-	reels: { id: string; createdAt: string }[];
 	/** Played on the footballer's screen at least once. */
 	watched: boolean;
 	/** The footballer's note on the clip, empty when there is none. */
 	note: string;
 };
 
-/** The footballer's clips, those they removed kept apart. */
-export type WatchableClips = { clips: WatchableClip[]; removed: WatchableClip[] };
+type Reel = { id: string; createdAt: string };
 
 /**
- * A footballer's whole pool and the clips they removed, each clip with its link, so that none has to be asked for during a
- * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
- * The link to a picture is signed without asking whether there is one. Saves, orders, views and notes
- * that cannot be read fail it too: a list that shows nothing saved would look like a loss.
- * Both lists are in the pool's order, so a restored clip comes back to its old place.
+ * A footballer's clips, those removed too, in the pool's order, each with what happened to it. Both
+ * the team's list and the footballer's own are built on it, so they cannot disagree. Saves, orders,
+ * views and notes that cannot be read fail it: a list that shows nothing saved would look like a loss.
+ * Beside them, the orders that hold each clip.
  */
-export async function watchableClips(
+async function clipsWithStates(
 	env: Env,
 	footballerId: string,
-): Promise<WatchableClips | ClipError> {
+): Promise<{ clips: (Clip & ClipStates)[]; reels: Map<string, Reel[]> } | ClipError> {
 	const [clips, marks, orders, views, notes] = await Promise.all([
 		listClips(env, footballerId),
 		createMarksTable(env).list(footballerId),
@@ -236,32 +210,79 @@ export async function watchableClips(
 	const watched = new Set(views);
 	const saved = new Set(marks);
 	// The orders come newest first, so each clip's reels do too.
-	const sent = new Map<string, WatchableClip["reels"]>();
+	const sent = new Map<string, Reel[]>();
 	for (const order of orders) {
 		for (const clipId of new Set(order.clip_ids)) {
 			const reels = sent.get(clipId) ?? [];
 			sent.set(clipId, [...reels, { id: order.id, createdAt: order.created_at }]);
 		}
 	}
+	return {
+		clips: clips.map((clip) => ({
+			...clip,
+			marked: saved.has(clip.id),
+			inReel: sent.has(clip.id),
+			watched: watched.has(clip.id),
+			note: noted.get(clip.id) ?? "",
+		})),
+		reels: sent,
+	};
+}
+
+/** A clip as an administrator's grid shows it. */
+export type PoolClip = Clip & ClipStates & { picture: string };
+
+/**
+ * The pool with a signed link to each clip's picture, not checked for existence. As for the
+ * footballer, one link that cannot be signed fails the whole answer.
+ */
+export async function poolClips(env: Env, footballerId: string): Promise<PoolClip[] | ClipError> {
+	const stated = await clipsWithStates(env, footballerId);
+	if (typeof stated === "string") return stated;
 	const storage = createStorage(env);
 	const signed = await Promise.all(
-		clips.map(async ({ id, removedAt }) => {
+		stated.clips.map(async (clip) => {
+			const picture = await storage.signGet(pictureKey(footballerId, clip.id));
+			return picture === "storage_unavailable" ? null : { ...clip, picture };
+		}),
+	);
+	return signed.every((clip) => clip !== null) ? signed : "storage_unavailable";
+}
+
+export type WatchableClip = ClipStates & {
+	id: string;
+	url: string;
+	picture: string;
+	/** The footballer's orders that hold the clip, newest first. */
+	reels: Reel[];
+};
+
+/** The footballer's clips, those they removed kept apart. */
+export type WatchableClips = { clips: WatchableClip[]; removed: WatchableClip[] };
+
+/**
+ * A footballer's whole pool and the clips they removed, each clip with its link, so that none has to be asked for during a
+ * swipe. One link that cannot be signed fails the whole answer: a partial pool would look complete.
+ * The link to a picture is signed without asking whether there is one.
+ * Both lists are in the pool's order, so a restored clip comes back to its old place.
+ */
+export async function watchableClips(
+	env: Env,
+	footballerId: string,
+): Promise<WatchableClips | ClipError> {
+	const stated = await clipsWithStates(env, footballerId);
+	if (typeof stated === "string") return stated;
+	const storage = createStorage(env);
+	const signed = await Promise.all(
+		stated.clips.map(async ({ id, removedAt, marked, inReel, watched, note }) => {
+			const reels = stated.reels.get(id) ?? [];
 			const url = await storage.signGet(clipKey(footballerId, id));
 			const picture = await storage.signGet(pictureKey(footballerId, id));
 			return url === "storage_unavailable" || picture === "storage_unavailable"
 				? null
 				: {
 						gone: removedAt !== null,
-						clip: {
-							id,
-							url,
-							picture,
-							marked: saved.has(id),
-							inReel: sent.has(id),
-							reels: sent.get(id) ?? [],
-							watched: watched.has(id),
-							note: noted.get(id) ?? "",
-						},
+						clip: { id, url, picture, marked, inReel, reels, watched, note },
 					};
 		}),
 	);

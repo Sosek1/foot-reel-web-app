@@ -208,11 +208,11 @@ None. New fields do not disturb a page that was opened before the deploy.
 
 #### Automated
 
-- [ ] 1.1 API tests cover each field true and false, a clip in two orders, a removed clip, and an account that is no longer a footballer's
-- [ ] 1.2 API tests show that another footballer's save, view, note and order change nothing in the answer
-- [ ] 1.3 API tests give 503 when any one of the five tables cannot be read, and the log holds no note
-- [ ] 1.4 The footballer's list answers as before: its existing tests pass unchanged
-- [ ] 1.5 `npm test`, `npm run check` and `npm run lint` pass
+- [x] 1.1 API tests cover each field true and false, a clip in two orders, a removed clip, and an account that is no longer a footballer's
+- [x] 1.2 API tests show that another footballer's save, view, note and order change nothing in the answer
+- [x] 1.3 API tests give 503 when any one of the five tables cannot be read, and the log holds no note
+- [x] 1.4 The footballer's list answers as before: its existing tests pass unchanged
+- [x] 1.5 `npm test`, `npm run check` and `npm run lint` pass
 - [ ] 1.6 The deploy and its smoke test pass
 
 ### Phase 2: Filters, Signs And The Note

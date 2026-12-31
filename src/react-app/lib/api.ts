@@ -98,5 +98,15 @@ export type AdminOrder = {
 	reel: { id: string; name: string; size: number; createdAt: string; picture: string } | null;
 };
 
-/** A clip in the administrator's pool, with a link to its picture. */
-export type PoolClip = Clip & { picture: string };
+/** A clip in the administrator's pool, with a link to its picture and what the footballer did with it. */
+export type PoolClip = Clip & {
+	picture: string;
+	/** Saved by the footballer. */
+	marked: boolean;
+	/** In an order the footballer sent. */
+	inReel: boolean;
+	/** Played on the footballer's screen at least once. */
+	watched: boolean;
+	/** The footballer's note on the clip, empty when there is none. */
+	note: string;
+};

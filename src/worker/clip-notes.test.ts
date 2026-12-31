@@ -328,11 +328,20 @@ describe("the log", () => {
 		const a = clip();
 		const id = order([a], "2026-02-01T00:00:00+00:00");
 		const note = "moja tajna uwaga";
-		for (const fault of ["select clip_notes", "insert clip_notes", "select clips"] as const) {
+		const faults = [
+			"select clip_notes",
+			"insert clip_notes",
+			"select clips",
+			"select clip_marks",
+			"select clip_views",
+			"select orders",
+		] as const;
+		for (const fault of faults) {
 			tables.faults.set(fault, "denied");
 			await put(a, note);
 			await call("GET", "/api/clips");
 			await readOrder(id);
+			await call("GET", `/api/admin/footballers/${footballer}/clips`, undefined, cookies.admin);
 			tables.faults.clear();
 		}
 
